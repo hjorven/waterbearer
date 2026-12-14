@@ -1,0 +1,16 @@
+html, body { margin: 0; background: hsl(196 45% 94%); color: hsl(196 48% 11%); font-family: system-ui, sans-serif; }
+header, main, footer { max-width: 980px; margin: 0 auto; padding: 12px 20px; }
+h1 { font-family: Georgia, serif; font-weight: 400; font-size: 30px; margin: 8px 0; }
+h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 10px; }
+.mono { font-family: ui-monospace, monospace; font-size: 13px; }
+section { border: 1px solid currentColor; padding: 12px 14px; margin: 0 0 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+.label { min-width: 120px; font-size: 13px; }
+button { font: inherit; font-size: 14px; padding: 8px 12px; min-height: 40px; background: transparent; color: inherit; border: 1px solid currentColor; border-radius: 3px; cursor: pointer; touch-action: manipulation; }
+button:hover { background: hsl(196 45% 88%); }
+button.on { background: hsl(196 48% 11%); color: hsl(196 45% 94%); }
+input[type=range] { width: 180px; }
+footer p { font-size: 13px; line-height: 1.5; }
+table { border-collapse: collapse; font-size: 13px; }
+td, th { border-bottom: 1px solid hsl(196 20% 75%); padding: 3px 10px 3px 0; text-align: left; }
+.bad { color: hsl(0 70% 40%); font-weight: 600; }

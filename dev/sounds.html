@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self' ws:">
+<title>Waterbearer sound check</title>
+<link rel="stylesheet" href="./sounds.css">
+</head>
+<body>
+<header>
+  <h1>Waterbearer sound check</h1>
+  <p id="state" class="mono">Sound off. Click anywhere to start.</p>
+</header>
+<main id="main"></main>
+<footer>
+  <p>Every sound is synthesised in the browser (Web Audio: noise, filters, envelopes, FM). If a water sound still feels artificial,
+  it can later be replaced by a short CC0 recording (.m4a, at most 80 KB for all three, loaded after the first sound, listed in CREDITS.md);
+  the game keeps controlling pitch and level through playbackRate and filters. Compare variants A, B and C of splash, gurgle and stream and note your pick.</p>
+</footer>
+<script type="module" src="./sounds.ts"></script>
+</body>
+</html>
