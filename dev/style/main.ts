@@ -135,8 +135,6 @@ if (SCENE === 'p1') {
   ghost.setAttribute('aria-hidden', 'true');
   ghost.append(el('span', 'hand', '☞'), el('span', 'ghost-l', t.hint));
   plate.append(ghost);
-  const tab = el('div', 'tabno', `${t.plate} I`);
-  plate.append(tab);
   op.addEventListener('click', () => op.classList.toggle('dim'));
 }
 

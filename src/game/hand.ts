@@ -21,7 +21,22 @@ export class Hand {
   held: { factor: number; perfect: boolean } | null = null;
   onArrive: (events: GameEvent[], perfect: boolean) => void = () => undefined;
 
+  /** Crank help (plan v2 b, a deliberate small deviation): the first two buckets of the save run up
+   *  to the top by themselves after release (fill = 1). */
+  help: () => boolean = () => false;
+
   constructor(private session: Session, private scene: SceneApi, private audio: AudioApi, private sweet: () => boolean) {}
+
+  /** Button "Crank the well" (plan v2 e.10): one press = four taps = a full bucket, finish(1). */
+  crankAll(now: number): boolean {
+    if (!this.canCrank() || this.pressing) return false;
+    this.state = 'crank';
+    this.lastInput = now;
+    this.audio.crank(true);
+    this.audio.crank(false);
+    this.finish(1);
+    return true;
+  }
 
   canCrank(): boolean {
     return (this.state === 'idle' || this.state === 'crank') && !this.scene.busy();
@@ -48,7 +63,7 @@ export class Hand {
       if (this.taps >= 0.999) this.finish(1);
       return;
     }
-    this.finish(this.taps + dur);
+    this.finish(this.help() ? 1 : this.taps + dur);
   }
 
   /** Pointer left or focus lost while holding: treat as release. */

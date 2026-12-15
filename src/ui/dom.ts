@@ -53,3 +53,12 @@ export function srLabel(e: Element, s: string) {
   if (e.hasAttribute('aria-label')) e.removeAttribute('aria-label');
   text(sr, s);
 }
+
+/**
+ * Accessible name that starts with the button's visible text (WCAG 2.5.3 label in name), then the
+ * details only a screen reader needs. Visible parts are separated by space text nodes in the DOM.
+ */
+export function labelInName(e: Element, details: string) {
+  const v = (e.textContent ?? '').replace(/\s+/g, ' ').trim();
+  attr(e, 'aria-label', v ? `${v}. ${details}` : details);
+}

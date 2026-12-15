@@ -56,8 +56,10 @@ export function installDebug(ctl: Controller, app: App, save: () => void) {
   }
 
   function skipAll() {
+    app.story.firstInput();
+    app.caption.closeCaption(false);
     for (let i = 0; i < 10 && ctl.scene.momentPlaying(); i++) ctl.scene.skipMoment();
-    const want = Math.min(ctl.scene.maxZoom(), defaultZoom(phaseOf(c()), app.layout() === 'phone'));
+    const want = Math.min(ctl.scene.maxZoom(), defaultZoom(phaseOf(c()), app.device() === 'phone'));
     for (let i = 0; i < 9 && ctl.scene.zoomLevel() < want; i++) ctl.scene.zoomOut();
     for (let i = 0; i < 9 && ctl.scene.zoomLevel() > want; i++) ctl.scene.zoomIn();
   }

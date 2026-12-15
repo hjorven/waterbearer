@@ -1,21 +1,26 @@
 import { defineConfig, firefox, webkit } from '@playwright/test';
 import { existsSync } from 'node:fs';
 
-// Six viewports from the design (4.1). Each test runs in English and German itself.
-const sizes: [string, number, number, boolean][] = [
-  ['pc-1440x900', 1440, 900, false],
-  ['tabl-1180x820', 1180, 820, true],
-  ['tabp-820x1180', 820, 1180, true],
-  ['phone-390x844', 390, 844, true],
-  ['phone-360x740', 360, 740, true],
-  ['phonel-844x390', 844, 390, true],
+// Required sizes from the work order (plan v2 g.4). All run in Chromium; each test runs in English
+// and German itself. The safe areas of the home-screen iPhone are simulated with --sat/--sab.
+type Size = { name: string; width: number; height: number; dpr: number; touch: boolean };
+export const SIZES: Size[] = [
+  { name: 'iphone12-safari', width: 390, height: 664, dpr: 3, touch: true },
+  { name: 'iphone12-pwa', width: 390, height: 844, dpr: 3, touch: true },
+  { name: 'iphonese-safari', width: 375, height: 548, dpr: 2, touch: true },
+  { name: 'phone-landscape', width: 844, height: 390, dpr: 3, touch: true },
+  { name: 'android', width: 412, height: 915, dpr: 2.625, touch: true },
+  { name: 'tablet-portrait', width: 820, height: 1180, dpr: 2, touch: true },
+  { name: 'tablet-landscape', width: 1180, height: 820, dpr: 2, touch: true },
+  { name: 'pc-1440', width: 1440, height: 900, dpr: 1, touch: false },
+  { name: 'pc-1920', width: 1920, height: 1080, dpr: 1, touch: false },
 ];
 
-// WebKit and Firefox run only where they are installed (this repo never installs browsers).
+// WebKit and Firefox run only where they are installed (PLAYWRIGHT_BROWSERS_PATH); this repo never installs browsers.
 const installed = (t: { executablePath(): string }) => { try { return existsSync(t.executablePath()); } catch { return false; } };
 const extra = [
-  ...(installed(webkit) ? [{ name: 'webkit-phone-390x844', use: { browserName: 'webkit' as const, viewport: { width: 390, height: 844 }, hasTouch: true } }] : []),
-  ...(installed(firefox) ? [{ name: 'firefox-pc-1440x900', use: { browserName: 'firefox' as const, viewport: { width: 1440, height: 900 } } }] : []),
+  ...(installed(webkit) ? [{ name: 'webkit-iphone12', use: { browserName: 'webkit' as const, viewport: { width: 390, height: 664 }, deviceScaleFactor: 3, hasTouch: true } }] : []),
+  ...(installed(firefox) ? [{ name: 'firefox-pc-1440', use: { browserName: 'firefox' as const, viewport: { width: 1440, height: 900 } } }] : []),
 ];
 
 const port = Number(process.env.E2E_PORT ?? 4173);
@@ -34,9 +39,9 @@ export default defineConfig({
     trace: 'off',
   },
   projects: [
-    ...sizes.map(([name, width, height, hasTouch]) => ({
-      name,
-      use: { browserName: 'chromium' as const, viewport: { width, height }, hasTouch },
+    ...SIZES.map((s) => ({
+      name: s.name,
+      use: { browserName: 'chromium' as const, viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.dpr, hasTouch: s.touch },
     })),
     ...extra,
   ],

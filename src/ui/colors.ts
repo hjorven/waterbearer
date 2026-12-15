@@ -1,22 +1,27 @@
-// Water colours (design 3.2): the 12 accents of the portfolio, each moved in lightness until
-// water on paper >= 3.1:1 and ink on water >= 4.5:1. Colours that cannot hit the band are dropped.
+// Water colours (plan v2 d.2): nine accents, each moved in lightness until water on the fixed paper
+// #F6F1E6 >= 3.1:1 and the fixed ink #1E1A15 on water >= 4.5:1.
 import { hslToRgb, type RGB } from '../render/palette';
 
+// Plan v2 d.2: nine colours in this order; cobalt, violet and purple are gone (hue 225 to 290).
 export const ACCENTS: { name: string; hue: number; hex: string }[] = [
   { name: 'turquoise', hue: 195, hex: '#00a8dc' },
-  { name: 'cobalt', hue: 238, hex: '#2424ff' },
-  { name: 'violet', hue: 262, hex: '#7a2cff' },
-  { name: 'purple', hue: 283, hex: '#b02be3' },
-  { name: 'magenta', hue: 331, hex: '#ff2e93' },
-  { name: 'crimson', hue: 348, hex: '#d6143c' },
-  { name: 'vermilion', hue: 10, hex: '#ee3a17' },
-  { name: 'orange', hue: 28, hex: '#ff7a00' },
-  { name: 'gold', hue: 44, hex: '#f2b200' },
-  { name: 'lime', hue: 78, hex: '#9bd400' },
-  { name: 'green', hue: 135, hex: '#1fb043' },
   { name: 'patina', hue: 166, hex: '#10b08b' },
+  { name: 'green', hue: 135, hex: '#1fb043' },
+  { name: 'lime', hue: 78, hex: '#9bd400' },
+  { name: 'gold', hue: 44, hex: '#f2b200' },
+  { name: 'orange', hue: 28, hex: '#ff7a00' },
+  { name: 'vermilion', hue: 10, hex: '#ee3a17' },
+  { name: 'crimson', hue: 348, hex: '#d6143c' },
+  { name: 'magenta', hue: 331, hex: '#ff2e93' },
 ];
 
+/** Names of the v1 list (index = saved settings.water of a v1 save), for the UI 2 migration (g.7). */
+export const OLD_WATER_NAMES = ['turquoise', 'cobalt', 'violet', 'purple', 'magenta', 'crimson', 'vermilion', 'orange', 'gold'];
+
+/** Fixed paper and ink of the "Blatt" (plan v2 d.2). */
+export const PAPER = '#F6F1E6';
+export const INK = '#1E1A15';
+export const INK_SOFT = '#6B5E4C';
 export const DEFAULT_WATER = '#0092c4';
 export const MIN_WATER_ON_PAPER = 3.1;
 export const MIN_INK_ON_WATER = 4.5;
@@ -59,7 +64,19 @@ export interface Scheme {
   paper: RGB; ink: RGB; inkSoft: RGB; nPaper: RGB; nInk: RGB;
 }
 
-export function scheme(h: number): Scheme {
+/** The fixed scheme: paper and ink no longer follow the water hue. Night stays hue-based (stage only). */
+export function scheme(_h?: number): Scheme {
+  void _h;
+  return {
+    paper: parseHex(PAPER),
+    ink: parseHex(INK),
+    inkSoft: parseHex(INK_SOFT),
+    nPaper: parseHex(INK),
+    nInk: parseHex(PAPER),
+  };
+}
+
+export function hueScheme(h: number): Scheme {
   return {
     paper: hslToRgb(h, 45, 94),
     ink: hslToRgb(h, 48, 11),
@@ -126,9 +143,6 @@ export function waterColour(i: number): WaterColour {
 /** Page colours as CSS variables, always the day scheme for the UI. */
 export function applyPalette(root: HTMLElement, i: number) {
   const w = waterColour(i);
-  root.style.setProperty('--h', String(w.hue));
   root.style.setProperty('--water', w.water);
   root.style.setProperty('--water-text', w.text);
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', hex(scheme(w.hue).paper));
 }

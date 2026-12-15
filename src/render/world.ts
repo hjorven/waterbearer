@@ -11,7 +11,7 @@ export type Kind =
   | 'house' | 'alley' | 'market' | 'bath' | 'newtown'
   | 'plaza' | 'castellum' | 'tower' | 'tree' | 'palm' | 'bridge' | 'stairs'
   | 'filter' | 'cistern' | 'foreman' | 'builder' | 'crew' | 'pipestack' | 'banner' | 'stone'
-  | 'book' | 'planboard' | 'treatment' | 'scaffold' | 'square';
+  | 'book' | 'planboard' | 'treatment' | 'scaffold' | 'square' | 'source' | 'ruin';
 
 export interface Obj {
   id: number;
@@ -62,6 +62,15 @@ export interface World {
   houseCount: number; // real number of houses (city.count.house)
   firstWater: boolean; // channel exists
   sig: string; // global signature (things that touch every tile)
+  /** plan v2 a.1: water level of the river and the brook, quantised (RIVER_STEPS), 1 = full. */
+  river: number;
+}
+
+/** River level steps: tiles are re-rastered only when the quantised level changes. */
+export const RIVER_STEPS = 8;
+export function riverStep(level: number | undefined): number {
+  const l = level === undefined ? 1 : Math.max(0, Math.min(1, level));
+  return Math.round(l * RIVER_STEPS) / RIVER_STEPS;
 }
 
 export function hasUp(w: { up: number }, u: UpgradeId): boolean {
@@ -78,8 +87,29 @@ const KIND_BASE: Record<string, number> = {
   well: 1, wheel: 2, spring: 3, pump: 4, dam: 5, house: 6, alley: 7, market: 8, bath: 9, newtown: 10,
   plaza: 11, castellum: 12, tower: 13, tree: 14, palm: 15, bridge: 16, stairs: 17, filter: 18, cistern: 19,
   foreman: 20, builder: 21, crew: 22, pipestack: 23, banner: 24, stone: 25, book: 26, planboard: 27,
-  treatment: 28, scaffold: 29, square: 30,
+  treatment: 28, scaffold: 29, square: 30, source: 31, ruin: 32,
 };
+
+// --- slot positions (shared by layout() and nextSites(): a build site is the slot the next piece takes) ---
+export const WELL_X = -4;
+export const PLAZA_X = 38;
+export function wellSlot(i: number): { x: number; de: number; row: number } {
+  return { x: WELL_X - 5.5 * i - (i % 2) * 1.5, de: (i % 2) * 1.2, row: i % 2 ? 2 : 0 };
+}
+export const wheelSlot = (i: number) => -48 - 27 * i;
+export const springSlot = (chStart: number, i: number) => chStart - 3 - 42 * i;
+export const pumpSlot = (i: number) => -600 - 75 * i;
+export const castXOf = (land: LandId) => (land === 'cliff' ? 66 : 48);
+export const marketSlot = (j: number, regular: boolean, H: (n: number) => number) => 128 + 64 * j + (regular ? 0 : (H(500 + j) - 0.5) * 16);
+export const bathSlot = (j: number) => 250 + 110 * j;
+export const newSlot = (j: number) => 1000 + 220 * j;
+export function alleySlot(j: number, blocked: (x: number, row: number, w: number) => boolean): { x: number; row: number } {
+  const row = 5 + (j % 3);
+  let x = 46 + 27 * j + (j % 3) * 9;
+  for (let t = 0; t < 6 && blocked(x, row, 26); t++) x += 8;
+  return { x, row };
+}
+export const CAPS = { well: [6, 14], wheel: [4, 9], spring: [3, 7], pump: [2, 5], market: [6, 20], bath: [4, 10], newtown: [3, 8], alley: [10, 50], house: [30, 220] } as const;
 
 export const ROW_RISE = 2.8; // metres of rise per depth row
 
@@ -101,22 +131,29 @@ export function layout(c: City, phase: number): World {
   const cnt = c.count;
 
   // --- source lane ---
-  const wellX = -4;
+  const wellX = WELL_X;
   const nWell = visN(cnt.well, 6, 14);
   for (let i = 0; i < nWell; i++) {
-    const x = wellX - 5.5 * i - (i % 2) * 1.5;
-    add('well', i, x, ground(x) + (i % 2) * 1.2, 3.2, 4.2, i % 2 ? 2 : 0, has('windlass') && i === 0 ? 1 : 0);
+    const s = wellSlot(i);
+    add('well', i, s.x, ground(s.x) + s.de, 3.2, 4.2, s.row, has('windlass') && i === 0 ? 1 : 0);
   }
   const nWheel = visN(cnt.wheel, 4, 9);
-  for (let i = 0; i < nWheel; i++) add('wheel', i, -48 - 27 * i, 0, 7, 7, -1);
+  for (let i = 0; i < nWheel; i++) add('wheel', i, wheelSlot(i), 0, 7, 7, -1);
   const nSpring = visN(cnt.spring, 3, 7);
   for (let i = 0; i < nSpring; i++) {
-    const x = L.chStart - 3 - 42 * i;
+    const x = springSlot(L.chStart, i);
     add('spring', i, x, ground(x), 9, 7, 1, (has('guildSeal') && i === 0 ? 1 : 0) | (has('bookOfSprings') && i === 0 ? 2 : 0));
+  }
+  // plan v2 a.1: the spring still runs in the hills before any spring house is built (the glint of the
+  // opening shot), and the old broken arches stand below it until the great channel is finished
+  if (!nSpring) { const x = springSlot(L.chStart, 0); add('source', 0, x, ground(x), 6, 3, 1); }
+  if (cnt.channel === 0 && land !== 'oasis') {
+    const x = L.chStart + 34;
+    add('ruin', 0, x, ground(x), 40, 9, 2);
   }
   const nPump = visN(cnt.pump, 2, 5);
   for (let i = 0; i < nPump; i++) {
-    const x = -600 - 75 * i;
+    const x = pumpSlot(i);
     add('pump', i, x, ground(x), 20, 16, 0);
   }
   const nDam = Math.min(3, cnt.dam > 0 ? 1 + (cnt.dam >= 10 ? 1 : 0) + (cnt.dam >= 50 ? 1 : 0) : 0);
@@ -126,10 +163,10 @@ export function layout(c: City, phase: number): World {
   }
 
   // --- the arched channel and the great channel project ---
-  const castX = land === 'cliff' ? 66 : 48;
+  const castX = castXOf(land);
   const lines: Line[] = [];
   const chBuilt = cnt.channel > 0 ? 1 : c.sections / 10;
-  const plazaX = 38;
+  const plazaX = PLAZA_X;
   if (chBuilt > 0) {
     const x0 = L.chStart;
     const e1 = ground(castX) + 5;
@@ -171,32 +208,16 @@ export function layout(c: City, phase: number): World {
   const fountains: World['fountains'] = [{ x: plazaX, e: ground(plazaX), size: 1 }];
   const regular = has('townPlan');
   // reserved plots: markets (row 2), baths (row 5), newtown on the plateau
-  const marketX = (j: number) => 128 + 64 * j + (regular ? 0 : (H(500 + j) - 0.5) * 16);
-  const bathX = (j: number) => 250 + 110 * j;
-  const newX = (j: number) => 1000 + 220 * j;
+  const marketX = (j: number) => marketSlot(j, regular, H);
+  const bathX = bathSlot;
+  const newX = newSlot;
   const nMarket = visN(cnt.market, 6, 20);
   const nBath = visN(cnt.bath, 4, 10);
   const nNew = visN(cnt.newtown, 3, 8);
   const nAlley = visN(cnt.alley, 10, 50);
   const nHouse = visN(cnt.house, 30, 220);
-  const blocked = (x: number, row: number, w: number) => {
-    if (row <= 1 && Math.abs(x - plazaX) < 7 + w / 2) return true;
-    if (Math.abs(x - castX) < 4 + w / 2 && row >= 2 && row <= 4) return true;
-    if (row >= 1 && row <= 3) for (let j = 0; j < 20; j++) if (Math.abs(x - marketX(j)) < 17 + w / 2) return true;
-    if (row >= 4 && row <= 6) for (let j = 0; j < 10; j++) if (Math.abs(x - bathX(j)) < 12 + w / 2) return true;
-    return false;
-  };
-  // house slots: columns of 8 m, rows 0..4, ordered by distance from the old village
-  const slots: { x: number; row: number; s: number }[] = [];
-  for (let col = 0; col < 70; col++) {
-    for (let row = 0; row < 5; row++) {
-      const x = 6 + 8 * col + (row % 2) * 4 + (regular ? 0 : (H(col * 7 + row) - 0.5) * 2.4);
-      if (blocked(x, row, 6)) continue;
-      const first = col < 3 && row === 0;
-      slots.push({ x, row, s: first ? col - 10 : col + row * 3.2 + H(900 + col * 5 + row) * 3 });
-    }
-  }
-  slots.sort((a, b) => a.s - b.s);
+  const blocked = townBlocked(land, regular, H);
+  const slots = houseSlots(regular, H, blocked);
   const houses: number[] = [];
   for (let i = 0; i < nHouse && i < slots.length; i++) {
     const sl = slots[i];
@@ -205,9 +226,7 @@ export function layout(c: City, phase: number): World {
     houses.push(objs.length - 1);
   }
   for (let j = 0; j < nAlley; j++) {
-    const row = 5 + (j % 3);
-    let x = 46 + 27 * j + (j % 3) * 9;
-    for (let t = 0; t < 6 && blocked(x, row, 26); t++) x += 8;
+    const { x, row } = alleySlot(j, blocked);
     add('alley', j, x, ground(x) + row * ROW_RISE, 24, 5.5, row);
     fountains.push({ x: x + 13, e: ground(x) + row * ROW_RISE, size: 0.5 });
   }
@@ -280,10 +299,37 @@ export function layout(c: City, phase: number): World {
   const houseIdx: number[] = [];
   objs.forEach((o, i) => { if (o.k === 'house') houseIdx[o.id % 10000] = i; });
   void houses;
-  const sig = [land, league.join('+'), seed, up, lines.map((l) => `${l.k}${l.storeys}${l.built}${l.n}${l.size.toFixed(2)}`).join(',')].join('|');
+  const sig = [land, league.join('+'), seed, up, cnt.channel === 0 ? 'r' : '', lines.map((l) => `${l.k}${l.storeys}${l.built}${l.n}${l.size.toFixed(2)}`).join(',')].join('|');
   return {
     land, league, seed, phase, up, objs, lines, ext: [lo, hi], plazaX, wellX, castX, fountains,
-    houses: houseIdx, houseCount: cnt.house, firstWater: cnt.channel > 0, sig,
+    houses: houseIdx, houseCount: cnt.house, firstWater: cnt.channel > 0, sig, river: 1,
+  };
+}
+
+/** House slots: columns of 8 m, rows 0..4, ordered by distance from the old village. */
+export function houseSlots(regular: boolean, H: (n: number) => number, blocked: (x: number, row: number, w: number) => boolean): { x: number; row: number; s: number }[] {
+  const slots: { x: number; row: number; s: number }[] = [];
+  for (let col = 0; col < 70; col++) {
+    for (let row = 0; row < 5; row++) {
+      const x = 6 + 8 * col + (row % 2) * 4 + (regular ? 0 : (H(col * 7 + row) - 0.5) * 2.4);
+      if (blocked(x, row, 6)) continue;
+      const first = col < 3 && row === 0;
+      slots.push({ x, row, s: first ? col - 10 : col + row * 3.2 + H(900 + col * 5 + row) * 3 });
+    }
+  }
+  slots.sort((a, b) => a.s - b.s);
+  return slots;
+}
+
+/** Blocked plots of the town (markets, baths, castellum, plaza). Same rule as in layout(). */
+export function townBlocked(land: LandId, regular: boolean, H: (n: number) => number) {
+  const castX = castXOf(land);
+  return (x: number, row: number, w: number) => {
+    if (row <= 1 && Math.abs(x - PLAZA_X) < 7 + w / 2) return true;
+    if (Math.abs(x - castX) < 4 + w / 2 && row >= 2 && row <= 4) return true;
+    if (row >= 1 && row <= 3) for (let j = 0; j < 20; j++) if (Math.abs(x - marketSlot(j, regular, H)) < 17 + w / 2) return true;
+    if (row >= 4 && row <= 6) for (let j = 0; j < 10; j++) if (Math.abs(x - bathSlot(j)) < 12 + w / 2) return true;
+    return false;
   };
 }
 

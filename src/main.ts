@@ -1,8 +1,9 @@
 // Start, loop and wiring (design 8.3).
-import './styles/base.css';
-import './styles/layout.css';
+import './styles/tokens.css';
+import './styles/plate.css';
 import './styles/parts.css';
-import './styles/overlays.css';
+import './styles/book.css';
+import './styles/moments.css';
 import { createScene } from './render/scene';
 import { createAudio } from './audio/engine';
 import { newGame, type Game, type Settings } from './core/state';
@@ -12,7 +13,8 @@ import { exportFile, exportFileName, exportText, importText, preview } from './s
 import { applyPalette } from './ui/colors';
 import { h, toggle } from './ui/dom';
 import { blocker } from './ui/blockers';
-import { openMenu } from './ui/menu';
+import { showLetter } from './ui/moments';
+import { markUi2New } from './save/migrate';
 import { createApp } from './game/app';
 import { Clock } from './game/clock';
 import { Controller } from './game/controller';
@@ -26,8 +28,19 @@ import { installDebug } from './debug/bar';
 declare const __APP_VERSION__: string;
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
 
+/** Plan v2 f: Safari/iOS 15.4, Chrome/Edge 108, Firefox 101. OffscreenCanvas is optional (main-thread tiles). */
 function supported(): boolean {
-  return 'OffscreenCanvas' in window && typeof CSS !== 'undefined' && CSS.supports('height', '1dvh');
+  return typeof CSS !== 'undefined' && CSS.supports('height', '1dvh') && typeof structuredClone === 'function';
+}
+
+/** Wait for the two preloaded fonts, at most 800 ms, before the plate prints in (plan v2 d.3). */
+async function fontsReady() {
+  const f = document.fonts;
+  if (!f?.load) return;
+  await Promise.race([
+    Promise.all([f.load('400 17px "EB Garamond"'), f.load('400 21px "IM Fell French Canon"')]).catch(() => undefined),
+    new Promise((r) => window.setTimeout(r, 800)),
+  ]);
 }
 
 function standalone(): boolean {
@@ -35,7 +48,7 @@ function standalone(): boolean {
 }
 
 async function boot() {
-  const appEl = document.getElementById('app')!;
+  const appEl = document.getElementById('game')!;
   if (!supported()) {
     document.getElementById('update')!.hidden = false;
     document.getElementById('update')!.classList.add('show');
@@ -77,18 +90,19 @@ async function boot() {
     if (choice) { current = choice; }
   }
   const game: Game = current ?? (loaded ? (res as { game: Game }).game : newGame());
+  if (!loaded && !current) markUi2New(game);
   current = game;
   if (debug) game.debug = true;
   const lang: Lang = detectLang(game.settings.lang, location.search, navigator.languages ?? [navigator.language]);
   setLang(lang);
 
   const session = new Session(game);
-  const canvas = h('canvas', { id: 'scene' });
+  const canvas = h('canvas', { class: 'world' });
   const scene = createScene(canvas);
   const audio = createAudio();
   const clock = new Clock();
   const ctl = new Controller(session, scene, audio, clock, persist);
-  let closeMenu: (() => void) | null = null;
+  await fontsReady();
 
   const applySettings = () => {
     const s = game.settings;
@@ -96,6 +110,7 @@ async function boot() {
     applyPalette(document.documentElement, s.water);
     toggle(document.documentElement, 'large', s.largeText);
     toggle(document.documentElement, 'no-motion', app ? app.reducedMotion() : s.motion === 'reduced');
+    toggle(document.documentElement, 'clear', s.clearSurfaces);
     audio.setVolumes(s.sfx, s.ambience, s.muted);
     session.rev++;
   };
@@ -104,103 +119,83 @@ async function boot() {
     applySettings();
     persist.save();
   };
-  const toggleSound = () => setSetting('muted', !game.settings.muted);
-  const copyCode = async () => {
-    try { await navigator.clipboard.writeText(exportText(game)); game.meta.hints.backupDot = 0; app.stage.notice(t('save.copied'), 2000); }
-    catch { app.stage.notice(t('save.copyFailed'), 4000); }
-  };
-  ctl.onCopyCode = () => void copyCode();
-
-  const menu = (start?: 'save') => {
-    closeMenu = openMenu({
-      game: () => game,
-      share: () => ctl.share(true),
-      version: VERSION,
-      workshop: () => game.meta.towns > 0 || game.city.upgrades.length > 0,
-      closed: () => { closeMenu = null; },
-      settings: () => game.settings,
-      set: setSetting,
-      setLang: (l) => {
-        game.settings.lang = l;
-        persist.save();
-        const u = new URL(location.href);
-        u.searchParams.delete('lang');
-        history.replaceState(null, '', u.toString());
-        location.reload();
-      },
-      foremen: () => (['S', 'C', 'T'] as const).filter((l) => game.city.upgrades.includes(`foreman${l}`)),
-      builder: () => game.city.upgrades.includes('masterBuilder'),
-      lang: () => lang,
-      exportText: () => exportText(game),
-      exportFile: () => download(new Blob([exportFile(game)], { type: 'application/json' }), exportFileName()),
-      exported: () => { game.meta.hints.backupDot = 0; persist.save(); },
-      checkImport: (text) => {
-        const r = importText(text);
-        if (!r.ok) return { ok: false, msg: r.reason === 'newer' ? t('save.newer') : t('save.bad') };
-        const p = preview(r.game);
-        return {
-          ok: true,
-          preview: t('save.preview', { town: p.town, knowledge: p.knowledge }),
-          apply: () => {
-            r.game.savedAt = Date.now();
-            r.game.hiddenAt = null;
-            if (game.debug) r.game.debug = true;
-            persist.stopped = true;
-            write(persist.kv, r.game);
-            location.reload();
-          },
-        };
-      },
-      protect: async () => !!(await navigator.storage?.persist?.().catch(() => false)),
-      newGame: () => {
-        const g = newGame();
-        g.settings = game.settings;
-        g.debug = game.debug;
-        persist.stopped = true;
-        try { persist.kv?.removeItem(game.debug ? KEY_DEBUG : KEY); persist.kv?.removeItem(game.debug ? KEY_DEBUG + ':prev' : KEY_PREV); } catch { /* blocked */ }
-        write(persist.kv, g);
-        location.reload();
-      },
-      backupDot: () => !!game.meta.hints.backupDot,
-      lastSaved: () => persist.lastOk,
-      saveNow: () => persist.save(),
-    }, start);
+  // the bell starts struck through; the first tap switches sound on (not over), plan v2 f
+  const toggleSound = () => {
+    const was = audio.running() && !game.settings.muted;
+    audio.unlock();
+    if (!was && !audio.running()) { setSetting('muted', false); return; }
+    setSetting('muted', !game.settings.muted);
   };
 
   const app = createApp(appEl, canvas, session, scene, audio, clock, {
-    goal: (g) => {
-      const tg = g.target;
-      if (!tg) return;
-      if (tg.kind === 'found') { ctl.openFound(); return; }
-      if (tg.kind === 'well') scene.focus({ kind: 'well' });
-      if (tg.kind === 'type' && tg.id) {
-        scene.focus({ kind: 'type', id: tg.id as never });
-        const lane = app.laneOf(tg.id as never);
-        if (app.layout() === 'phone') { if (app.drawer.snap() === 'small') app.drawer.set('medium', false); app.list.setTab(lane, true); app.refresh(true); }
-        app.list.flash(tg.id as never);
-      }
-      if (tg.kind === 'upgrade' && tg.id) scene.focus({ kind: 'upgrade', id: tg.id as never });
-    },
-    sound: () => { audio.unlock(); toggleSound(); },
-    menu: () => menu(),
-    found: () => ctl.openFound(),
+    sound: () => toggleSound(),
     stageTap: (tg) => ctl.stageTap(tg),
-    chip: (tg) => ctl.chip(tg),
-    skipMoment: () => ctl.skipMoment(),
+    activate: (tg) => ctl.activate(tg),
     input: () => ctl.input(),
-    bought: () => { ctl.input(); app.refresh(true); },
-    drawerChosen: (s) => setSetting('drawer', s),
+    title: () => ctl.openFound(),
+    letter: (nr) => showLetter(nr, () => app.refresh(true)),
+    found: () => ctl.doFound(),
+    share: () => ctl.share(true),
+    version: VERSION,
+    debug,
+    settings: () => game.settings,
+    set: setSetting,
+    setLang: (l) => {
+      game.settings.lang = l;
+      persist.save();
+      const u = new URL(location.href);
+      u.searchParams.delete('lang');
+      history.replaceState(null, '', u.toString());
+      location.reload();
+    },
+    foremen: () => (['S', 'C', 'T'] as const).filter((l) => game.city.upgrades.includes(`foreman${l}`)),
+    builder: () => game.city.upgrades.includes('masterBuilder'),
+    lang: () => lang,
+    hintsOff: () => !!game.meta.hints['ghost.off'],
+    setHintsOff: (v) => { if (v) game.meta.hints['ghost.off'] = 1; else delete game.meta.hints['ghost.off']; persist.save(); },
+    turnHint: () => window.innerHeight < 360 && window.innerWidth > window.innerHeight,
+    exportText: () => exportText(game),
+    exportFile: () => download(new Blob([exportFile(game)], { type: 'application/json' }), exportFileName()),
+    exported: () => { game.meta.hints.backupDot = 0; persist.save(); },
+    checkImport: (text) => {
+      const r = importText(text);
+      if (!r.ok) return { ok: false, msg: r.reason === 'newer' ? t('save.newer') : t('save.bad') };
+      const p = preview(r.game);
+      return {
+        ok: true,
+        preview: t('save.preview', { town: p.town, knowledge: p.knowledge }),
+        apply: () => {
+          r.game.savedAt = Date.now();
+          r.game.hiddenAt = null;
+          if (game.debug) r.game.debug = true;
+          persist.stopped = true;
+          write(persist.kv, r.game);
+          location.reload();
+        },
+      };
+    },
+    protect: async () => !!(await navigator.storage?.persist?.().catch(() => false)),
+    newGame: () => {
+      const g = newGame();
+      markUi2New(g);
+      g.settings = game.settings;
+      g.debug = game.debug;
+      persist.stopped = true;
+      try { persist.kv?.removeItem(game.debug ? KEY_DEBUG : KEY); persist.kv?.removeItem(game.debug ? KEY_DEBUG + ':prev' : KEY_PREV); } catch { /* blocked */ }
+      write(persist.kv, g);
+      location.reload();
+    },
+    backupDot: () => !!game.meta.hints.backupDot,
+    lastSaved: () => persist.lastOk,
+    saveNow: () => persist.save(),
   });
   ctl.attach(app);
   applySettings();
   installKeys(app, ctl, toggleSound);
 
-  // phone drawer: the player's choice, else small until the first carrier
-  app.drawer.set(game.settings.drawer ?? (game.city.count.carrier > 0 || game.meta.towns > 0 ? 'medium' : 'small'), false);
-
-  if (res.status === 'prev') app.stage.notice(t('hint.prevLoaded'), 8000);
-  if (res.status === 'blocked' || !persist.kv) app.stage.notice(t('hint.storageBlocked'), 0);
-  persist.onProblem = (k) => app.stage.notice(k === 'quota' ? t('hint.quota') : t('hint.storageBlocked'), 0);
+  if (res.status === 'prev') app.caption.message(t('hint.prevLoaded'), 8);
+  if (res.status === 'blocked' || !persist.kv) app.caption.message(t('hint.storageBlocked'), 10);
+  persist.onProblem = (k) => app.caption.message(k === 'quota' ? t('hint.quota') : t('hint.storageBlocked'), 10);
 
   // absence since the page was closed, hidden or discarded (8.6)
   if (loaded) {
@@ -208,13 +203,15 @@ async function boot() {
     game.hiddenAt = null;
     ctl.away((Date.now() - start) / 1000, true);
   }
+  app.story.start();
   app.refresh(true);
+  appEl.classList.add('printed');
 
-  // audio unlock on a real gesture (6.4)
-  for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, () => audio.unlock(), { passive: true, capture: true });
-  window.setInterval(() => app.top.sound(audio.running() && !game.settings.muted), 500);
-  app.top.sound(false);
-  window.setInterval(() => app.top.menuDot(!!game.meta.hints.backupDot), 1000);
+  // audio unlock on a real gesture: pointerdown and pointerup/click (WebKit), keys (plan v2 f)
+  for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, () => audio.unlock(), { passive: true, capture: true });
+  window.setInterval(() => app.setSound(audio.running() && !game.settings.muted), 300);
+  app.setSound(false);
+  window.setInterval(() => app.bookDot(!!game.meta.hints.backupDot), 1000);
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
@@ -243,9 +240,8 @@ async function boot() {
   requestAnimationFrame(loop);
   window.setInterval(() => { if (!document.hidden) ctl.pump(); }, 1000);
 
-  registerSW((s, run) => app.chron.notice(s, run));
+  registerSW((s, run) => { app.caption.message(s, 12); app.sealBtn.addEventListener('click', run, { once: true }); });
   if (debug) installDebug(ctl, app, () => persist.save());
-  void closeMenu;
 }
 
 /** Both saves are damaged: show the raw text with copy and download, then start a new game. */

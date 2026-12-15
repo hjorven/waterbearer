@@ -3,6 +3,7 @@
 import type { Obj } from '../world';
 import { BS, H, INK, LW, PAPER, SL, V, WATER, archPath, box, circle, line, mat, poly, rect, type Ctx, ey } from '../paint';
 import type { DC } from './town';
+import { elev } from '../terrain';
 
 export function drawTree(g: Ctx, o: Obj, X: number, Y: number, s: number, d: number) {
   const h = o.h * s;
@@ -77,7 +78,9 @@ export function drawStairs(g: Ctx, o: Obj, X: number, Y: number, s: number, d: n
 }
 
 /** A person. pose: 0..3 walk frames, 4 stand. Used for static signs and per-frame figures. */
-export function person(g: Ctx, X: number, Y: number, hpx: number, pose: number, opt: { yoke?: number; bucket?: number; hat?: boolean; plan?: boolean; ladder?: boolean } = {}) {
+export interface PersonOpt { yoke?: number; bucket?: number; hat?: boolean; plan?: boolean; ladder?: boolean; skirt?: boolean; jug?: number; hammer?: boolean; scarf?: boolean }
+
+export function person(g: Ctx, X: number, Y: number, hpx: number, pose: number, opt: PersonOpt = {}) {
   if (hpx < 3) {
     rect(g, X, Y - 2, 1, 2, INK);
     return;
@@ -104,12 +107,31 @@ export function person(g: Ctx, X: number, Y: number, hpx: number, pose: number, 
   g.lineTo(X, hip);
   const st = pose < 4 ? [0.9, 0.35, -0.35, -0.9][pose] : 0.2;
   g.moveTo(X, hip);
-  g.lineTo(X + st * 3.5 * u, Y);
+  g.lineTo(X + st * (opt.skirt ? 1.6 : 3.5) * u, Y);
   g.moveTo(X, hip);
-  g.lineTo(X - st * 3.5 * u, Y);
+  g.lineTo(X - st * (opt.skirt ? 1.6 : 3.5) * u, Y);
   g.stroke();
-  // tunic
-  poly(g, [X - 2.2 * u, neck + 2 * u, X + 2.2 * u, neck + 2 * u, X + 3 * u, hip + 1.5 * u, X - 3 * u, hip + 1.5 * u], mat(SL, 0.55), Math.max(1, lw - 1));
+  if (opt.skirt) {
+    // long dress down to the ankles, a scarf over the head
+    poly(g, [X - 2.2 * u, neck + 2 * u, X + 2.2 * u, neck + 2 * u, X + 4.2 * u, Y - 1.2 * u, X - 4.2 * u, Y - 1.2 * u], mat(SL, 0.5), Math.max(1, lw - 1));
+    if (opt.scarf) poly(g, [hx - 2.6 * u, hy + 1.6 * u, hx - 2.4 * u, hy - 1.4 * u, hx, hy - 2.8 * u, hx + 2.4 * u, hy - 1.4 * u, hx + 2.6 * u, hy + 1.6 * u], mat(SL, 0.7), 1);
+  } else {
+    // tunic
+    poly(g, [X - 2.2 * u, neck + 2 * u, X + 2.2 * u, neck + 2 * u, X + 3 * u, hip + 1.5 * u, X - 3 * u, hip + 1.5 * u], mat(SL, 0.55), Math.max(1, lw - 1));
+  }
+  if (opt.jug !== undefined) {
+    // a jug held out in front (empty: paper inside)
+    const jx = X + 3.2 * u;
+    const jy = neck + 4.5 * u;
+    line(g, X, neck + 3 * u, jx, jy, lw);
+    poly(g, [jx - 1.6 * u, jy + 4.6 * u, jx - 2 * u, jy + 1.4 * u, jx - 0.8 * u, jy, jx + 1.4 * u, jy, jx + 2.6 * u, jy + 1.4 * u, jx + 2.2 * u, jy + 4.6 * u], INK);
+    rect(g, jx - 1 * u, jy + 1.6 * u, 2.6 * u, 2.4 * u, opt.jug ? WATER : PAPER);
+  }
+  if (opt.hammer) {
+    line(g, X, neck + 3 * u, X + 4 * u, neck + 1 * u, lw);
+    line(g, X + 4 * u, neck + 1 * u, X + 5 * u, neck - 3 * u, Math.max(1, lw - 1));
+    rect(g, X + 3.4 * u, neck - 4.4 * u, 3.4 * u, 1.8 * u, INK);
+  }
   if (opt.yoke !== undefined) {
     const yy = neck + 1.2 * u;
     line(g, X - 6.5 * u, yy, X + 6.5 * u, yy, lw);
@@ -158,4 +180,65 @@ export function drawScaffold(g: Ctx, _o: Obj, X: number, Y: number, s: number, d
   line(g, X + W, top, X + W * 2.2, top - Math.max(4, W * 0.4), LW[d]);
   line(g, X + W * 2.2, top - Math.max(4, W * 0.4), X + W * 2.2, top + W * 0.6, 1);
   void BS; void H;
+}
+
+/** The wild spring in the hills (plan v2 a.1): rocks with a cleft, water running out into a small pool. */
+export function drawSource(g: Ctx, o: Obj, X: number, Y: number, s: number, d: number) {
+  const lw = LW[d];
+  const W = Math.max(4, o.w * s);
+  const h = Math.max(3, o.h * s);
+  // rock outcrop: three boulders, hatched on the shadow side
+  const rocks: [number, number, number][] = [[-0.3, 0.55, 0.36], [0.08, 1, 0.42], [0.36, 0.6, 0.3]];
+  for (const [rx, rh, rw] of rocks) {
+    const cx = X + rx * W;
+    const top = Y - rh * h;
+    const hw = (rw * W) / 2;
+    poly(g, [cx - hw, Y, cx - hw * 0.8, top + (Y - top) * 0.3, cx - hw * 0.2, top, cx + hw * 0.6, top + (Y - top) * 0.15, cx + hw, Y], mat(BS, d >= 2 ? 0.5 : 0.38), lw);
+  }
+  // cleft with the water coming out and running down to a pool
+  const cx = X - 0.1 * W;
+  const cy = Y - 0.55 * h;
+  rect(g, cx - Math.max(1, W * 0.03), cy, Math.max(2, W * 0.06), Math.max(2, h * 0.12), INK);
+  rect(g, cx, cy + Math.max(2, h * 0.12), Math.max(1, Math.round(W * 0.04)), Y - cy - Math.max(2, h * 0.12), WATER);
+  rect(g, cx - W * 0.35, Y - Math.max(1, Math.round(s * 0.25)), W * 0.5, Math.max(1, Math.round(s * 0.25)), WATER);
+}
+
+/** Old broken arches below the spring (plan v2 a.3, "Stone remembers the old arches"). */
+export function drawRuin(g: Ctx, o: Obj, X: number, _Y: number, s: number, d: number, c: DC) {
+  const lw = LW[d];
+  const S = c.sc.S;
+  const W = o.w * S;
+  const h = Math.max(6, o.h * s * 0.8);
+  const n = 4;
+  const sp = W / n;
+  const pw = Math.max(2, sp * 0.22);
+  // pier heights: broken off at different heights, one arch still whole
+  const tops = [1, 0.92, 0.55, 0.3];
+  const x0 = X - W / 2;
+  for (let i = 0; i < n; i++) {
+    const px = x0 + i * sp;
+    const ground = -ey(elev(c.w.land, px / S), c.sc);
+    const top = ground - h * tops[i];
+    poly(g, [px, ground + 2, px, top + 2, px + pw * 0.4, top, px + pw, top + 3, px + pw, ground + 2], mat(V, 0.36), lw);
+    if (i === 0) {
+      // the one arch that still stands, with a piece of the trough on it
+      const a = px + pw;
+      const b = px + sp;
+      const ys = top + (b - a) / 2 + 2;
+      g.beginPath();
+      g.moveTo(a, top);
+      g.lineTo(b + pw * 0.6, top);
+      g.lineTo(b + pw * 0.6, ys + 2);
+      g.arc((a + b) / 2, ys, (b - a) / 2, 0, Math.PI, true);
+      g.closePath();
+      g.fillStyle = mat(V, 0.36);
+      g.fill();
+      g.strokeStyle = INK;
+      g.lineWidth = lw;
+      g.stroke();
+      rect(g, a - pw, top - Math.max(2, lw * 2), b - a + pw * 2.2, Math.max(2, lw * 2), INK);
+    }
+    // fallen stones at the foot
+    if (d <= 2 && i > 1) for (let k = 0; k < 3; k++) rect(g, px + pw + k * Math.max(2, pw * 0.7), ground - Math.max(1, pw * 0.4), Math.max(2, pw * 0.5), Math.max(1, pw * 0.4), mat(SL, 0.5));
+  }
 }

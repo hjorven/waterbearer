@@ -12,6 +12,9 @@ export interface SettingsCtx {
   foremen(): Lane[];
   builder(): boolean;
   lang(): Lang;
+  hintsOff(): boolean;
+  setHintsOff(v: boolean): void;
+  turnHint(): boolean;
 }
 
 function opts<T extends string | number>(label: string, cur: T, list: [T, string][], pick: (v: T) => void) {
@@ -73,13 +76,19 @@ export function settingsTab(ctx: SettingsCtx, redraw: () => void) {
   box.append(opts(t('settings.numberFormat'), s.numberFormat, [['short', t('settings.numShort')], ['full', t('settings.numFull')]], (v) => set('numberFormat', v)));
   box.append(opts(t('settings.fps'), s.fps, [[30, t('settings.fps30')], [60, t('settings.fps60')]], (v) => set('fps', v)));
 
+  box.append(h('div', { class: 'set' }, check(t('ui.hintsOff'), ctx.hintsOff(), (v) => { ctx.setHintsOff(v); redraw(); })));
+  if (ctx.turnHint()) box.append(h('p', { class: 'soft', text: t('ui.turnPhone') }));
+
   const fm = ctx.foremen();
   if (fm.length || ctx.builder()) {
-    const f = h('div', { class: 'set' }, h('span', { class: 'lbl', text: t('settings.foremen') }));
+    const f = h('div', { class: 'set' }, h('span', { class: 'lbl', text: t('ui.helpers') }));
     for (const l of fm) {
       f.append(check(t(`upgrade.foreman${l}.name`), s.foremen[l], (v) => set('foremen', { ...ctx.settings().foremen, [l]: v })));
     }
-    if (ctx.builder()) f.append(check(t('settings.builder'), s.builder, (v) => set('builder', v)));
+    if (ctx.builder()) {
+      f.append(check(t('settings.builder'), s.builder, (v) => set('builder', v)));
+      f.append(h('p', { class: 'soft', text: t('ui.builderSaves') }));
+    }
     box.append(f);
   }
 

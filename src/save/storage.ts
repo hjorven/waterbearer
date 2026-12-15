@@ -1,7 +1,7 @@
 // Save game in localStorage (design 8.5): version, checksum, a copy of the previous save.
 import { SAVE_VERSION, type Game } from '../core/state';
 import { canonical, fnv1a } from './checksum';
-import { migrate, type Raw } from './migrate';
+import { migrate, upgradeUi2, type Raw } from './migrate';
 
 export const KEY = 'waterbearer:save';
 export const KEY_PREV = 'waterbearer:save:prev';
@@ -82,6 +82,7 @@ export function parse(text: string | null): ParseResult {
       settings: r.settings as Game['settings'],
     };
     if (r.debug) game.debug = true;
+    upgradeUi2(game);
     return { ok: true, game };
   } catch {
     return { ok: false, reason: 'corrupt' };

@@ -11,6 +11,7 @@ import type { World } from './world';
 export interface LevelArgs {
   z: number;
   cx: number; // world centre (m)
+  cxOff?: number; // screen art x of the camera centre (centre of the framed rectangle); default W / 2
   ground: number; // screen art y of the valley floor
   q: number; // extra scale (crossfade, fallback)
   alpha: number;
@@ -52,7 +53,7 @@ export class Layers {
     const k = 1; // the canvas backing store is in art pixels (CSS upscales with image-rendering: pixelated)
     const vw = st.W / q;
     const vh = st.H / q;
-    const camL = Math.round(a.cx * sc.S - vw / 2);
+    const camL = Math.round(a.cx * sc.S - (a.cxOff ?? st.W / 2) / q);
     const camT = Math.round(-a.ground / q);
     let missing = 0;
     g.save();
@@ -68,7 +69,7 @@ export class Layers {
     g.setTransform(k * q, 0, 0, k * q, -fL * k * q, -camT * k * q);
     for (let ty = Math.floor(camT / TILE); ty * TILE < Math.min(camT + vh, 1); ty++) {
       for (let tx = Math.floor(fL / TILE); tx * TILE < fL + vw; tx++) {
-        const key = `f:${sc.far}:${sc.band}:${st.pitch}:${tx}:${ty}`;
+        const key = `f:${sc.far}:${sc.farK ?? 1}:${sc.band}:${st.pitch}:${tx}:${ty}`;
         const e = cache.get(key);
         if (a.request) cache.want(key, `${w.land}|${w.league.join('+')}|${flat}`, { layer: 'f', tx, ty, sc, flat }, Math.abs(tx - centerTx) + 1);
         if (e) { const im = a.mode ? e.night : e.day; if (im) g.drawImage(im, tx * TILE, ty * TILE); }

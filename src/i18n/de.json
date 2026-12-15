@@ -281,7 +281,36 @@
       "lagoon": "Brackwasser: Förderung halbiert bis Kiesfilter",
       "cliff": "Die Oberstadt wartet auf ein Badehaus"
     },
-    "tenCarriers": "Stell 10 Wasserträger ein · der Müller leiht dir einen Esel ({n} von 10)"
+    "tenCarriers": "Stell 10 Wasserträger ein · der Müller leiht dir einen Esel ({n} von 10)",
+    "town": "Bring den Fluss zurück",
+    "townLand": {
+      "hill": "Wasser den Hügel hinauf",
+      "steppe": "Hol die ferne Quelle heim",
+      "lagoon": "Süßes Wasser für die Lagune",
+      "cliff": "Ein Bad für die Oberstadt",
+      "oasis": "Halte Wasser in der Oase",
+      "league": "Den Fluss zum Bund führen"
+    },
+    "families": "{n} Familien daheim",
+    "townStayed": "{n} Familien geblieben",
+    "ch1": "Stelle einen Träger ein",
+    "ch2": "Zehn Träger, dann hilft der Müller",
+    "ch2cart": "Spare auf einen Eselkarren",
+    "ch2channel": "Die große Rinne · {n} von 10",
+    "ch3": "Wasser hinauf in die Oberstadt",
+    "ch4": "Zwei Rinnen auf einer Brücke",
+    "ch5": "Den Kreislauf schließen · {n} von {m} erledigt",
+    "ch5treatment": "Baue die Kläranlage",
+    "chFound": "Gründe eine neue Stadt",
+    "now": {
+      "crank": "Als Nächstes: den Brunnen kurbeln",
+      "carry": "Als Nächstes: den Eimer zum Haus tragen",
+      "bucket": "Als Nächstes: ein Ledereimer",
+      "yoke": "Als Nächstes: ein Joch für zwei Eimer",
+      "next": "Als Nächstes: {name}",
+      "saving1": "Spart auf",
+      "saving2": "{name} · {s} s"
+    }
   },
   "ui": {
     "coins": "Münzen",
@@ -340,7 +369,55 @@
     "buyUpgrade": "Kaufen",
     "price": "für {n}",
     "moreEvents": "Weitere Ereignisse: {n}, alle zeigen",
-    "fewerEvents": "Weniger Ereignisse zeigen"
+    "fewerEvents": "Weniger Ereignisse zeigen",
+    "book": "Buch",
+    "crankWell": "Brunnen kurbeln",
+    "carryHouse": "Zum Haus tragen",
+    "carryThirsty": "Zum durstigen Haus tragen",
+    "carryTo": "Zu {name} tragen",
+    "closer": "Näher",
+    "wider": "Weiter",
+    "nowInTown": "Gerade in der Stadt",
+    "nothingNow": "In der Stadt ist es ruhig.",
+    "ledger": "Kontobuch",
+    "built": "Gebaut",
+    "buy": "Kaufen",
+    "build10": "10 bauen",
+    "x1": "×1",
+    "x10": "×10",
+    "savingLeft": "Spart auf {name} · noch {s} s.",
+    "dontSave": "Nicht darauf sparen",
+    "greatRest": "Große Rinne · Rest",
+    "sectionN": "Abschnitt {n} von 10",
+    "inT": "in {t}",
+    "hintsOff": "Hinweise aus",
+    "turnPhone": "Dreh das Handy für ein größeres Bild",
+    "liveCrank": "Drücke Brunnen kurbeln, dann Zum Haus tragen.",
+    "liveCarry": "Drücke Zum Haus tragen.",
+    "liveBuy": "Der Ledereimer liegt bereit im Kontobuch.",
+    "liveThirst": "Drücke Zum durstigen Haus tragen.",
+    "ownedN": "{n} im Besitz",
+    "best": "Bester Kauf",
+    "helpers": "Helfer",
+    "builderSaves": "Der Baumeister spart auf Verbesserungen und lässt dir den Zisternen-Ertrag.",
+    "landDay": "{land} · Tag {n}",
+    "share": "Stadt teilen",
+    "lanes": "Spuren",
+    "workshop": "Werkstatt",
+    "plates": "Tafeln",
+    "plateInfo": "{name}: {n} im Besitz, {each}, {gain} mehr mit dem nächsten.",
+    "foundSeal": "Siegel brechen",
+    "foundConfirm": "Noch einmal: {land} gründen",
+    "sealNote": "Münzen, Bauten und Verbesserungen dieser Stadt bleiben zurück. Das Wissen nimmst du mit.",
+    "read": "Weiter",
+    "legend": "Legende {l}: {name}",
+    "flowScale": "Spur-Maßstab",
+    "debugFunnel": "Erstes Kurbeln {a} s · erste Münze {b} s · erster Kauf {c} s · erster Träger {d} s",
+    "stampBuilt": "Gebaut",
+    "saving": "Spart",
+    "dismissed": "Kein Sparen auf {name}.",
+    "site": "{name} {cost}, hier bauen",
+    "siteSection": "{sec} {cost}, {name}"
   },
   "aria": {
     "entry": "{name}, {n} Stück, plus {gain} pro Sekunde, kostet {cost}",
@@ -351,7 +428,18 @@
     "gauge": "{lane}: {n} Liter pro Sekunde",
     "gaugeNeck": "{lane}: {n} Liter pro Sekunde, Engpass",
     "stage": "Das Panorama: {phase}. {houses} Häuser, {arches} Bögen.",
-    "coins": "{n} Münzen, plus {r} pro Sekunde"
+    "coins": "{n} Münzen, plus {r} pro Sekunde",
+    "cartouche": "Bring den Fluss zurück. Kapitel {n} von 5. {fam}",
+    "chapterLine": "Kapitel {r}: {goal}, {p} Prozent",
+    "meter": "{n} Münzen",
+    "meterRate": "{n} Münzen, plus {r} pro Sekunde",
+    "jug": "Bester Kauf: {name}, kostet {cost}",
+    "jugSaving": "Spart auf {name}, noch {s} Sekunden",
+    "jugReady": "{name} jetzt kaufen, kostet {cost}",
+    "qty": "Kaufmenge",
+    "bell": "Ton",
+    "book": "Buch: Kontobuch, Chronik, Einstellungen",
+    "eventsN": "{n} Ereignisse in der Stadt"
   },
   "chip": {
     "thirst": "Durstiges Haus",
@@ -432,7 +520,8 @@
     "locked": "noch nicht",
     "achieved": "erreicht",
     "town": "Stadt {n} · {land}",
-    "milestones": "Meilensteine"
+    "milestones": "Meilensteine",
+    "ledger": "Kontobuch"
   },
   "settings": {
     "language": "Sprache",
@@ -463,7 +552,7 @@
     "fps30": "Akku sparen (30 fps)",
     "fps60": "Flüssig (60 fps)",
     "singleKeys": "Einzeltasten",
-    "keysHelp": "Leertaste kurbeln · Eingabe tragen · B bester Kauf · 1 2 3 Spuren · M Ton · Z X Zoom · Pfeile verschieben",
+    "keysHelp": "Leertaste kurbeln · Eingabe tragen · 1 2 3 4 Spuren · Q Menge · B Krug · D Sparen beenden · M Ton · L Kontobuch · Z X + − Zoom · Pfeile verschieben",
     "slowHint": "Das Spiel läuft hier langsam. Weniger Effekte könnten helfen."
   },
   "save": {
@@ -501,7 +590,7 @@
     "portfolio": "Portfolio",
     "version": "Version {v}",
     "privacy": "Keine Werbung, kein Tracking, Spielstände bleiben auf diesem Gerät.",
-    "fonts": "Schriften: Instrument Serif, Inter Tight, IBM Plex Mono (SIL Open Font License)."
+    "fonts": "Schriften: EB Garamond, IM Fell French Canon, IM Fell DW Pica (SIL Open Font License)."
   },
   "hint": {
     "storageBlocked": "In diesem Browser-Modus kann der Fortschritt nicht gespeichert werden.",
@@ -609,7 +698,7 @@
       "channel": "Die erste Rinne auf Bögen steht.",
       "pipe": "Ein Druckrohr steigt zur Oberstadt hinauf.",
       "aqueduct": "Das Doppelaquädukt trägt zwei Rinnen zugleich.",
-      "house": "Am Stadtrand steht ein neues Haus.",
+      "house": "Ein neues Haus. Eine Familie zieht ein.",
       "alley": "Die Häuser rücken zusammen. Die erste Gasse hat einen Brunnen.",
       "market": "Ein Marktviertel öffnet sich um einen Brunnen.",
       "bath": "Über dem ersten Badehaus steigt Dampf auf.",
@@ -745,5 +834,89 @@
     "found": "Gründen",
     "state": "Zustand",
     "marked": "Debug-Spielstand"
+  },
+  "story": {
+    "open1": "Der Fluss fiel zum Rinnsal, tief im Tal. Die meisten Familien gingen.",
+    "open2": "Du bleibst. Trag Wasser, dann kommen sie heim.",
+    "spring": "In den Hügeln läuft noch eine Quelle. Zu weit zum Tragen.",
+    "neck": {
+      "S": "Der Brunnen kommt nicht nach.",
+      "C": "Die Träger kommen nicht nach.",
+      "T": "Das Wasser wartet. Die Stadt braucht Häuser."
+    },
+    "giftAlley": "Eine neue Gasse: vier Familien ziehen ein.",
+    "plan": "Ein Plan für die große Rinne: zehn Abschnitte bis zur Quelle.",
+    "away": "Während du fort warst, liefen die Träger weiter.",
+    "firstHouse": "Ein neues Haus. Eine Familie zieht ein.",
+    "firstWater": "Wasser läuft über die Bögen. Alle kommen heraus.",
+    "leak": "Ein Riss in der Rinne.",
+    "cloud": "Eine Gewitterwolke: eine Minute Regen.",
+    "inaug": "{name} wartet auf den ersten Eimer.",
+    "complete": "Sauberes Wasser fließt zurück. Unterhalb läuft der Fluss wieder voll.",
+    "title": {
+      "river": "Das Flusstal trinkt wieder.",
+      "hill": "Die Hügelstadt trinkt wieder.",
+      "steppe": "Die Steppe trinkt wieder.",
+      "lagoon": "Die Lagune trinkt wieder.",
+      "cliff": "Die Bergstadt trinkt wieder.",
+      "oasis": "Die Oase trinkt wieder.",
+      "league": "{land} trinkt wieder."
+    },
+    "letter": {
+      "hill": "Unsere Stadt liegt auf einem Hügel. Wasser steigt nicht zu uns.",
+      "steppe": "Die nächste Quelle liegt einen Tagesmarsch entfernt.",
+      "lagoon": "Unsere Brunnen schmecken nach Salz.",
+      "cliff": "Die Oberstadt wartet auf ein Bad, schon lange.",
+      "oasis": "Die Hitze trinkt jeden Krug halb leer.",
+      "league": "Sechs Städte, ein Fluss. Verbindest du sie?"
+    },
+    "end": {
+      "river": "Sauberes Wasser fließt zurück. Unterhalb läuft der Fluss wieder voll.",
+      "hill": "Das Wasser steigt den Hügel hinauf. Die Stadt oben trinkt.",
+      "steppe": "Die lange Rinne hält. An ihr entlang wird die Steppe grün.",
+      "lagoon": "Kies und Sand: Die Lagune trinkt süßes Wasser.",
+      "cliff": "Dampf über den Klippen. Die Oberstadt kommt zum Feiern herunter.",
+      "oasis": "Schatten über den Rinnen. Die Oase behält ihr Wasser.",
+      "league": "{land} tritt dem Bund bei. Der Fluss läuft ein Stück weiter."
+    },
+    "ending": {
+      "caption": "Der Fluss läuft wieder voll, von den Hügeln bis zum Meer.",
+      "l1": "Niemand nahm den Fluss.",
+      "l2": "Alle tranken ein wenig.",
+      "l3": "Gib zurück, was du nimmst."
+    },
+    "finis": "Finis",
+    "letterFrom": "Ein Brief aus {land}"
+  },
+  "banner": {
+    "oldWoman": "Der erste volle Krug seit Wochen.",
+    "child": "Lass mich auch tragen.",
+    "miller": "Zehn Träger? Nimm meinen Esel.",
+    "mason": "Der Stein kennt die alten Bögen.",
+    "hillFamily": "Kann Wasser bergauf?",
+    "townBuilder": "Jetzt geben wir das Wasser zurück.",
+    "thirsty": "Unser Krug ist leer.",
+    "thanks": "Danke dir."
+  },
+  "chapter": {
+    "1": {
+      "name": "Eimer"
+    },
+    "2": {
+      "name": "Helfer",
+      "line": "Helfer übernehmen das Tragen."
+    },
+    "3": {
+      "name": "Rinnen und Bögen",
+      "line": "Die Quelle kommt in die Stadt."
+    },
+    "4": {
+      "name": "Pumpen und Speicher",
+      "line": "Die Oberstadt ist noch trocken."
+    },
+    "5": {
+      "name": "Kanalisation",
+      "line": "Gebrauchtes Wasser braucht einen Weg."
+    }
   }
 }

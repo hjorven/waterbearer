@@ -11,15 +11,59 @@ export interface Stage {
   mobile: boolean;
   occl: number; // art px covered at the bottom
   pitch: number;
+  /** plan v2: frame insets in art px (top, right, bottom, left); zero without SceneView.frame. */
+  fT?: number;
+  fR?: number;
+  fB?: number;
+  fL?: number;
+  /** plan v2: ground line as a fraction of the framed height (SceneView.groundAt), null = v1 rule. */
+  gAt?: number | null;
+}
+
+/** Framed rectangle in art px: x, y, w, h (canvas minus frame insets and the bottom occlusion). */
+export function framedRect(st: Stage): [number, number, number, number] {
+  const l = st.fL ?? 0;
+  const r = st.fR ?? 0;
+  const t = st.fT ?? 0;
+  const b = Math.max(st.occl, st.fB ?? 0);
+  return [l, t, Math.max(1, st.W - l - r), Math.max(1, st.H - t - b)];
+}
+
+/** Horizontal centre of the framed rectangle (art px from the canvas left). */
+export function frameCx(st: Stage): number {
+  const [x, , w] = framedRect(st);
+  return x + w / 2;
+}
+
+/** Art y of the ground line (before automatic and user vertical offsets). */
+export function groundBase(st: Stage): number {
+  if (st.gAt !== undefined && st.gAt !== null) {
+    const [, y, , h] = framedRect(st);
+    return Math.round(y + st.gAt * h);
+  }
+  return Math.round(groundFrac(st) * st.H);
 }
 
 const DEFAULT_Z = [0, 2, 4, 6, 7];
 const DEFAULT_Z_MOBILE = [0, 1, 3, 5, 6];
 const MAX_Z = [1, 3, 5, 6, 8];
 
-export function defaultZoom(phase: number, mobile: boolean): number {
+export type DeviceKind = 'phone' | 'phoneLandscape' | 'tablet' | 'tabletLandscape' | 'desktop';
+
+/** Default zoom of a phase. `device` (plan v2 e) replaces `mobile` when given:
+ *  phone = phone steps, phoneLandscape = one step further out, tablet = one step closer than the
+ *  phone steps (phase 3: Z2 instead of Z4 on the desktop), tabletLandscape/desktop = desktop steps. */
+export function defaultZoom(phase: number, mobile: boolean, device?: DeviceKind): number {
   const p = Math.max(1, Math.min(5, phase)) - 1;
-  return (mobile ? DEFAULT_Z_MOBILE : DEFAULT_Z)[p];
+  const mz = MAX_Z[p];
+  switch (device) {
+    case 'phone': return DEFAULT_Z_MOBILE[p];
+    case 'phoneLandscape': return Math.min(mz, DEFAULT_Z_MOBILE[p] + 1);
+    case 'tablet': return Math.max(0, DEFAULT_Z_MOBILE[p] - 1);
+    case 'tabletLandscape':
+    case 'desktop': return DEFAULT_Z[p];
+    default: return (mobile ? DEFAULT_Z_MOBILE : DEFAULT_Z)[p];
+  }
 }
 
 export function maxZoomFor(phase: number): number {
@@ -31,14 +75,22 @@ export function groundFrac(st: Stage): number {
 }
 
 export function scaleFor(z: number, st: Stage): Scale {
-  const refW = Math.max(st.cssW, 640);
+  const [fx, , fw, fh] = framedRect(st);
+  const framedCss = st.fL !== undefined ? (fw * st.k) / st.dpr : st.cssW;
+  const refW = Math.max(framedCss, 640);
   const S = (refW / VIEW_W(z)) * (st.dpr / st.k);
-  const gy = Math.round(groundFrac(st) * st.H);
-  const below = st.H - st.occl - gy;
+  const gy = groundBase(st);
+  const below = st.fB !== undefined ? framedRect(st)[1] + fh - gy : st.H - st.occl - gy;
+  void fx;
+  const v2 = st.gAt !== undefined && st.gAt !== null;
   const fg = Math.max(36, Math.min(Math.round(0.22 * st.H), below));
   return {
     z, S, E: EXAG[z], B: SYM[z], fg, pitch: st.pitch,
-    far: Math.round(gy * (st.mobile ? 0.75 : 0.62)),
+    // plan v2 (groundAt set): a long far range whose usual height reaches up to about 13 % below the
+    // frame top, its peaks and gaps evened out (farK), so the sky above the town is never an empty sheet
+    // (sky rule, plan v2 e.0)
+    far: v2 ? Math.max(20, Math.round((gy - framedRect(st)[1] - 0.13 * fh) / 0.62)) : Math.round(gy * (st.mobile ? 0.75 : 0.62)),
+    farK: v2 ? 0.4 : 1,
     band: Math.round(st.H * 0.08),
   };
 }

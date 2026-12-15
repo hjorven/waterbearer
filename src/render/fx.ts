@@ -26,6 +26,8 @@ export interface FX {
   cssPx: number; // art px per CSS px
   plazaOn: boolean; // plaza fountain running
   front: number | null; // water front (world art X) during the first-water moment
+  /** Screen art y where the sky free of UI begins (below the frame top and the cartouche). */
+  skyTop?: number;
 }
 
 export function px(f: FX, x: number, y: number, w: number, h: number, c: string) {
@@ -62,6 +64,7 @@ export function waterArc(f: FX, x0: number, y0: number, x1: number, y1: number, 
 /** Dotted ring marking an event (hit area at least 44 CSS px). */
 export function dottedRing(f: FX, x: number, y: number, rArt: number) {
   const r = Math.max(rArt, Math.round(22 * f.cssPx));
+  if (f.view.look?.eventRings === false) return r; // plan v2: the UI draws legend letters instead
   const n = Math.max(12, Math.round((2 * Math.PI * r) / 6));
   const rot = f.view.reducedMotion ? 0 : f.t * 0.4;
   const d = Math.max(2, Math.round(f.cssPx * 2));

@@ -3,20 +3,20 @@
 import { visN } from './world';
 import { elev } from './terrain';
 import { INK, PAPER, SL, WATER, box, circle, line, mat, poly, type Ctx, ey } from './paint';
-import { person } from './sprites/nature';
+import { person, type PersonOpt } from './sprites/nature';
 import { px, type FX } from './fx';
 
-function hp(f: FX, metres = 1.8): number {
+export function hp(f: FX, metres = 1.8): number {
   return Math.max(2, Math.round(metres * f.sc.S * f.sc.B));
 }
 
 /** Draw a person sprite with feet at (X, Y) in world art px. */
-export function drawPerson(f: FX, X: number, Y: number, h: number, pose: number, opt: { yoke?: number; bucket?: number; hat?: boolean; plan?: boolean } = {}, flip = false) {
+export function drawPerson(f: FX, X: number, Y: number, h: number, pose: number, opt: PersonOpt = {}, flip = false) {
   if (h < 3) {
     px(f, X, Y - 2, 1, 2, f.ink);
     return;
   }
-  const key = `p${h}:${pose}:${opt.yoke ?? '-'}:${opt.bucket ?? '-'}:${opt.hat ? 1 : 0}:${opt.plan ? 1 : 0}:${flip ? 1 : 0}`;
+  const key = `p${h}:${pose}:${opt.yoke ?? '-'}:${opt.bucket ?? '-'}:${opt.hat ? 1 : 0}:${opt.plan ? 1 : 0}:${opt.skirt ? 1 : 0}${opt.scarf ? 1 : 0}:${opt.jug ?? '-'}:${opt.hammer ? 1 : 0}:${flip ? 1 : 0}`;
   const pad = Math.ceil(h * 0.6) + 2;
   const e = f.sprites.get(key, -pad, -h - 4, pad * 2, h + 6, f.sc.pitch, f.view.clearSurfaces, f.day, f.nightPal, (g: Ctx) => {
     if (flip) {
@@ -29,7 +29,7 @@ export function drawPerson(f: FX, X: number, Y: number, h: number, pose: number,
   f.g.drawImage(e.img[f.night ? 1 : 0], X + e.ox, Y + e.oy);
 }
 
-function drawDonkey(f: FX, X: number, Y: number, h: number, full: boolean, frame: number, flip: boolean) {
+export function drawDonkey(f: FX, X: number, Y: number, h: number, full: boolean, frame: number, flip: boolean) {
   if (h < 4) {
     px(f, X - 2, Y - 2, 4, 2, f.ink);
     return;
@@ -93,6 +93,8 @@ interface Carry { x: number; t0: number; onArrive: () => void; poured: boolean; 
 
 export class Figures {
   carryState: Carry | null = null;
+  /** Master as drawn in the last frame: feet (world art px), height art px, visible. */
+  lastMaster: { X: number; Y: number; h: number; vis: boolean } | null = null;
   people0 = 0; // time people stepped out at the plaza (first water)
 
   carry(x: number, now: number, short: boolean, onArrive: () => void) {
@@ -210,6 +212,7 @@ export class Figures {
     const mx = Math.round(m.x * sc.S);
     const my = gY(m.x);
     if (m.puff) dust(f, Math.round(m.puff[0] * sc.S), gY(m.puff[0]), m.puff[1]);
+    this.lastMaster = { X: mx, Y: my, h, vis: m.vis };
     if (m.vis) {
       const walking = this.carryState && !m.pour && !this.carryState.short;
       const frame = walking ? Math.floor(now * 7) % 4 : 4;

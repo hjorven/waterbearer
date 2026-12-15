@@ -3,7 +3,7 @@
 // and the far silhouette, shared by all zoom levels (parallax 0.3).
 import type { LandId } from '../core/config';
 import { engrave, type EngraveResult } from './engrave';
-import { BS, H, INK, PAPER, SL, V, WATER, box, ey, line, mat, poly, rect, type Ctx, type Scale } from './paint';
+import { BS, H, INK, PAPER, SL, V, WATER, box, ey, farLift, line, mat, poly, rect, type Ctx, type Scale } from './paint';
 import { drawLine, groundY } from './sprites/lines';
 import { drawObj, objSpan } from './sprites/index';
 import { elev, farProfile, riverNotch, townBack } from './terrain';
@@ -60,13 +60,33 @@ function paintTerrain(g: Ctx, w: World, sc: Scale, X0: number, X1: number) {
   g.lineWidth = 2;
   g.stroke();
   // river bed (river land): natural water, hatched with a surface line in water colour
+  // plan v2 a.1: at a low level a wide dry gravel bed with steep hatched banks and a thin trickle
+  // far below; the flat water surface rises with w.river (quantised, so tiles re-raster in steps)
   if (w.land === 'river') {
+    const ndMax = Math.round(riverNotch(w.land, -130) * sc.S * sc.E);
+    const lr = Math.max(0, Math.min(1, (w.river - 0.12) / 0.88));
+    const surf = Math.min(ndMax - 2, Math.round(ndMax - ndMax * 0.65 * lr));
     for (let X = X0; X < X1; X++) {
       const nd = Math.round(riverNotch(w.land, X / sc.S) * sc.S * sc.E);
       if (nd < 3) continue;
-      const wy = Math.round(nd * 0.35);
-      rect(g, X, wy, 1, nd - wy, mat(H, 0.4));
-      rect(g, X, wy, 1, 3, WATER);
+      if (lr >= 1) {
+        const wy = Math.round(nd * 0.35);
+        rect(g, X, wy, 1, nd - wy, mat(H, 0.4));
+        rect(g, X, wy, 1, 3, WATER);
+        continue;
+      }
+      const slope = Math.abs(riverNotch(w.land, (X + 2) / sc.S) - riverNotch(w.land, (X - 2) / sc.S)) * sc.S * sc.E / 4;
+      // steep banks: back-slash hatching under the bank line
+      if (slope > 0.35) rect(g, X, Math.max(0, nd - Math.max(4, Math.round(nd * 0.3))), 1, Math.max(4, Math.round(nd * 0.3)), mat(BS, 0.38));
+      if (nd > surf) {
+        rect(g, X, surf, 1, nd - surf, lr > 0.25 ? mat(H, 0.4) : WATER);
+        rect(g, X, surf, 1, Math.min(nd - surf, lr > 0.25 ? 3 : 2), WATER);
+      } else {
+        // gravel: dots and short strokes on the dry bed
+        const hh = ((X * 2654435761) >>> 0) / 4294967296;
+        const gb = Math.max(3, Math.round(nd * 0.22));
+        if (hh < 0.34) rect(g, X, nd - 1 - Math.floor(hh * 3 * gb), hh < 0.1 ? 2 : 1, 1, INK);
+      }
     }
   }
   // scattered rock strokes on the slopes
@@ -85,7 +105,7 @@ function paintTerrain(g: Ctx, w: World, sc: Scale, X0: number, X1: number) {
   }
 }
 
-function paintForeground(g: Ctx, w: World, sc: Scale, X0: number, X1: number) {
+export function paintForeground(g: Ctx, w: World, sc: Scale, X0: number, X1: number) {
   const fg = sc.fg;
   const W = X1 - X0;
   // meadow tufts
@@ -95,11 +115,27 @@ function paintForeground(g: Ctx, w: World, sc: Scale, X0: number, X1: number) {
     rect(g, X, y, 1, 2, INK);
     rect(g, X + 2, y - 1, 1, 3, INK);
   }
-  // brook: natural water, ink hatching with a 3 px surface line in water colour
+  // brook: natural water, ink hatching with a 3 px surface line in water colour; at a low level
+  // (plan v2 a.1) a gravel bed between steep hatched banks with a thin trickle at the bottom
   const b0 = Math.round(fg * 0.28);
   const b1 = Math.round(fg * 0.44);
-  rect(g, X0, b0, W, b1 - b0, mat(H, 0.42));
-  rect(g, X0, b0, W, 3, WATER);
+  const lr = Math.max(0, Math.min(1, (w.river - 0.12) / 0.88));
+  if (lr >= 1) {
+    rect(g, X0, b0, W, b1 - b0, mat(H, 0.42));
+    rect(g, X0, b0, W, 3, WATER);
+  } else {
+    const surf = Math.min(b1 - 2, Math.round(b1 - (b1 - b0) * lr));
+    rect(g, X0, b0, W, 1, INK);
+    const bank = Math.max(3, Math.round((b1 - b0) * 0.3));
+    rect(g, X0, b0 + 1, W, Math.min(bank, surf - b0 - 1), mat(BS, 0.36));
+    for (let X = X0 - (X0 % 3); X < X1; X += 3) {
+      const hh = ((X * 2246822519 + 77) >>> 0) / 4294967296;
+      const y = b0 + bank + 2 + Math.floor(hh * Math.max(1, surf - b0 - bank - 3));
+      if (y < surf - 1 && hh < 0.7) rect(g, X, y, hh < 0.2 ? 2 : 1, 1, INK);
+    }
+    rect(g, X0, surf, W, b1 - surf, lr > 0.25 ? mat(H, 0.42) : WATER);
+    rect(g, X0, surf, W, Math.min(b1 - surf, 2), WATER);
+  }
   rect(g, X0, b1, W, 1, INK);
   // lagoon under the town: brackish water hatched until the gravel filter is bought
   if (w.land === 'lagoon') {
@@ -197,7 +233,7 @@ export function paintFar(g: Ctx, land: LandId, sc: Scale, X0: number, Y0: number
     }
     return v;
   };
-  const ridge = (X: number) => -Math.round(far * prof(X));
+  const ridge = (X: number) => -farLift(sc, prof(X), farLand(land, league, X, seg).land);
   // horizon band: thin horizontal lines, denser towards the horizon
   // the band sits right above the lowest parts of the far ridge (at most ~12 % of the stage)
   const top = -Math.round(far * 0.45) - band;
@@ -226,7 +262,7 @@ export function paintFar(g: Ctx, land: LandId, sc: Scale, X0: number, Y0: number
   g.closePath();
   g.fillStyle = PAPER;
   g.fill();
-  const rb = Math.max(6, Math.round(far * 0.07));
+  const rb = Math.max(6, Math.round(Math.min(far * 0.07, 14 * scale + 26)));
   g.beginPath();
   for (let X = X0 - 2; X <= X0 + Wd + 2; X += 2) g.lineTo(X, ridge(X));
   for (let X = X0 + Wd + 2; X >= X0 - 2; X -= 2) g.lineTo(X, Math.min(0, ridge(X) + rb));

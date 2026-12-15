@@ -12,8 +12,7 @@ import type { AudioApi } from '../audio/api';
 import type { HitTarget, SceneApi } from '../render/api';
 import { duration, t } from '../i18n';
 import { Chronicle } from '../ui/chronicle';
-import { showFound, showWelcome } from '../ui/cards';
-import { hideInfo } from '../ui/info';
+import { showTitle, showWelcome } from '../ui/moments';
 import type { App } from './app';
 import type { Clock } from './clock';
 import type { Persist } from './persist';
@@ -51,9 +50,7 @@ export class Controller {
 
   attach(app: App) {
     this.app = app;
-    this.chronicle.onLine = (e) => app.chron.show(e);
-    const last = this.game.meta.chronicle[this.game.meta.chronicle.length - 1];
-    if (last) app.chron.show(last, false);
+    this.chronicle.onLine = (e) => app.story.chronicle(e);
     // big moments that were queued or playing when the page closed play again (M2)
     const pending = this.game.meta.momentsPending ?? [];
     this.game.meta.momentsPending = [];
@@ -75,13 +72,11 @@ export class Controller {
       this.scene.onEvent(e, v);
       this.audio.event(e, laneOfEvent(e));
       switch (e.type) {
-        case 'milestone': this.app.list.milestone(e.id); break;
         case 'phase': if (e.phase >= 2) this.push('phase', e.phase); break;
         case 'firstWater': this.push('firstWater', 0); break;
         case 'complete':
           this.push('complete', 0);
           this.foundPending = true;
-          this.app.chron.announce(t('moment.complete'));
           if (!this.game.meta.hints.backupTown1) { this.game.meta.hints.backupTown1 = 1; this.game.meta.hints.backupDot = 1; }
           break;
         case 'first':
@@ -90,6 +85,7 @@ export class Controller {
         default: break;
       }
     }
+    this.app.story.events(evs);
     this.chronicle.events(evs);
   }
 
@@ -100,19 +96,15 @@ export class Controller {
     if (!pend.some((q) => q.kind === kind)) pend.push({ kind, data });
   }
 
-  /** Drawer snaps to medium once; iOS hint once. */
+  /** iOS: the home-screen note waits in the book (About); the seal gets a water dot once. */
   private firstCarrier() {
     const g = this.game;
-    if (!g.meta.hints.drawerMedium && !g.settings.drawer) {
-      g.meta.hints.drawerMedium = 1;
-      this.app.drawer.set('medium', false);
-    }
     const ua = navigator.userAgent;
     const ios = /iP(hone|od|ad)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true || window.matchMedia('(display-mode: standalone)').matches;
     if (ios && !standalone && !g.meta.hints.ios) {
       g.meta.hints.ios = 1;
-      this.app.stage.notice(t('hint.ios'), 0, { label: t('hint.iosCopy'), run: () => this.onCopyCode?.() });
+      g.meta.hints.backupDot = 1;
     }
   }
 
@@ -137,6 +129,7 @@ export class Controller {
 
   private afterTick() {
     this.session.step();
+    this.app.story.tick();
     this.chronicle.tick(this.game.settings.alwaysDay || this.game.settings.fewerEffects);
     for (const id of newAchievements(this.game)) this.chronicle.add('chronicle.achievement', { name: `@achievement.${id}.name` });
   }
@@ -155,6 +148,7 @@ export class Controller {
     const hidden = !closed && seconds >= 1800 && hasForemen && (g.meta.hints.foremenHidden ?? 0) < 3;
     if (hidden) g.meta.hints.foremenHidden = (g.meta.hints.foremenHidden ?? 0) + 1;
     this.chronicle.add('chronicle.welcome', { time: duration(seconds) });
+    this.app.story.away();
     if (this.welcomeOpen) return;
     this.welcomeOpen = true;
     const target = savingTarget(c);
@@ -164,19 +158,14 @@ export class Controller {
     }, () => { this.welcomeOpen = false; });
   }
 
-  /** Welcome card: show the saving target and put the focus on the jug, which buys it. */
+  /** Welcome letter: to the saving target, the jug buys it when the coins suffice (on a press). */
   private goToSaving() {
     const id = savingTarget(this.city);
     if (!id) return;
     this.scene.focus({ kind: 'upgrade', id });
-    const app = this.app;
-    if (app.layout() === 'phone' && app.drawer.snap() === 'small') app.drawer.set('medium', false);
-    app.refresh(true);
-    const best = app.jug.el.querySelector<HTMLElement>('.best');
-    best?.focus();
-    best?.classList.remove('wobble');
-    void best?.offsetWidth;
-    best?.classList.add('wobble');
+    this.app.refresh(true);
+    const j = this.app.root.querySelector<HTMLElement>('.jugbtn:not([hidden])');
+    j?.focus();
   }
 
   /** requestAnimationFrame loop with frame cap (30/60 fps) and idle mode (5.5). */
@@ -185,14 +174,14 @@ export class Controller {
     const idle = ts - this.lastInput;
     let fps: number = g.settings.fps;
     if (idle > 120_000) fps = 15;
-    else if (idle > 30_000 && this.app.layout() === 'pc') fps = Math.min(fps, 30);
+    else if (idle > 30_000 && this.app.device() === 'desktop') fps = Math.min(fps, 30);
     if (ts - this.lastDraw < 1000 / fps - 3) return;
     this.lastDraw = ts;
     this.pump();
     const dt = Math.min(0.1, (ts - this.lastFrame) / 1000);
     this.lastFrame = ts;
     const v = this.app.view(ts / 1000);
-    this.app.frame(v, dt, ts);
+    this.app.frame(v, dt);
     this.moments();
     this.app.refresh();
   }
@@ -201,18 +190,11 @@ export class Controller {
     this.lastInput = performance.now();
   }
 
+  /** Renderer moments (camera rides): bookkeeping for replay after a reload (M2). Texts: story.ts. */
   private moments() {
     const playing = this.scene.momentPlaying();
     const seen = this.game.meta.momentsSeen;
-    if (playing && !this.wasPlaying) {
-      this.cur = this.queue.shift() ?? null;
-      const k = this.cur;
-      if (k) {
-        const title = k.kind === 'phase' ? t(`phase.${k.data}`) : k.kind === 'firstWater' ? t('moment.firstWater') : t('moment.complete');
-        const sub = k.kind === 'phase' ? t('phase.label', { n: k.data }) : k.kind === 'complete' ? t('moment.festival', { town: t(`land.${this.city.land}.name`) }) : '';
-        this.app.stage.showMoment(title, sub, seen.includes(k.kind));
-      }
-    }
+    if (playing && !this.wasPlaying) this.cur = this.queue.shift() ?? null;
     if (!playing && this.wasPlaying) {
       if (this.cur && !seen.includes(this.cur.kind)) seen.push(this.cur.kind);
       const k = this.cur;
@@ -222,37 +204,45 @@ export class Controller {
         if (i >= 0) pend.splice(i, 1);
       }
       this.cur = null;
-      this.app.stage.showMoment(null, '', false);
       this.persist.save();
-      if (k?.kind === 'complete') this.openFound();
     }
     this.wasPlaying = playing;
-    if (!playing && this.foundPending && this.city.complete && !this.queue.length) this.openFound();
+    if (!playing && this.foundPending && this.city.complete && !this.queue.length && !this.app.story.busy()) {
+      this.foundPending = false;
+      if (!this.titleShown) this.openFound();
+    }
   }
+
+  private titleShown = false;
 
   skipMoment() {
     if (this.cur && this.game.meta.momentsSeen.includes(this.cur.kind)) this.scene.skipMoment();
   }
 
+  /** Title sheet with the wax seal (town complete). After the first league town: "Finis". */
   openFound() {
     this.foundPending = false;
-    if (!this.city.complete) return;
-    this.app.setFoundOpen(true);
-    showFound(this.game, {
+    if (!this.city.complete || this.titleShown) return;
+    this.titleShown = true;
+    const finis = this.city.nr === 7 && !this.game.meta.momentsSeen.includes('beat:ending');
+    const show = () => showTitle(this.game, {
       found: () => this.doFound(),
-      keep: () => { this.app.setFoundOpen(false); },
+      keep: () => { this.titleShown = false; },
       share: () => this.share(false),
-    });
+    }, finis);
+    if (finis) {
+      this.game.meta.momentsSeen.push('beat:ending');
+      if (this.scene.playEnding) this.scene.playEnding(this.app.view(performance.now() / 1000), show);
+      else show();
+    } else show();
   }
 
   doFound() {
     const g = this.game;
     const before = g.city.nr;
     found(g);
-    g.meta.hints.drawerMedium = 1;
     this.chronicle.reset(g);
     this.chronicle.add(before >= 6 ? 'chronicle.found.league' : `chronicle.found.${g.city.land}`);
-    this.app.setFoundOpen(false);
     this.persist.save();
     // the scene and lists start over with the new town
     window.location.reload();
@@ -260,19 +250,17 @@ export class Controller {
 
   share(portrait: boolean) {
     const v = this.app.view(performance.now() / 1000);
-    void shareTown(this.scene, v, this.game, portrait || this.app.layout() === 'phone');
+    void shareTown(this.scene, v, this.game, portrait || this.app.device() === 'phone');
   }
 
   /** Tap on the stage that is not crank or drag. */
   stageTap(tg: HitTarget | null) {
     if (this.scene.momentPlaying()) { this.skipMoment(); return; }
-    hideInfo();
     if (!tg) return;
     const hand = this.app.hand;
     switch (tg.kind) {
       case 'house':
         if (hand.holding()) hand.carry(tg);
-        else if (hand.state === 'idle' && phaseOf(this.city) === 1) this.app.stage.notice(t('ui.crankFirst'), 2500);
         break;
       case 'thirst': case 'inaug': hand.carry(tg, true); break;
       case 'leak': this.event((ev) => fixLeak(this.city, tg.id, ev)); break;
@@ -281,12 +269,13 @@ export class Controller {
     }
   }
 
-  /** One tap on an event chip handles it (4.5.7). */
-  chip(tg: HitTarget) {
+  /** Legend letter, edge mark or "Now in town": camera there (0.3 s) and handle it (e.9). */
+  activate(tg: HitTarget) {
     this.input();
     this.scene.focus(tg);
     if (tg.kind === 'thirst' || tg.kind === 'inaug') this.app.hand.carry(tg, true);
     else this.stageTap(tg);
+    this.app.refresh(true);
   }
 
   private event(run: (ev: GameEvent[]) => boolean) {

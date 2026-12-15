@@ -35,6 +35,15 @@ export interface Scale {
   pitch: number;
   far: number; // far silhouette height (art px)
   band: number; // horizon band height (art px)
+  /** plan v2 framing: the far range is drawn with its height variation scaled by farK (1 = v1). */
+  farK?: number;
+}
+
+/** Height of the far ridge above the ground line (art px) for a profile value 0..1. */
+export function farLift(sc: Scale, prof: number, land?: string): number {
+  const k = sc.farK ?? 1;
+  if (k === 1 || land === 'lagoon') return Math.round(sc.far * prof);
+  return Math.round(sc.far * (0.62 + (prof - 0.62) * k));
 }
 
 export const VIEW_W = (z: number) => 40 * Math.pow(2, z);

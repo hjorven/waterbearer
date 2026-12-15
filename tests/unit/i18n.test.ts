@@ -53,6 +53,39 @@ describe('dictionaries', () => {
   });
 });
 
+describe('story texts (plan v2 a.2, g.4 Nr. 9)', () => {
+  const words = (v: string) => v.replace(/\{\w+\}/g, 'X').split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
+  const story = (d: Record<string, string>) => Object.entries(d).filter(([k]) => /^(story|chapter|banner)\./.test(k));
+  it('every story, chapter and banner key exists in both languages', () => {
+    for (const k of ['story.open1', 'story.open2', 'story.spring', 'story.firstWater', 'story.complete', 'story.ending.caption', 'banner.oldWoman', 'banner.child', 'banner.miller', 'banner.mason', 'banner.hillFamily', 'banner.townBuilder', 'banner.thirsty', 'banner.thanks', 'chapter.2.line', 'goal.town', 'goal.families', 'goal.ch1', 'ui.crankWell', 'ui.carryHouse']) {
+      expect(E[k], k).toBeTruthy();
+      expect(D[k], k).toBeTruthy();
+    }
+  });
+  it('story and chapter lines have at most 12 words, banners at most 8', () => {
+    for (const d of [E, D]) {
+      for (const [k, v] of story(d)) {
+        for (const line of v.split('\n')) expect(words(line), `${k}: ${line}`).toBeLessThanOrEqual(k.startsWith('banner.') ? 8 : 12);
+      }
+    }
+  });
+  it('no exclamation mark and no tap or click instruction in story texts', () => {
+    for (const d of [E, D]) {
+      for (const [k, v] of story(d)) {
+        expect(v.includes('!'), k).toBe(false);
+        expect(/\b(tap|tippe|tipp|klick|click)/i.test(v), k).toBe(false);
+      }
+    }
+  });
+  it('uses the wording of the plan', () => {
+    expect(E['story.open2']).toBe('You stay. Carry water, and they will come home.');
+    expect(D['story.open2']).toBe('Du bleibst. Trag Wasser, dann kommen sie heim.');
+    expect(E['goal.town']).toBe('Bring the river back');
+    expect(D['goal.town']).toBe('Bring den Fluss zurück');
+    expect(E['chronicle.first.house']).toBe('A new house. A family moves in.');
+  });
+});
+
 describe('language detection', () => {
   it('follows ?lang, saved choice and navigator.languages', () => {
     expect(detectLang(null, '?lang=de', ['en-US'])).toBe('de');

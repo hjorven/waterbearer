@@ -1,12 +1,9 @@
-// Keyboard (4.2): Space cranks only when the stage or nothing has focus, Enter carries,
-// B best buy, 1/2/3 lanes, M sound, Z/X zoom, arrows pan. Single keys can be switched off (WCAG 2.1.4).
-import { LANES } from '../core/config';
+// Keyboard (plan v2 e.6): codes, not keys (e.code). Space cranks and Enter carries when the stage or
+// nothing has focus; 1 to 4 jump to a lane (focus its first entry), Q amount, B jug, D stop saving,
+// M sound, L ledger, Z/X and +/- zoom, arrows move the camera. Single keys can be switched off
+// (singleKeys, WCAG 2.1.4). No combination with Alt or Ctrl.
 import type { App } from './app';
 import type { Controller } from './controller';
-
-function neutral(app: App, a: Element | null): boolean {
-  return !a || a === document.body || a === app.canvas || a === app.stage.crankBtn || a === app.stage.carryBtn || a === app.stage.cv;
-}
 
 function typing(a: Element | null): boolean {
   return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a as HTMLElement).isContentEditable);
@@ -14,59 +11,46 @@ function typing(a: Element | null): boolean {
 
 export function installKeys(app: App, ctl: Controller, toggleSound: () => void) {
   const now = () => performance.now() / 1000;
-  const blocked = () => !!document.querySelector('.menu, .veil, .block');
+  const blocked = () => !!document.querySelector('.moment-veil, .block, .sheet-veil');
+  const neutral = (a: Element | null) => !a || a === document.body || a === app.canvas || a === app.stagebtns.crank || a === app.stagebtns.carry;
   window.addEventListener('keydown', (e) => {
     ctl.input();
     if (blocked()) return;
-    if (e.key === 'Escape' && ctl.scene.momentPlaying()) { ctl.skipMoment(); return; }
     const a = document.activeElement;
-    if (e.key === ' ' && neutral(app, a)) {
+    if (e.code === 'Space' && neutral(a)) {
       e.preventDefault();
-      if (!e.repeat) app.hand.press(now());
+      if (!e.repeat && app.hand.press(now())) app.crankStarted();
       return;
     }
-    if (e.key === 'Enter' && neutral(app, a) && app.hand.holding()) {
+    if ((e.code === 'Enter' || e.code === 'NumpadEnter') && (a === document.body || a === app.canvas || !a) && app.hand.holding()) {
       e.preventDefault();
-      const th = ctl.city.thirst;
-      app.hand.carry(th ? { kind: 'thirst', id: th.id } : { kind: 'house', index: 0 });
+      app.carryDefault();
       return;
     }
     if (!ctl.game.settings.singleKeys || e.ctrlKey || e.metaKey || e.altKey || typing(a)) return;
-    const k = e.key.toLowerCase();
-    if (k === 'b') { e.preventDefault(); app.jug.press(); }
-    else if (k === '1' || k === '2' || k === '3') {
-      const lane = LANES[Number(k) - 1];
-      if (!app.list.laneVisible(lane)) return;
+    if (e.repeat) return;
+    const c = e.code;
+    if (c === 'Digit1' || c === 'Digit2' || c === 'Digit3' || c === 'Digit4') {
       e.preventDefault();
-      if (app.layout() === 'phone') {
-        if (app.drawer.snap() === 'small') app.drawer.set('medium', false);
-        app.list.setTab(lane, true);
-        ctl.session.rev++;
-        app.refresh(true);
-      }
-      app.list.firstButton(lane)?.focus();
-    } else if (k === 'm') { e.preventDefault(); toggleSound(); }
-    else if (k === 'z') { e.preventDefault(); ctl.scene.zoomIn(); }
-    else if (k === 'x') { e.preventDefault(); ctl.scene.zoomOut(); }
-    else if (e.key.startsWith('Arrow') && neutral(app, a)) {
+      app.focusLane((['S', 'C', 'T', 'W'] as const)[Number(c.slice(5)) - 1]);
+    } else if (c === 'KeyQ') { e.preventDefault(); app.shop.nextQty(); }
+    else if (c === 'KeyB') { e.preventDefault(); app.pressJug(); }
+    else if (c === 'KeyD') { e.preventDefault(); app.dismissSaving(); }
+    else if (c === 'KeyM') { e.preventDefault(); toggleSound(); }
+    else if (c === 'KeyL') { e.preventDefault(); app.openBook('ledger'); }
+    else if (c === 'KeyZ' || c === 'Equal' || c === 'NumpadAdd') { e.preventDefault(); ctl.scene.zoomIn(); }
+    else if (c === 'KeyX' || c === 'Minus' || c === 'NumpadSubtract') { e.preventDefault(); ctl.scene.zoomOut(); }
+    else if (c.startsWith('Arrow') && neutral(a)) {
       e.preventDefault();
-      const d = { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key] ?? [0, 0];
+      const d = ({ ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] } as Record<string, number[]>)[c] ?? [0, 0];
       ctl.scene.pan(d[0], d[1]);
     }
   });
   window.addEventListener('keyup', (e) => {
-    if (e.key === ' ' && app.hand.state === 'crank') {
+    if (e.code === 'Space' && app.hand.state === 'crank') {
       e.preventDefault();
       app.hand.release(now());
     }
   });
   window.addEventListener('blur', () => app.hand.cancel(now()));
-  // focus is never hidden behind the drawer (WCAG 2.4.11)
-  document.addEventListener('focusin', (e) => {
-    if (app.layout() !== 'phone' || app.drawer.snap() === 'small') return;
-    const tg = e.target as HTMLElement;
-    if (!app.stage.el.contains(tg) && !app.top.el.contains(tg)) return;
-    const r = tg.getBoundingClientRect();
-    if (r.bottom > window.innerHeight - app.drawer.height()) app.drawer.set('small', false);
-  });
 }

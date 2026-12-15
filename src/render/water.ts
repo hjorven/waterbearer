@@ -248,11 +248,12 @@ export function leakPos(f: FX, slot: number): [number, number, number] | null {
   return [X, y, gy];
 }
 
-export function drawLeaks(f: FX, hits: (x: number, y: number, r: number, id: number) => void) {
+export function drawLeaks(f: FX, hits: (x: number, y: number, r: number, id: number) => void, anchor: (id: number, X: number, Y: number) => void = () => {}) {
   for (const lk of f.view.city.leaks) {
     const p = leakPos(f, lk.slot);
     if (!p) continue;
     const [X, y, gy] = p;
+    anchor(lk.id, X + 3, Math.round(y - 14 * f.cssPx));
     if (!visibleX(f, X - 60, X + 60)) {
       hits(X, (y + gy) / 2, 22 * f.cssPx, lk.id);
       continue;

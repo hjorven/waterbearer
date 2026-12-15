@@ -8,12 +8,12 @@ import { drawLeaks, leakPos } from './water';
 import { TYPE_KIND, type Obj, type World } from './world';
 import { ey } from './paint';
 
-export function drawEvents(f: FX, now: number, world: World | null, sky: Sky, prev: { leaks: { id: number; slot: number }[] }, addHit: (x: number, y: number, r: number, t: HitTarget) => void) {
+export function drawEvents(f: FX, now: number, world: World | null, sky: Sky, prev: { leaks: { id: number; slot: number }[] }, addHit: (x: number, y: number, r: number, t: HitTarget) => void, anchor: (t: HitTarget, X: number, Y: number) => void = () => {}) {
   const v = f.view;
   const c = v.city;
   const sc = f.sc;
   // leaks: falling water with a dotted ring; sparks where one was repaired
-  drawLeaks(f, (x, y, r, id) => addHit(x, y, r, { kind: 'leak', id }));
+  drawLeaks(f, (x, y, r, id) => addHit(x, y, r, { kind: 'leak', id }), (id, X, Y) => anchor({ kind: 'leak', id }, X, Y));
   for (const pl of prev.leaks) {
     if (!c.leaks.some((l) => l.id === pl.id)) {
       const p = leakPos(f, pl.slot);
@@ -30,6 +30,7 @@ export function drawEvents(f: FX, now: number, world: World | null, sky: Sky, pr
       const [bx, by, bw, bh] = objBox(o, sc);
       const r = dottedRing(f, bx + bw / 2, by + bh * 0.55, Math.round(Math.max(bw, bh) * 0.7));
       addHit(bx + bw / 2, by + bh * 0.55, r, { kind: 'thirst', id: c.thirst.id });
+      anchor({ kind: 'thirst', id: c.thirst.id }, Math.round(bx + bw / 2), Math.round(by - 16 * f.cssPx));
     }
   }
   // open inaugurations
@@ -52,6 +53,7 @@ export function drawEvents(f: FX, now: number, world: World | null, sky: Sky, pr
     }
     const r = dottedRing(f, X, Y, rr);
     addHit(X, Y, r, { kind: 'inaug', id: iv.id });
+    anchor({ kind: 'inaug', id: iv.id }, Math.round(X), Math.round(o ? objBox(o, sc)[1] - 16 * f.cssPx : Y));
   }
 }
 

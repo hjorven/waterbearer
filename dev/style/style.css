@@ -1,10 +1,10 @@
 /* Style sample "Das Blatt" (03-plan.md d, e). One engraved plate: warm paper, brown-black ink,
    water as the only colour. No rounded cards, no gradients, no shadows, no purple. */
-@font-face { font-family: "EB Garamond"; src: url("/fonts/eb-garamond-latin-wght-normal.woff2") format("woff2"); font-weight: 400 800; font-style: normal; font-display: swap; }
-@font-face { font-family: "EB Garamond"; src: url("/fonts/eb-garamond-latin-wght-italic.woff2") format("woff2"); font-weight: 400 800; font-style: italic; font-display: swap; }
-@font-face { font-family: "IM Fell French Canon"; src: url("/fonts/im-fell-french-canon-latin-400-normal.woff2") format("woff2"); font-style: normal; font-display: swap; }
-@font-face { font-family: "IM Fell French Canon"; src: url("/fonts/im-fell-french-canon-latin-400-italic.woff2") format("woff2"); font-style: italic; font-display: swap; }
-@font-face { font-family: "IM Fell DW Pica SC"; src: url("/fonts/im-fell-dw-pica-sc-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "EB Garamond"; src: url("/fonts/eb-garamond-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "EB Garamond"; src: url("/fonts/eb-garamond-500.woff2") format("woff2"); font-weight: 500 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "EB Garamond"; src: url("/fonts/eb-garamond-italic-400.woff2") format("woff2"); font-weight: 400 800; font-style: italic; font-display: swap; }
+@font-face { font-family: "IM Fell French Canon"; src: url("/fonts/im-fell-french-canon-400.woff2") format("woff2"); font-style: normal; font-display: swap; }
+@font-face { font-family: "IM Fell DW Pica SC"; src: url("/fonts/im-fell-dw-pica-sc-400.woff2") format("woff2"); font-display: swap; }
 
 :root {
   --paper: #f7f2e9; /* renderer hue 38; final: #F6F1E6 */
