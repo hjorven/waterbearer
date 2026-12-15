@@ -73,6 +73,8 @@ export class TileCache {
   night: Uint32Array = new Uint32Array(5);
   tileMs = 0;
   rendered = 0;
+  /** Tiles whose image came, changed or went since the last takeChanged() (the cached backdrop). */
+  private changed = new Set<string>();
   lastSent = 0;
 
   private cap = CAP_MIN;
@@ -127,9 +129,22 @@ export class TileCache {
 
   flush() {
     this.gen++;
+    this.changed.clear();
     this.map.clear();
     this.pending.clear();
     this.bytes = 0;
+  }
+
+  private bump(key: string) {
+    this.changed.add(key);
+  }
+
+  /** Keys of the tiles changed since the last call (a flush instead changes gen). */
+  takeChanged(): string[] {
+    if (!this.changed.size) return [];
+    const out = [...this.changed];
+    this.changed.clear();
+    return out;
   }
 
   get(key: string): TileEntry | undefined {
@@ -188,6 +203,7 @@ export class TileCache {
   nightOf(e: TileEntry): Img | null {
     if (!e.night && e.cls && e.day) {
       e.night = toImage(e.cls, e.day.width, e.day.height, this.night);
+      this.bump(e.key);
       this.bytes += e.day.width * e.day.height * 4;
       e.bytes += e.day.width * e.day.height * 4;
     }
@@ -211,10 +227,12 @@ export class TileCache {
     this.map.set(key, { key, sig, day, night: null, cls: day ? cls : null, used: this.frameNo, bytes });
     this.bytes += bytes;
     this.rendered++;
+    this.bump(key);
     if (this.bytes > this.cap) this.evict();
   }
 
   private drop(e: TileEntry) {
+    this.bump(e.key);
     this.bytes -= e.bytes;
     this.map.delete(e.key);
     for (const im of [e.day, e.night]) if (im && 'close' in im && typeof im.close === 'function') im.close();

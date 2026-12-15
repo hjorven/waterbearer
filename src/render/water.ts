@@ -5,7 +5,8 @@ import { ey, trickleY } from './paint';
 import { wheelGeom } from './sprites/source';
 import { hash01 } from '../core/rng';
 import { elev } from './terrain';
-import { px, visibleX, waterArc, dottedRing, type FX } from './fx';
+import { makeCanvas } from './cache';
+import { isBatched, px, rectBatch, visibleX, waterArc, dottedRing, type FX } from './fx';
 import { aqLowerOff, groundY, lineCols, pipeCount, pipeTube, pipeY, rimY, spanPx, troughH } from './sprites/lines';
 import { objBase, objScale } from './sprites/index';
 import type { Line } from './world';
@@ -28,6 +29,45 @@ function glintT(f: FX): number {
   return f.t;
 }
 
+// The still water of a line (the full channel runs, the full pipe columns) does not change while the
+// line, the scale, the fill level and the colour stay: kept as small images in world art px, one per
+// chunk of CHUNK columns, and drawn per frame for the chunks in view (one image instead of hundreds of
+// small rects). Only the moving glints are computed per frame. The images hold the same integer rects
+// in one opaque colour on transparent ground, so the pixels are the same as drawing the rects.
+const CHUNK = 512;
+interface Still { img: CanvasImageSource; x: number; y: number }
+const stills = new WeakMap<Line, Map<string, Still | null>>();
+
+function drawChunks(f: FX, l: Line, key: string, color: string, x0: number, x1: number, xs: number, xe: number, build: (rect: (x: number, y: number, w: number, h: number) => void, a: number, b: number) => void) {
+  let m = stills.get(l);
+  if (!m) { m = new Map(); stills.set(l, m); }
+  for (let c = Math.floor(xs / CHUNK); c * CHUNK < xe; c++) {
+    const a = Math.max(x0, c * CHUNK);
+    const b = Math.min(x1, (c + 1) * CHUNK);
+    if (b <= a) continue;
+    const k = `${key}|${color}|${c}`;
+    let e = m.get(k);
+    if (e === undefined) {
+      const rs: number[] = [];
+      build((x, y, w, h) => { if (w > 0 && h > 0) rs.push(x, y, w, h); }, a, b);
+      e = null;
+      if (rs.length) {
+        let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
+        for (let i = 0; i < rs.length; i += 4) { L = Math.min(L, rs[i]); T = Math.min(T, rs[i + 1]); R = Math.max(R, rs[i] + rs[i + 2]); B = Math.max(B, rs[i + 1] + rs[i + 3]); }
+        const cv = makeCanvas(R - L, B - T);
+        const cg = cv.getContext('2d') as CanvasRenderingContext2D;
+        cg.fillStyle = color;
+        for (let i = 0; i < rs.length; i += 4) cg.fillRect(rs[i] - L, rs[i + 1] - T, rs[i + 2], rs[i + 3]);
+        e = { img: cv, x: L, y: T };
+      }
+      m.set(k, e);
+    }
+    if (e) f.g.drawImage(e.img, e.x, e.y);
+  }
+}
+
+const scaleKey = (sc: { S: number; E: number; B: number }) => `${sc.S}|${sc.E}|${sc.B}`;
+
 function channelWater(f: FX, l: Line, fill: number) {
   const sc = f.sc;
   const [ca, cb] = lineCols(l, sc);
@@ -43,24 +83,44 @@ function channelWater(f: FX, l: Line, fill: number) {
   const period = 26;
   const levels = l.k === 'aqueduct' ? [0, aqLowerOff(l, sc)] : [0];
   for (const dyl of levels) {
-    // runs of equal rim height
-    let runX = xs;
-    let runY = rimY(l, xs, sc);
-    for (let X = xs + 1; X <= xe; X++) {
-      const y = X < xe ? rimY(l, X, sc) : NaN;
-      if (y !== runY) {
-        px(f, runX, runY + dyl + th - h, X - runX, h, f.water);
-        runX = X;
-        runY = y;
+    if (isBatched() && f.front === null) {
+      // runs of equal rim height (cached, see drawChunks)
+      drawChunks(f, l, `c|${scaleKey(sc)}|${h}|${dyl}`, f.water, ca, cb, xs, xe, (rect, a, b) => {
+        let runX = a;
+        let runY = rimY(l, a, sc);
+        for (let X = a + 1; X <= b; X++) {
+          const y = X < b ? rimY(l, X, sc) : NaN;
+          if (y !== runY) {
+            rect(Math.round(runX), Math.round(runY + dyl + th - h), Math.max(1, Math.round(X - runX)), Math.max(1, Math.round(h)));
+            runX = X;
+            runY = y;
+          }
+        }
+      });
+    } else {
+      // runs of equal rim height
+      const wat = rectBatch(f.g, f.water);
+      let runX = xs;
+      let runY = rimY(l, xs, sc);
+      for (let X = xs + 1; X <= xe; X++) {
+        const y = X < xe ? rimY(l, X, sc) : NaN;
+        if (y !== runY) {
+          wat.px(runX, runY + dyl + th - h, X - runX, h);
+          runX = X;
+          runY = y;
+        }
       }
+      wat.done();
     }
     // glints moving with the flow (left to right)
+    const gli = rectBatch(f.g, f.glint);
     const g0 = xs - ((((xs - off) % period) + period) % period);
     for (let X = g0; X < xe - 3; X += period) {
       if (X < xs) continue;
       const y = rimY(l, X, sc) + dyl + th - h;
-      px(f, X, y + (h > 2 ? 1 : 0), 3, 1, f.glint);
+      gli.px(X, y + (h > 2 ? 1 : 0), 3, 1);
     }
+    gli.done();
   }
   if (f.front !== null && xe < cb) px(f, xe - 2, rimY(l, xe, sc) + th - h, 2, h, f.glint);
 }
@@ -73,16 +133,38 @@ function pipeWater(f: FX, l: Line, fill: number) {
   const xe = Math.min(cb, f.camL + f.W + 2);
   const tp = pipeTube(sc);
   const off = Math.round(glintT(f) * glintSpeed(f) * 1.5);
+  const column = (k: number, X: number): [number, number] => {
+    const a = pipeY(f.w, l, X, sc, k);
+    const b = pipeY(f.w, l, X + 1, sc, k);
+    const lo = Math.min(a, b) - (tp >> 1);
+    const hi = Math.max(a, b) + tp - (tp >> 1);
+    return [fill <= 0.5 ? lo + Math.floor((hi - lo) / 2) : lo, hi];
+  };
   for (let k = 0; k < pipeCount(l, sc); k++) {
+    if (isBatched()) {
+      // every column in water colour (cached, see drawChunks), then the moving glint columns over it
+      drawChunks(f, l, `p|${scaleKey(sc)}|${fill}|${k}`, f.water, ca, cb, xs, xe, (rect, a, b) => {
+        for (let X = a; X < b; X++) { const [top, hi] = column(k, X); rect(X, top, 1, hi - top); }
+      });
+      const gli = rectBatch(f.g, f.glint);
+      for (let X = xs + ((((off - xs) % 31) + 31) % 31); X < xe; X += 31) { const [top, hi] = column(k, X); gli.add(X, top, 1, hi - top); }
+      gli.done();
+      continue;
+    }
+    // one column each, in water or (every 31st, moving) glint colour: the columns do not overlap, so
+    // they go in two batches, one per colour
+    const wat = rectBatch(f.g, f.water);
+    const gli = rectBatch(f.g, f.glint);
     for (let X = xs; X < xe; X++) {
       const a = pipeY(f.w, l, X, sc, k);
       const b = pipeY(f.w, l, X + 1, sc, k);
       const lo = Math.min(a, b) - (tp >> 1);
       const hi = Math.max(a, b) + tp - (tp >> 1);
       const top = fill <= 0.5 ? lo + Math.floor((hi - lo) / 2) : lo;
-      f.g.fillStyle = (X - off) % 31 === 0 ? f.glint : f.water;
-      f.g.fillRect(X, top, 1, hi - top);
+      ((X - off) % 31 === 0 ? gli : wat).add(X, top, 1, hi - top);
     }
+    wat.done();
+    gli.done();
   }
 }
 
@@ -275,13 +357,14 @@ export function drawRain(f: FX) {
   const n = Math.round((f.W * f.H) / 9000);
   const t = v.reducedMotion ? 0 : f.t;
   const len = Math.max(3, Math.round(4 * f.cssPx));
-  f.g.fillStyle = f.water;
+  const rb = rectBatch(f.g, f.water);
   for (let i = 0; i < n; i++) {
     const hx = hash01(i, 11);
     const hy = hash01(i, 29);
     const x = f.camL + ((hx * f.W + t * 30) % f.W);
     const y = f.camT + ((hy * f.H + t * 220) % (f.H * 0.8));
-    f.g.fillRect(Math.round(x), Math.round(y), 1, len);
-    f.g.fillRect(Math.round(x) - 1, Math.round(y) + len, 1, 1);
+    rb.add(Math.round(x), Math.round(y), 1, len);
+    rb.add(Math.round(x) - 1, Math.round(y) + len, 1, 1);
   }
+  rb.done();
 }

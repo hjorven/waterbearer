@@ -1,6 +1,7 @@
 // Screenshots of the real game build (renderer review fixes): opening, phase 1 play, phases 2, 3, 5.
 //   npm run build && npx vite preview --port 5320 --strictPort   (in another shell), then:
 //   node dev/scene-game-shoot.cjs [filter] [--fps] [--out dir]
+// --fps: frame rate over 4 s in phases 3 and 5 (PC: 4x CPU throttle through CDP, phones unthrottled).
 // Fresh state each device (new context), English, ?debug=1 only for the later phases; the debug bar is
 // hidden for the pictures. Uses the preinstalled Chromium of Playwright.
 const { chromium } = require('playwright');
@@ -68,7 +69,7 @@ const settle = async (page, ms) => {
       await page.evaluate(() => { const s = window.__wb.scene; for (let i = 0; i < 10 && s.momentPlaying(); i++) s.skipMoment(); window.__wb.app.caption?.closeCaption?.(false); });
       await settle(page, 2500);
       await page.screenshot({ path: path.join(OUT, `${name}-p${ph}.png`) });
-      if (FPS && ph === 3) {
+      if (FPS && (ph === 3 || ph === 5)) {
         const cdp = await ctx.newCDPSession(page);
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: dpr === 1 ? 4 : 1 });
         const r = await page.evaluate(() => new Promise((res) => {
@@ -76,7 +77,7 @@ const settle = async (page, ms) => {
           const f = (t) => { ts.push(t - last); last = t; if (t - t0 < 4000) requestAnimationFrame(f); else { ts.sort((a, b) => a - b); res({ fps: ts.length / ((t - t0) / 1000), p95: ts[Math.floor(ts.length * 0.95)] }); } };
           requestAnimationFrame(f);
         }));
-        console.log(`fps ${name} p3 ${dpr === 1 ? '4x throttle' : 'no throttle'}: ${r.fps.toFixed(1)} fps, p95 ${r.p95.toFixed(1)} ms`);
+        console.log(`fps ${name} p${ph} ${dpr === 1 ? '4x throttle' : 'no throttle'}: ${r.fps.toFixed(1)} fps, p95 ${r.p95.toFixed(1)} ms`);
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
       }
       const fr = await page.evaluate(() => { const f = window.__wb.scene.framing?.(); return f ? { sky: +(f.skyFrac * 100).toFixed(1), z: f.zoom } : null; });

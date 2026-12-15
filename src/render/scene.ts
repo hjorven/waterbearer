@@ -3,12 +3,12 @@ import type { GameEvent } from '../core/events';
 import type {
   BuildSite, CameraMode, EventAnchor, FigureAnchor, FigureId, Framing, HitTarget, OverviewMark, Rect, SceneApi, SceneCue, SceneView,
 } from './api';
-import { SpriteCache, TileCache } from './cache';
+import { SpriteCache, TileCache, makeCanvas } from './cache';
 import { Camera, defaultZoom, frameCx, framedRect, groundBase, maxZoomFor, scaleFor, type Stage } from './camera';
 import { Cast, drawJugWobble, figureAtList } from './cast';
 import { lineUnit, stagePitch } from './engrave';
 import { buildEnding, type Ending } from './ending';
-import { px, type FX } from './fx';
+import { px, setBatched, type FX } from './fx';
 import { Figures } from './figures';
 import { minIn, skyline } from './framing';
 import { Layers } from './layers';
@@ -81,6 +81,21 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
   const prevL = { leaks: [] as { id: number; slot: number }[] };
   let lastFx: FX | null = null;
   let prevZ = -1;
+  // Cached backdrop (PC frame rate): paper + far layer and the near layer of the current level, each
+  // composed once into a canvas of the stage size and copied per frame (one image each instead of a
+  // paper fill and some 20 tiles) while zoom, light and view stay the same; tiles that change meanwhile
+  // are drawn again into it one by one. While the camera glides the tiles are drawn as before. The
+  // things between the two layers (cloud banks, drifting clouds, the spring) are drawn per frame in
+  // between, so the picture is the same as drawing the tiles.
+  interface Backdrop {
+    far: HTMLCanvasElement; near: HTMLCanvasElement; gf: CanvasRenderingContext2D; gn: CanvasRenderingContext2D;
+    state: string; seen: string; still: number; fx0: number; nx0: number; y0: number; w: number; h: number;
+  }
+  const BACKDROP_STILL = 3;
+  let backdrop: Backdrop | null = null;
+  let backdropOn = true;
+  let backdropUsed = false;
+  let backdropBuilds = 0;
   let milestone: { k: string; t0: number } | null = null;
   // plan v2 state
   let holdUntil = -1e9;
@@ -661,6 +676,54 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     else { springFarX = fL + Math.round(fx + fw * 0.12); springDrop = Math.round(34 * c); }
   }
 
+  function newBackdrop(): Backdrop {
+    const far = makeCanvas(1, 1) as HTMLCanvasElement;
+    const near = makeCanvas(1, 1) as HTMLCanvasElement;
+    const gf = far.getContext('2d', { alpha: false }) as CanvasRenderingContext2D;
+    const gn = near.getContext('2d') as CanvasRenderingContext2D;
+    return { far, near, gf, gn, state: '', seen: '', still: 0, fx0: 0, nx0: 0, y0: 0, w: 0, h: 0 };
+  }
+
+  function resetCtx(c: CanvasRenderingContext2D) {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.imageSmoothingEnabled = false;
+  }
+
+  /** Compose the backdrop for the current view (exactly the stage: a larger source image is slower to copy). */
+  function buildBackdrop(b: Backdrop, state: string, fL: number, camL: number, camT: number, mode: number, paper: string) {
+    if (!st || !world) return;
+    const w = st.W;
+    const h = st.H;
+    if (b.far.width !== w || b.far.height !== h) {
+      for (const c of [b.far, b.near]) { c.width = w; c.height = h; }
+    }
+    b.fx0 = fL;
+    b.nx0 = camL;
+    b.y0 = camT;
+    b.w = w;
+    b.h = h;
+    resetCtx(b.gf);
+    resetCtx(b.gn);
+    b.gf.fillStyle = paper;
+    b.gf.fillRect(0, 0, w, h);
+    layers.compose(b.gf, st, cache, world, cam.z, mode, 'far', b.fx0, b.y0, w, h, paper);
+    b.gn.clearRect(0, 0, w, h);
+    layers.compose(b.gn, st, cache, world, cam.z, mode, 'near', b.nx0, b.y0, w, h, paper);
+    b.state = state;
+    backdropBuilds++;
+  }
+
+  /** Draw the tiles that changed (keys) again into the backdrop. */
+  function patchBackdrop(b: Backdrop, keys: string[], mode: number, paper: string) {
+    if (!st || !world) return;
+    const only = new Set(keys);
+    resetCtx(b.gf);
+    resetCtx(b.gn);
+    layers.compose(b.gf, st, cache, world, cam.z, mode, 'far', b.fx0, b.y0, b.w, b.h, paper, only);
+    layers.compose(b.gn, st, cache, world, cam.z, mode, 'near', b.nx0, b.y0, b.w, b.h, paper, only);
+  }
+
   // --- frame ------------------------------------------------------------------------------------------
   function frame(v: SceneView, dt: number) {
     view = v;
@@ -751,13 +814,41 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     lastGround = ground;
     const cxOff = frameCx(st);
     const ns = nightState(v, now);
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.imageSmoothingEnabled = false;
-    g.fillStyle = css(ns.base ? colors.nPaper : colors.paper);
-    g.fillRect(0, 0, canvas.width, canvas.height);
     const fade = cam.fade(now);
     // dynamic layer in world art coordinates
     const camL = Math.round(cam.cx * sc.S - cxOff);
+    const paperCss = css(ns.base ? colors.nPaper : colors.paper);
+    // the backdrop is used when only one level is drawn, opaque, in one light (no crossfade, no fallback
+    // level, no dusk line); it is (re)built once the view has stayed the same for BACKDROP_STILL frames
+    const fL = Math.round(camL * par);
+    const camTi = Math.round(-ground);
+    let bd: Backdrop | null = null;
+    const changed = cache.takeChanged();
+    if (backdropOn && fade >= 1 && ns.to === ns.base && !(layers.missing > 0 && prevZ >= 0 && prevZ !== cam.z)) {
+      const state = `${cam.z}|${par}|${ns.base}|${paperCss}|${W}x${H}|${layers.nearTop(world, cam.z, st)}|${cache.gen}`;
+      const b = backdrop ?? (backdrop = newBackdrop());
+      const inside = fL === b.fx0 && camL === b.nx0 && camTi === b.y0 && b.w === W && b.h === H;
+      if (b.state === state && inside) {
+        bd = b;
+        // tiles that came or changed since (a building finished growing, a pending tile arrived)
+        if (changed.length) patchBackdrop(b, changed, ns.base, paperCss);
+      } else {
+        // not while the camera glides: then the tiles are drawn as before
+        const at = `${state}|${fL}|${camL}|${camTi}`;
+        if (b.seen === at) b.still++;
+        else { b.seen = at; b.still = 1; }
+        if (b.still >= BACKDROP_STILL) {
+          buildBackdrop(b, state, fL, camL, camTi, ns.base, paperCss);
+          bd = b;
+        }
+      }
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.imageSmoothingEnabled = false;
+    if (!bd) {
+      g.fillStyle = paperCss;
+      g.fillRect(0, 0, canvas.width, canvas.height);
+    }
     const camT = -ground;
     const night = (ns.to !== ns.base ? (ns.clip !== null && ns.clip < W / 2 ? ns.to : ns.alpha > 0.5 ? ns.to : ns.base) : ns.base) === 1;
     const f: FX = {
@@ -795,12 +886,23 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
       }
       layers.draw(g, st!, cache, world!, skip, flat, { z: cam.z, cx: cam.cx, cxOff, ground, q: 1, alpha: fade < 1 ? alpha * fade : alpha, mode, clipX, request, parallax: par, between: request ? behind : undefined });
     };
-    drawAll(ns.base, null, 1, true);
-    if (ns.to !== ns.base) drawAll(ns.to, ns.clip, ns.alpha, false);
+    backdropUsed = !!bd;
+    if (bd) {
+      // tile requests and the missing count as when drawing
+      layers.draw(g, st, cache, world, skip, flat, { z: cam.z, cx: cam.cx, cxOff, ground, q: 1, alpha: 1, mode: ns.base, clipX: null, request: true, parallax: par, paint: false });
+      g.drawImage(bd.far, 0, 0);
+      g.save();
+      behind();
+      g.restore();
+      g.drawImage(bd.near, 0, 0);
+    } else {
+      drawAll(ns.base, null, 1, true);
+      if (ns.to !== ns.base) drawAll(ns.to, ns.clip, ns.alpha, false);
+    }
     if (layers.missing === 0 && fade >= 1) prevZ = cam.z;
     // idle prefetch of the next zoom level (zoom out) and night tiles come with every tile
     if (!cache.busy() && cache.room() && layers.missing === 0 && cam.z < mz) {
-      layers.draw(g, st, cache, world, skip, flat, { z: cam.z + 1, cx: cam.cx, cxOff, ground, q: 0.5, alpha: 0, mode: 0, clipX: null, request: true, parallax: par });
+      layers.draw(g, st, cache, world, skip, flat, { z: cam.z + 1, cx: cam.cx, cxOff, ground, q: 0.5, alpha: 0, mode: 0, clipX: null, request: true, parallax: par, paint: false });
     }
     cache.pump();
 
@@ -1202,8 +1304,11 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
   };
   (api as unknown as { _debug: () => unknown })._debug = () => ({
     cache: cache.stats(), z: cam.z, cx: cam.cx, missing: layers.missing, grow: grow.size, moment: moments.cur?.kind ?? null,
-    story: story?.kind ?? null, autoDy, held: held(), userZoomed, spring: springCss,
+    story: story?.kind ?? null, autoDy, held: held(), userZoomed, spring: springCss, backdrop: backdropUsed, backdropBuilds,
   });
   (api as unknown as { _vignettes: Vignettes })._vignettes = vig;
+  // tests and measurements: off = draw without the cached backdrop and the cached or batched water
+  // (the reference picture the cached drawing must match pixel for pixel)
+  (api as unknown as { _backdrop: (on: boolean) => void })._backdrop = (on: boolean) => { backdropOn = on; if (!on) backdrop = null; setBatched(on); };
   return api;
 }

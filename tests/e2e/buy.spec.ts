@@ -10,6 +10,10 @@ const total = (page: Page) => page.evaluate(() => {
 });
 const cistern = (page: Page) => page.evaluate(() => (window.__wb as any).ctl.city.cistern as number);
 const refill = (page: Page) => page.evaluate(() => { const w = window.__wb as any; w.ctl.city.cistern = 5000; w.give(1e7); w.app.refresh(true); });
+// The foremen buy on their own once a second: they spent the test's coins between its steps, moved the
+// strip to the new bottleneck lane (strip.ts autoScroll) and the camera to the new front, so the entry
+// or sign the test had picked moved away before the tap. The player can switch them off in the book.
+const foremenOff = (page: Page) => page.evaluate(() => { const s = (window.__wb as any).ctl.game.settings; s.foremen = { S: false, C: false, T: false }; s.builder = false; });
 const unlock = (page: Page) => page.waitForTimeout(1700);
 
 test('phone: strip tap, plate sheet Build 10, site tag: each drops the cistern', async ({ page }, info) => {
@@ -17,6 +21,7 @@ test('phone: strip tap, plate sheet Build 10, site tag: each drops the cistern',
   const errors = watchErrors(page);
   await open(page, 'en');
   await reach(page, 'cistern');
+  await foremenOff(page);
   await refill(page);
   // 1. tap on a plate
   let n = await total(page);
@@ -45,6 +50,15 @@ test('phone: strip tap, plate sheet Build 10, site tag: each drops the cistern',
   await unlock(page);
   // 3. a site tag in the world (when one is shown)
   await refill(page);
+  // after the buys above the camera eases to the new front; the signs move with it and hide where they
+  // would stand on a building: pick one once the picture has come to rest
+  await page.waitForFunction(() => {
+    const w = window as any;
+    const snap = [...document.querySelectorAll<HTMLElement>('.over > .site')].map((e) => `${e.dataset.type}:${e.className}:${e.style.getPropertyValue('--x')},${e.style.getPropertyValue('--y')}`).join(' ');
+    const same = snap === w.__siteSnap;
+    w.__siteSnap = snap;
+    return same;
+  }, null, { polling: 300, timeout: 30_000 });
   const site = page.locator('.site:not(.off)').first();
   if (await site.count() && await site.isVisible()) {
     n = await total(page);
@@ -61,6 +75,7 @@ test('PC: ledger row, keyboard, jug: each drops the cistern', async ({ page }, i
   const errors = watchErrors(page);
   await open(page, 'de');
   await reach(page, 'cistern');
+  await foremenOff(page);
   await refill(page);
   let n = await total(page);
   let cs = await cistern(page);
@@ -118,6 +133,7 @@ test('purchase lock: the entry under the finger stays at 600 ms and 1500 ms', as
   test.skip(!PHONE.includes(info.project.name) && info.project.name !== 'pc-1440', 'phones and PC');
   await open(page, 'en');
   await reach(page, 'p3');
+  await foremenOff(page);
   await refill(page);
   const row = await entry(page);
   const b = (await row.boundingBox())!;
