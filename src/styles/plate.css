@@ -58,4 +58,3 @@
 /* ---------------- devices ---------------- */
 #game:not([data-device="phone"]) .corner { scale: 1.12; transform-origin: 50% 0; }
 #game[data-device="phoneLandscape"] .corner { scale: 1; top: 6px; }
-#game[data-device="phoneLandscape"] .corner-l { display: none; }

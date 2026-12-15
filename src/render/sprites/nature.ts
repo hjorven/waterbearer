@@ -203,42 +203,85 @@ export function drawSource(g: Ctx, o: Obj, X: number, Y: number, s: number, d: n
   rect(g, cx - W * 0.35, Y - Math.max(1, Math.round(s * 0.25)), W * 0.5, Math.max(1, Math.round(s * 0.25)), WATER);
 }
 
-/** Old broken arches below the spring (plan v2 a.3, "Stone remembers the old arches"). */
+/** Old broken arches below the spring (plan v2 a.3, "Stone remembers the old arches"): masonry piers
+ *  with imposts, two arches still standing with their voussoirs and a piece of the old trough, the
+ *  others broken off with jagged tops, rubble mounds and a bush grown out of the stones. */
 export function drawRuin(g: Ctx, o: Obj, X: number, _Y: number, s: number, d: number, c: DC) {
   const lw = LW[d];
   const S = c.sc.S;
   const W = o.w * S;
-  const h = Math.max(6, o.h * s * 0.8);
-  const n = 4;
+  const h = Math.max(8, o.h * s * 0.85);
+  const n = 5;
   const sp = W / n;
-  const pw = Math.max(2, sp * 0.22);
-  // pier heights: broken off at different heights, one arch still whole
-  const tops = [1, 0.92, 0.55, 0.3];
+  const pw = Math.max(3, sp * 0.3);
+  const thin = Math.max(1, Math.round(lw / 2));
+  const tops = [1, 1, 0.97, 0.62, 0.34, 0.2];
   const x0 = X - W / 2;
-  for (let i = 0; i < n; i++) {
-    const px = x0 + i * sp;
-    const ground = -ey(elev(c.w.land, px / S), c.sc);
+  const gy = (px: number) => -ey(elev(c.w.land, px / S), c.sc);
+  const pierTop: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    const px = x0 + i * sp - pw / 2;
+    const ground = gy(px + pw / 2);
     const top = ground - h * tops[i];
-    poly(g, [px, ground + 2, px, top + 2, px + pw * 0.4, top, px + pw, top + 3, px + pw, ground + 2], mat(V, 0.36), lw);
-    if (i === 0) {
-      // the one arch that still stands, with a piece of the trough on it
-      const a = px + pw;
-      const b = px + sp;
-      const ys = top + (b - a) / 2 + 2;
-      g.beginPath();
-      g.moveTo(a, top);
-      g.lineTo(b + pw * 0.6, top);
-      g.lineTo(b + pw * 0.6, ys + 2);
-      g.arc((a + b) / 2, ys, (b - a) / 2, 0, Math.PI, true);
-      g.closePath();
-      g.fillStyle = mat(V, 0.36);
-      g.fill();
-      g.strokeStyle = INK;
-      g.lineWidth = lw;
-      g.stroke();
-      rect(g, a - pw, top - Math.max(2, lw * 2), b - a + pw * 2.2, Math.max(2, lw * 2), INK);
+    pierTop.push(top);
+    const jag = Math.max(2, pw * 0.35);
+    const broken = tops[i] < 0.9;
+    poly(g, broken
+      ? [px, ground + 2, px, top + jag, px + pw * 0.3, top, px + pw * 0.55, top + jag * 0.8, px + pw * 0.8, top + jag * 0.3, px + pw, top + jag * 1.3, px + pw, ground + 2]
+      : [px, ground + 2, px, top, px + pw, top, px + pw, ground + 2], mat(V, 0.3), lw);
+    // shaded right side and masonry courses
+    rect(g, px + pw * 0.62, top + (broken ? jag * 1.3 : 0), pw * 0.38, ground - top - (broken ? jag * 1.3 : 0), mat(BS, 0.55));
+    if (d <= 2) {
+      const cs = Math.max(3, Math.round(h / 9));
+      for (let y = ground - cs; y > top + (broken ? jag * 1.4 : cs * 0.5); y -= cs) rect(g, px, y, pw, thin, INK);
     }
-    // fallen stones at the foot
-    if (d <= 2 && i > 1) for (let k = 0; k < 3; k++) rect(g, px + pw + k * Math.max(2, pw * 0.7), ground - Math.max(1, pw * 0.4), Math.max(2, pw * 0.5), Math.max(1, pw * 0.4), mat(SL, 0.5));
+    if (!broken) rect(g, px - pw * 0.12, top, pw * 1.24, Math.max(2, lw * 1.5), INK); // impost
+  }
+  // two arches still standing, with voussoirs and a piece of the trough on top
+  for (let i = 0; i < 2; i++) {
+    const a = x0 + i * sp + pw / 2;
+    const b = x0 + (i + 1) * sp - pw / 2;
+    const r = (b - a) / 2;
+    const top = Math.min(pierTop[i], pierTop[i + 1]);
+    const crown = top - r - Math.max(3, h * 0.12);
+    g.beginPath();
+    g.moveTo(a - pw / 2, top);
+    g.lineTo(a - pw / 2, crown);
+    g.lineTo(b + pw / 2, crown);
+    g.lineTo(b + pw / 2, top);
+    g.lineTo(b, top);
+    g.arc((a + b) / 2, top, r, 0, Math.PI, true);
+    g.closePath();
+    g.fillStyle = mat(V, 0.3);
+    g.fill();
+    g.strokeStyle = INK;
+    g.lineWidth = lw;
+    g.stroke();
+    if (d <= 2) for (let k = 1; k < 7; k++) {
+      const an = Math.PI + (k / 7) * Math.PI;
+      line(g, (a + b) / 2 + Math.cos(an) * r, top + Math.sin(an) * r, (a + b) / 2 + Math.cos(an) * (r + Math.max(3, h * 0.1)), top + Math.sin(an) * (r + Math.max(3, h * 0.1)), thin);
+    }
+    rect(g, a - pw / 2 - 1, crown - Math.max(2, lw * 2), b - a + pw + (i === 1 ? -pw * 0.6 : 2), Math.max(2, lw * 2), INK);
+  }
+  // the third arch broke: a stump of it springs from the pier
+  {
+    const a = x0 + 2 * sp + pw / 2;
+    const r = (sp - pw) / 2;
+    const top = pierTop[2];
+    poly(g, [a - 1, top, a + r * 0.45, top - r * 0.85, a + r * 0.6, top - r * 0.62, a + r * 0.2, top - r * 0.25, a + 1, top + 2], mat(V, 0.3), lw);
+  }
+  // rubble mounds at the foot of the broken piers, and a bush growing out of the stones
+  if (d <= 2) {
+    for (let i = 3; i <= n; i++) {
+      const cx = x0 + i * sp + pw * 0.2;
+      const ground = gy(cx);
+      const rw = sp * 0.45;
+      const rh = Math.max(3, h * 0.14);
+      poly(g, [cx - rw, ground + 1, cx - rw * 0.4, ground - rh * 0.8, cx, ground - rh, cx + rw * 0.5, ground - rh * 0.6, cx + rw, ground + 1], mat(SL, 0.42), thin);
+      for (let k = 0; k < 3; k++) rect(g, cx - rw * 0.5 + k * rw * 0.45, ground - rh * (0.3 + 0.2 * (k % 2)), Math.max(2, rw * 0.22), Math.max(2, rh * 0.25), PAPER);
+    }
+    const bx = x0 + 3 * sp;
+    const by = pierTop[3];
+    circle(g, bx, by - Math.max(2, h * 0.08), Math.max(2, h * 0.13), mat(V, 0.62), thin);
   }
 }

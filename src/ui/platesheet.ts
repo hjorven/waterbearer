@@ -1,7 +1,7 @@
 // Plate sheet and jug sheet (plan v2 e.7, e.8): a small engraved sheet over the plate. Plate: count,
 // output each, +x/s, next milestone, "Build 10" and "Max". Jug: "Don't save for this".
 import { MILESTONES, TYPE, type TypeId } from '../core/config';
-import { coins as fmtCoins, rate, t } from '../i18n';
+import { price as fmtCoins, rate, t } from '../i18n';
 import type { Game } from '../core/state';
 import { h } from './dom';
 import { rule } from './ornament';

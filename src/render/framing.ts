@@ -1,7 +1,7 @@
 // Camera framing (plan v2 e.0): skyline of the drawn world in the visible columns, used to keep the
 // empty sky above the highest drawn thing at most 20 % of the framed area and the tallest buildings out
 // of the UI's keep-clear rectangles. All values in world art px (ground line = 0, up is negative).
-import { ey, farLift, type Scale } from './paint';
+import { ey, farLift, farScale, type Scale } from './paint';
 import { groundY, lineCols, rimY } from './sprites/lines';
 import { objBox } from './targets';
 import { elev, farProfile, townBack } from './terrain';
@@ -25,7 +25,7 @@ export function skyline(w: World, sc: Scale, X0: number, X1: number, fL: number,
   for (let i = 0; i < n; i++) {
     const X = X0 + i * STEP;
     const x = X / sc.S;
-    const b = townBack(w.land, x);
+    const b = townBack(w.land, x, w.back ?? 1);
     near[i] = b > 0 ? -ey(elev(w.land, x) + b, sc) : groundY(w, X, sc);
   }
   for (const o of w.objs) {
@@ -45,7 +45,7 @@ export function skyline(w: World, sc: Scale, X0: number, X1: number, fL: number,
       if (y < near[i]) near[i] = y;
     }
   }
-  const scale = Math.max(1, sc.pitch / 5);
+  const scale = farScale(sc);
   const seg = Math.round(900 * scale);
   for (let i = 0; i < n; i++) {
     const Xs = X0 + i * STEP - camL; // screen column

@@ -37,6 +37,17 @@ export interface Scale {
   band: number; // horizon band height (art px)
   /** plan v2 framing: the far range is drawn with its height variation scaled by farK (1 = v1). */
   farK?: number;
+  /** Art px per CSS px (device-pixel raster: = dpr). Missing = 1 (v1 art pixels). */
+  cp?: number;
+  /** Line-weight unit in art px (outlines LW scale with it). Missing = 1. */
+  u?: number;
+  /** Width of one landscape of the league panorama (art px); missing = 900 x farScale. */
+  farSeg?: number;
+}
+
+/** Horizontal scale of far profiles (art px per CSS px), shared by all zoom levels. */
+export function farScale(sc: { cp?: number; pitch: number }): number {
+  return sc.cp ?? Math.max(1, sc.pitch / 5);
 }
 
 /** Height of the far ridge above the ground line (art px) for a profile value 0..1. */
@@ -44,6 +55,17 @@ export function farLift(sc: Scale, prof: number, land?: string): number {
   const k = sc.farK ?? 1;
   if (k === 1 || land === 'lagoon') return Math.round(sc.far * prof);
   return Math.round(sc.far * (0.62 + (prof - 0.62) * k));
+}
+
+/** Foreground bands below the valley floor, as fractions of sc.fg (review H1/H2): the path along the
+ *  town, the steep river bank, the wide dry bed with its trickle, and the near bank in front. */
+export const FG = { path: 0.06, bank: 0.32, trickle: 0.56, near: 0.8 } as const;
+
+/** Mean y of the trickle at world art x (fraction of fg). Pure, shared by tiles and sprites. */
+export function trickleY(X: number, sc: { fg: number; cp?: number }): number {
+  const c = sc.cp ?? 1;
+  const x = X / c;
+  return Math.round(sc.fg * (FG.trickle + 0.07 * Math.sin(x * 0.011) + 0.035 * Math.sin(x * 0.029 + 1.7)));
 }
 
 export const VIEW_W = (z: number) => 40 * Math.pow(2, z);
@@ -58,10 +80,20 @@ export function ey(e: number, sc: { S: number; E: number }): number {
 
 /** Detail level from on-screen width in art px (design 3.4). */
 export function detail(wpx: number): number {
-  return wpx >= 48 ? 0 : wpx >= 24 ? 1 : wpx >= 12 ? 2 : 3;
+  const w = wpx / UNIT;
+  return w >= 48 ? 0 : w >= 24 ? 1 : w >= 12 ? 2 : 3;
 }
 
+/** Outline widths per detail level, in art px (scaled by the line unit, see setUnit). */
 export const LW = [2, 2, 1, 1];
+/** Current line unit (art px per v1 art px of line weight). Set before painting a scale. */
+export let UNIT = 1;
+export function setUnit(u: number) {
+  if (u === UNIT) return;
+  UNIT = u;
+  LW[0] = LW[1] = Math.max(1, Math.round(2 * u));
+  LW[2] = LW[3] = Math.max(1, Math.round(u));
+}
 
 export function rect(g: Ctx, x: number, y: number, w: number, h: number, style: string) {
   g.fillStyle = style;

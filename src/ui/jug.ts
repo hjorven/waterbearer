@@ -2,7 +2,7 @@
 // coins do not reach, a press buys nothing: the jug wobbles and the chronicle line says how long.
 // Full jug = shine and the word "Buy"; it buys only when pressed, never by itself.
 // Hold 500 ms opens the jug sheet with "Don't save for this" (Session.dismissSaving).
-import { coins as fmtCoins, t } from '../i18n';
+import { price as fmtCoins, t } from '../i18n';
 import type { Game } from '../core/state';
 import { h, text, toggle, labelInName } from './dom';
 import { jug as jugSvg } from './ornament';
@@ -38,19 +38,21 @@ export function createJug(ctx: JugCtx, cls: string) {
       toggle(el, 'full', full);
       toggle(el, 'saving', s.kind === 'saving');
       const name = jugName(s, false);
+      // in the strip the name has two short lines: "Foreman" / "Source", never cut (review 06 H4)
+      const shown = cls === 'instrip' ? name.replace(' · ', ' ') : name;
       if (s.kind === 'saving') {
         text(l1, t('goal.now.saving1'));
-        text(l2, name);
+        text(l2, shown);
         text(l3, `${shortWait(s.wait)}`);
         labelInName(el, t('aria.jugSaving', { name, s: Number.isFinite(s.wait) ? s.wait : 0 }));
       } else if (full) {
         text(l1, t('ui.buy'));
-        text(l2, name);
+        text(l2, shown);
         text(l3, fmtCoins(s.cost));
         labelInName(el, t('aria.jugReady', { name, cost: fmtCoins(s.cost) }));
       } else {
         text(l1, t('ui.best'));
-        text(l2, name);
+        text(l2, shown);
         text(l3, s.id ? fmtCoins(s.cost) : '');
         labelInName(el, s.id ? t('aria.jug', { name, cost: fmtCoins(s.cost) }) : t('ui.nothing'));
       }

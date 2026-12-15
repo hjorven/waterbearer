@@ -3,7 +3,7 @@ import { colorize } from './engrave';
 import { TILE, renderTile, type TileReq } from './tiles';
 import type { World } from './world';
 
-interface TileMsg { t: 'tile'; key: string; sig: string; gen: number; req: TileReq; day: Uint32Array; night: Uint32Array }
+interface TileMsg { t: 'tile'; key: string; sig: string; gen: number; req: TileReq; day: Uint32Array }
 interface WorldMsg { t: 'world'; w: World }
 
 let world: World | null = null;
@@ -12,8 +12,12 @@ const g = canvas.getContext('2d', { willReadFrequently: true }) as OffscreenCanv
 
 const scope = self as unknown as { postMessage(m: unknown, t?: Transferable[]): void; onmessage: ((e: MessageEvent) => void) | null };
 
-scope.onmessage = (e: MessageEvent<TileMsg | WorldMsg>) => {
-  const m = e.data;
+scope.onmessage = (e: MessageEvent<TileMsg | WorldMsg | { t: 'ping' }>) => {
+  const m = e.data as TileMsg | WorldMsg | { t: 'ping' };
+  if (m.t === 'ping') {
+    scope.postMessage({ t: 'pong' });
+    return;
+  }
   if (m.t === 'world') {
     world = m.w;
     return;
@@ -22,14 +26,13 @@ scope.onmessage = (e: MessageEvent<TileMsg | WorldMsg>) => {
   const t0 = performance.now();
   const r = renderTile(g, world, m.req);
   if (r.covered === 0) {
-    scope.postMessage({ t: 'tile', key: m.key, sig: m.sig, gen: m.gen, day: null, night: null, ms: performance.now() - t0 });
+    scope.postMessage({ t: 'tile', key: m.key, sig: m.sig, gen: m.gen, day: null, cls: null, ms: performance.now() - t0 });
     return;
   }
+  // day image now; the classes travel along so the main thread can make the night image when needed
   const a = new ImageData(TILE, TILE);
-  const b = new ImageData(TILE, TILE);
   colorize(r.cls, m.day, new Uint32Array(a.data.buffer));
-  colorize(r.cls, m.night, new Uint32Array(b.data.buffer));
-  Promise.all([createImageBitmap(a), createImageBitmap(b)]).then(([day, night]) => {
-    scope.postMessage({ t: 'tile', key: m.key, sig: m.sig, gen: m.gen, day, night, ms: performance.now() - t0 }, [day, night]);
+  createImageBitmap(a).then((day) => {
+    scope.postMessage({ t: 'tile', key: m.key, sig: m.sig, gen: m.gen, day, cls: r.cls, ms: performance.now() - t0 }, [day, r.cls.buffer]);
   });
 };

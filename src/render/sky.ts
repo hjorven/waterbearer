@@ -65,8 +65,8 @@ export class Sky {
     this.addCoin(p[0], p[1], now);
   }
 
-  drawClouds(f: FX, hit: (x: number, y: number, r: number) => void, anchor: (X: number, Y: number) => void = () => {}) {
-    // decorative clouds drift in screen space (slow), the storm cloud sits over the panorama
+  /** Decorative clouds drift in screen space (slow); drawn behind the near layer (review H3). */
+  drawDecor(f: FX) {
     const v = f.view;
     const base = f.camT + (f.skyTop ?? 0) + Math.round(f.H * 0.06);
     const n = 3;
@@ -77,6 +77,11 @@ export class Sky {
       const x = f.camL + ((((i * 0.37 + 0.15) * span + f.t * speed - f.camL * 0.15) % span) + span) % span - w;
       drawCloud(f, x, base + i * Math.round(f.H * 0.05), w, false);
     }
+  }
+
+  /** The storm cloud sits over the panorama (an event: on top, tappable). */
+  drawStorm(f: FX, hit: (x: number, y: number, r: number) => void, anchor: (X: number, Y: number) => void = () => {}) {
+    const v = f.view;
     const cl = v.city.cloud;
     if (cl) {
       const [a, b] = f.w.ext;

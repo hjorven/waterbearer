@@ -54,7 +54,9 @@ export function paintVignette(g: Ctx, s: VignetteSubject, W: number, Hh: number)
     }
     switch (s.id) {
       case 'carrier':
-        ppl(cx, Hh * 0.6, 1, { yoke: 1 });
+        // hired hands: two carriers on the road, one behind the other (review M3: people, not a tool)
+        ppl(cx + 11 * u, Hh * 0.6, 1, { yoke: 1 });
+        ppl(cx - 13 * u, Hh * 0.52, 2, { yoke: 1 });
         return;
       case 'cart': {
         const bx = cx - 10 * u;
@@ -148,9 +150,38 @@ export function paintVignette(g: Ctx, s: VignetteSubject, W: number, Hh: number)
       g.stroke();
       return;
     }
-    case 'yoke':
-      ppl(cx, Hh * 0.66, 4, { yoke: 1 });
+    case 'yoke': {
+      // the yoke itself (review M3: a tool, no figure): a carved beam with the neck cut-out, two full
+      // buckets on ropes standing on the ground beneath it
+      const half = 27 * u;
+      const by = gy - 27 * u;
+      const th = Math.max(2, 3.4 * u);
+      g.beginPath();
+      g.moveTo(cx - half, by + 3 * u);
+      g.quadraticCurveTo(cx - half * 0.5, by - 2 * u, cx - 6 * u, by);
+      g.arc(cx, by, 6 * u, Math.PI, 0, true);
+      g.quadraticCurveTo(cx + half * 0.5, by - 2 * u, cx + half, by + 3 * u);
+      g.lineTo(cx + half, by + 3 * u + th);
+      g.quadraticCurveTo(cx + half * 0.5, by - 2 * u + th, cx + 6 * u, by + th);
+      g.arc(cx, by + th, 6 * u, 0, Math.PI, false);
+      g.quadraticCurveTo(cx - half * 0.5, by - 2 * u + th, cx - half, by + 3 * u + th);
+      g.closePath();
+      g.fillStyle = mat(SL, 0.55);
+      g.fill();
+      g.strokeStyle = INK;
+      g.lineWidth = lw;
+      g.stroke();
+      for (const sgn of [-1, 1]) {
+        const x = cx + sgn * (half - 3 * u);
+        const bw = 12 * u;
+        const bh = 11 * u;
+        line(g, x, by + 3 * u + th, x - bw * 0.4, gy - bh, Math.max(1, lw * 0.7));
+        line(g, x, by + 3 * u + th, x + bw * 0.4, gy - bh, Math.max(1, lw * 0.7));
+        poly(g, [x - bw / 2, gy - bh, x + bw / 2, gy - bh, x + bw * 0.4, gy, x - bw * 0.4, gy], mat(V, 0.4), lw);
+        rect(g, x - bw / 2 + lw, gy - bh + lw, bw - 2 * lw, Math.max(2, 2.4 * u), WATER);
+      }
       return;
+    }
     case 'foremanS':
       drawWell(g, o('well', 3.2, 4.2), cx + 10 * u, gy, sObj(3.2, 4.2) * 0.8, 0);
       ppl(cx - 14 * u, hP, 4, { hat: true });

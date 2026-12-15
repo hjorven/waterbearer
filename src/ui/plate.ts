@@ -40,6 +40,9 @@ export function createPlate(root: HTMLElement, scene: SceneApi, canvas: HTMLCanv
   let extra = 0;
   let phase = 1;
   const clearEls: HTMLElement[] = [];
+  /** Panels beside the world (fixed ledger page, landscape strip): if one ever lies over the canvas,
+   *  its width goes into SceneView.frame so the camera keeps the town out from under it (review 06 H8). */
+  const sideEls: HTMLElement[] = [];
   const listeners: (() => void)[] = [];
   /** R1 present: the renderer frames by itself (frame, groundAt, keepClear). */
   const framed = () => typeof scene.framing === 'function';
@@ -85,17 +88,37 @@ export function createPlate(root: HTMLElement, scene: SceneApi, canvas: HTMLCanv
   ro.observe(plate);
   classify();
 
-  /** Rectangles of UI drawn over the world (cartouche, chapter line, meter, corners), canvas px. */
+  /** Rectangles of UI drawn over the world (cartouche, chapter line, meter, corners), canvas px,
+   *  cut to the canvas (parts outside it are no business of the camera). */
   function keepClear(): Rect[] {
     const cr = canvas.getBoundingClientRect();
     const out: Rect[] = [];
-    for (const e of clearEls) {
-      if (!e.isConnected || e.offsetParent === null) continue;
+    for (const e of [...clearEls, ...sideEls]) {
+      if (!e.isConnected || e.offsetParent === null || e.classList.contains('modal')) continue;
       const b = e.getBoundingClientRect();
-      if (b.width < 1 || b.height < 1) continue;
-      out.push({ x: b.left - cr.left, y: b.top - cr.top, w: b.width, h: b.height });
+      const x0 = Math.max(b.left, cr.left);
+      const y0 = Math.max(b.top, cr.top);
+      const x1 = Math.min(b.right, cr.right);
+      const y1 = Math.min(b.bottom, cr.bottom);
+      if (x1 - x0 < 1 || y1 - y0 < 1) continue;
+      out.push({ x: x0 - cr.left, y: y0 - cr.top, w: x1 - x0, h: y1 - y0 });
     }
     return out;
+  }
+
+  /** How far side panels reach into the canvas from the right and from the bottom, CSS px. */
+  function covered(): { right: number; bottom: number } {
+    const cr = canvas.getBoundingClientRect();
+    let right = 0;
+    let bottom = 0;
+    for (const e of sideEls) {
+      if (!e.isConnected || e.offsetParent === null || e.classList.contains('modal')) continue;
+      const b = e.getBoundingClientRect();
+      if (b.width < 1 || b.left >= cr.right || b.right <= cr.left || b.top >= cr.bottom || b.bottom <= cr.top) continue;
+      if (b.left > cr.left + cr.width / 2) right = Math.max(right, Math.round(cr.right - b.left));
+      else if (b.top > cr.top + cr.height / 2) bottom = Math.max(bottom, Math.round(cr.bottom - b.top));
+    }
+    return { right, bottom };
   }
 
   return {
@@ -105,16 +128,19 @@ export function createPlate(root: HTMLElement, scene: SceneApi, canvas: HTMLCanv
     size: () => size,
     /** Elements that the placement rule and the camera keep clear (plan v2 e.0). */
     keepClearOf(...els: HTMLElement[]) { clearEls.push(...els); },
+    /** Side panels (ledger page, landscape strip) that must never hide the town. */
+    sidePanels(...els: HTMLElement[]) { sideEls.push(...els); },
     keepClear,
     onDevice(l: () => void) { listeners.push(l); },
     setPhase(p: number) { if (p !== phase) { phase = p; fit(); } },
     refit: fit,
     /** Fields of SceneView owned by the plate. */
     viewFields(): Pick<SceneView, 'device' | 'frame' | 'groundAt' | 'keepClear' | 'mobile' | 'uiOccludeBottom'> {
+      const cov = covered();
       return {
         device,
         mobile: device === 'phone',
-        frame: { top: 0, right: 0, bottom: extra, left: 0 },
+        frame: { top: 0, right: cov.right, bottom: extra + cov.bottom, left: 0 },
         groundAt: groundFor(device, phase),
         keepClear: keepClear(),
         uiOccludeBottom: extra,

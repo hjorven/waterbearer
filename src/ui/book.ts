@@ -7,10 +7,10 @@ import { TALENTS } from '../core/config';
 import { lanes } from '../core/economy';
 import { landFor, talentsFor, type Game } from '../core/state';
 import type { HitTarget, SceneApi } from '../render/api';
-import { coins as fmtCoins, num, rate, t } from '../i18n';
+import { price as fmtCoins, num, rate, t } from '../i18n';
 import { attr, clear, h, text, toggle } from './dom';
 import { coin, damSign } from './ornament';
-import { bestKey, LANE_ORDER, offers, type Offer, type OfferLane } from './offers';
+import { LANE_ORDER, offers, upcoming, type Offer, type OfferLane } from './offers';
 import { holdable, laneName, offerAria, offerName, qtyGroup, shortWait } from './strip';
 import type { Shop } from './shop';
 import { vignetteEl } from './vignettes';
@@ -42,6 +42,8 @@ export interface BookCtx extends SettingsCtx, SaveCtx {
   showWorkshop(): boolean;
   showQty(): boolean;
   closed(): void;
+  /** Row with the manicule (same as the strip: the one next step, else the best in the bottleneck lane). */
+  pointKey(): string | null;
 }
 
 interface Row { o: Offer; btn: HTMLButtonElement; meta: HTMLElement; pv: Text; when: HTMLElement; sr: HTMLElement }
@@ -107,7 +109,7 @@ export function createBook(ctx: BookCtx) {
 
   function fillRow(r: Row, o: Offer, best: string | null) {
     r.o = o;
-    const m = o.preview ? '' : o.section !== null ? t('ui.sectionN', { n: o.section + 1 })
+    const m = o.unlockAt !== undefined ? t('ui.unlockAt', { n: fmtCoins(o.unlockAt) }) : o.preview ? '' : o.section !== null ? t('ui.sectionN', { n: o.section + 1 })
       : o.kind === 'upgrade' ? (o.saving ? `${t('goal.now.saving1')} · ${shortWait(o.wait)}` : t(`upgrade.${o.id}.desc`))
         : `${t('ui.ownedN', { n: num(o.owned) })} · ${t('ui.perSecond', { n: rate(o.gain) })}`;
     text(r.meta, m);
@@ -136,7 +138,10 @@ export function createBook(ctx: BookCtx) {
       toggle(r.row, 'neck', f.bottleneck === r.l);
     }
     const all = offers(g).filter((o) => o.lane !== 'W' || ctx.showWorkshop() || o.id === 'bucket' || o.id === 'yoke');
-    const best = bestKey(g);
+    // as in the strip: the next entry that will come is already written in, dashed (review 06 H6)
+    const next = upcoming(g);
+    if (next && !all.some((o) => o.key === next.key)) all.push(next);
+    const best = ctx.pointKey();
     const byKey = new Map(all.map((o) => [o.key, o]));
     if (locked && order) {
       for (const r of rows.values()) { const o = byKey.get(r.o.key); if (o) fillRow(r, o, best); else toggle(r.btn, 'ok', false); }
@@ -335,7 +340,7 @@ export function createBook(ctx: BookCtx) {
       if (page === 'ledger') updateLedger(locked);
     },
     rowOf: (k: string) => rows.get(k)?.btn ?? null,
-    firstOf(l: OfferLane) { for (const r of rows.values()) if (r.o.lane === l && r.btn.isConnected) return r.btn; return null; },
+    firstOf(l: OfferLane) { for (const r of rows.values()) if (r.o.lane === l && r.o.unlockAt === undefined && r.btn.isConnected) return r.btn; return null; },
     crankBtn: crankB,
     carryBtn: carryB,
   };

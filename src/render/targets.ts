@@ -103,18 +103,46 @@ export function laneX(w: World, lane: Lane): number {
   return t.length ? t.reduce((s, o) => s + o.x, 0) / t.length : w.plazaX;
 }
 
-/** Default camera centre (world m) for a phase: where the water front usually is. */
-export function phaseFront(w: World, phase: number): number {
+/** Right end of the town (world m): the furthest house, alley, market or bath. */
+export function townRight(w: World): number {
+  let r = w.plazaX + 10;
+  for (const o of w.objs) if (o.k === 'house' || o.k === 'alley' || o.k === 'market' || o.k === 'bath') r = Math.max(r, o.x + o.w / 2 + 4);
+  return r;
+}
+
+/** Span of the old village in phase 1 (world m): the master left of the well up to the next house plot. */
+export function villageSpan(w: World): [number, number] {
+  let r = 20;
+  let l = w.wellX;
+  for (const o of w.objs) {
+    if (o.k === 'house' && o.row === 0) r = Math.max(r, o.x + o.w / 2);
+    if (o.k === 'well') l = Math.min(l, o.x);
+  }
+  return [l - 6, r + 9];
+}
+
+/** Default camera centre (world m) for a phase. With the half width of the framed view (m), the frame
+ *  shows where the water comes from and, always, the town it reaches (review H8): if both do not fit,
+ *  the town wins and the view ends a little right of its last house. */
+export function phaseFront(w: World, phase: number, half = 0): number {
   const ch = w.lines.find((l) => l.k === 'channel');
+  const fit = (left: number, right: number, def: number) => {
+    if (half <= 0) return def;
+    const pad = half * 0.06;
+    if (right - left + 2 * pad <= 2 * half) return (left + right) / 2;
+    return right + pad - half;
+  };
   switch (phase) {
-    case 1: return 5;
-    case 2: return -6;
-    case 3: return ch ? (ch.x0 + 140) / 2 : -110;
-    case 4: return -150;
+    case 1: {
+      const [a, b] = villageSpan(w);
+      return half > 0 ? (half * 2 >= b - a ? (a + b) / 2 : b - half) : 5;
+    }
+    case 2: return fit(w.wellX - 30, Math.min(townRight(w), 90), -6);
+    case 3: return fit(ch ? ch.x0 - 10 : -110, Math.min(townRight(w), 260), ch ? (ch.x0 + 140) / 2 : -110);
+    case 4: return fit(-620, Math.min(townRight(w), 420), -150);
     default: {
       const aq = w.lines.find((l) => l.k === 'aqueduct');
-      return aq ? (aq.x0 - 400 + 1700) / 2 : -100;
+      return fit(aq ? aq.x0 - 20 : -1500, Math.min(Math.max(townRight(w), 800), 1400), aq ? (aq.x0 - 400 + 1700) / 2 : -100);
     }
   }
 }
-

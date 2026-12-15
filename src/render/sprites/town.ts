@@ -318,7 +318,7 @@ export function drawPipestack(g: Ctx, _o: Obj, X: number, Y: number, s: number, 
 export function drawTreatment(g: Ctx, o: Obj, X: number, Y: number, s: number, d: number, c: DC) {
   const W = o.w * s;
   const fg = c.sc.fg;
-  const yb = Y + Math.round(fg * 0.22);
+  const yb = Y + Math.round(fg * 0.2);
   const n = o.p ? 3 : 1;
   for (let i = 0; i < n; i++) {
     const bx = X - W / 2 + (W / 3) * i;

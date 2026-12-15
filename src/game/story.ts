@@ -25,6 +25,8 @@ interface Item {
   dur: number;
   at: number; // enqueue time, s
   deps?: string[];
+  /** Banner that only fits its own chapter (review 06 M11): dropped once the town is past this phase. */
+  maxPhase?: number;
   beat?: string;
   run(): void;
   /** Big moments end when the scene's moment ends. */
@@ -38,6 +40,9 @@ export interface StoryUi {
   letter(nr: number): void;
   reducedMotion(): boolean;
 }
+
+/** Last phase in which a figure's first line still makes sense (review 06 M11). */
+const BANNER_UNTIL: Record<string, number> = { oldWoman: 2, child: 2, miller: 3, mason: 3, hillFamily: 4 };
 
 export class Story {
   private q: Item[] = [];
@@ -128,7 +133,9 @@ export class Story {
   }
 
   private banner(beat: string, fig: FigureId, key: string) {
-    this.push({ id: `banner:${fig}`, beat, rank: 2, dur: BANNER_S, run: () => { this.cast[fig] = this.cast[fig] === 'waiting' ? 'waiting' : 'arrive'; this.ui.say(fig, t(key)); } });
+    const maxPhase = BANNER_UNTIL[beat];
+    if (maxPhase !== undefined && phaseOf(this.g.city) > maxPhase) { this.mark(beat); return; }
+    this.push({ id: `banner:${fig}`, beat, rank: 2, dur: BANNER_S, maxPhase, run: () => { this.cast[fig] = this.cast[fig] === 'waiting' ? 'waiting' : 'arrive'; this.ui.say(fig, t(key)); } });
   }
 
   /** Tap on a figure: its line again (a.3). */
@@ -240,8 +247,12 @@ export class Story {
     }
     if (this.wasMoment && !moment && !this.cur) this.freeAt = Math.max(this.freeAt, now + GAP_S);
     this.wasMoment = moment;
-    // chronicle lines waiting too long fall out of the display
-    this.q = this.q.filter((x) => x.rank !== 3 || now - x.at <= CHRON_MAX_WAIT_S);
+    // chronicle lines waiting too long fall out of the display; banners of a chapter long past too
+    const ph = phaseOf(this.g.city);
+    this.q = this.q.filter((x) => {
+      if (x.maxPhase !== undefined && ph > x.maxPhase) { if (x.beat) this.mark(x.beat); return false; }
+      return x.rank !== 3 || now - x.at <= CHRON_MAX_WAIT_S;
+    });
     if (this.cur || now < this.freeAt) return;
     if (this.opening) return;
     // big moments run while the camera ride plays; everything else waits for it

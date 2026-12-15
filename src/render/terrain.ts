@@ -83,9 +83,9 @@ export function elev(land: LandId, x: number): number {
 }
 
 /** Rise of the town hill behind the front row (houses in back rows stand on it). Drawing only. */
-export function townBack(land: LandId, x: number): number {
+export function townBack(land: LandId, x: number, k = 1): number {
   if (x <= 0) return 0;
-  const r = land === 'cliff' || land === 'hill' ? 12 : 20;
+  const r = (land === 'cliff' || land === 'hill' ? 12 : 20) * k;
   return r * ss(4, 60, x) * (1 - ss(2700, 3300, x));
 }
 

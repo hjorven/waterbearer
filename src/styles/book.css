@@ -1,6 +1,5 @@
 /* The book (plan v2 d.1, e.6): fixed right page on PC and tablet landscape, a sheet on phone and
    tablet portrait. Ribbons as small-caps words, double rules, ledger in fixed lane order. */
-#game[data-device="phoneLandscape"] .strip.withqty .plates { bottom: calc(120px + var(--sab)); }
 
 .book {
   position: absolute; z-index: 30; background: var(--paper); display: flex; flex-direction: column;
@@ -120,3 +119,37 @@
 .qty.in-ledger .q { min-width: 44px; text-align: center; padding: 0 3px; }
 .jugbtn.inledger { min-height: 60px; }
 .jugbtn.inledger .jug { width: 34px; height: 42px; }
+
+/* review 06 M7: on phones the book is the whole page (no play area peeks out at the sides, the
+   cartouche stays under it); ribbons in one line that scrolls sideways */
+#game[data-device="phone"] .book.modal {
+  left: var(--sal); right: var(--sar); top: var(--sat); bottom: var(--sab);
+  border: 4px double var(--ink); outline: 0;
+}
+#game[data-device="phone"] .book.modal .ribbons, #game[data-device="phoneLandscape"] .book.modal .ribbons {
+  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+#game[data-device="phone"] .book.modal .ribbons::-webkit-scrollbar { display: none; }
+#game[data-device="phone"] .book.modal .ribbon { flex: none; padding: 0 6px; letter-spacing: 0.03em; }
+#game[data-device="phoneLandscape"] .book.modal { top: var(--sat); bottom: var(--sab); right: var(--sar); border: 4px double var(--ink); outline: 0; }
+#game[data-device="phone"] .book.modal .close, #game[data-device="phoneLandscape"] .book.modal .close { border-left: 1px solid var(--ink); background: var(--paper); }
+/* review 06 H4: the jug text stays inside the ledger foot (iPad landscape) */
+.lg-foot { min-width: 0; }
+.jugbtn.inledger { min-width: 0; overflow: hidden; }
+.jugbtn.inledger .jtext { min-width: 0; flex: 1 1 auto; }
+.jugbtn.inledger .jl1 { white-space: nowrap; }
+.jugbtn.inledger .jl2 { overflow-wrap: anywhere; }
+#game[data-device="tabletLandscape"] .book .qty.in-ledger .q { min-width: 44px; padding: 0 2px; }
+.lg-acts .word { min-width: 0; overflow-wrap: anywhere; }
+/* review 06 M10: the ledger page on PC is not small print */
+#game[data-device="desktop"] .book.fixed .ribbon { font-size: 15px; }
+#game[data-device="desktop"] .book.fixed .lg-name { font-size: 18px; }
+#game[data-device="desktop"] .book.fixed .lg-meta { font-size: 15px; }
+#game[data-device="desktop"] .book.fixed .lg-price { font-size: 17.5px; }
+#game[data-device="desktop"] .book.fixed .lg-h { font-size: 17px; }
+#game[data-device="desktop"] .book.fixed .sc-n, #game[data-device="desktop"] .book.fixed .sc-v { font-size: 15px; }
+#game[data-device="desktop"] .book.fixed .lg-land { font-size: 24px; }
+/* tablet landscape (284 px page): amount on its own line above the jug, so the jug's name has room */
+#game[data-device="tabletLandscape"] .lg-foot { flex-wrap: wrap; gap: 2px 8px; }
+#game[data-device="tabletLandscape"] .qty.in-ledger { flex: 1 1 100%; justify-content: space-around; }
+#game[data-device="tabletLandscape"] .jugbtn.inledger { flex: 1 1 100%; }

@@ -11,6 +11,8 @@ export interface Stage {
   mobile: boolean;
   occl: number; // art px covered at the bottom
   pitch: number;
+  /** Line unit in art px (device-pixel raster); missing = 1. */
+  u?: number;
   /** plan v2: frame insets in art px (top, right, bottom, left); zero without SceneView.frame. */
   fT?: number;
   fR?: number;
@@ -44,8 +46,8 @@ export function groundBase(st: Stage): number {
   return Math.round(groundFrac(st) * st.H);
 }
 
-const DEFAULT_Z = [0, 2, 4, 6, 7];
-const DEFAULT_Z_MOBILE = [0, 1, 3, 5, 6];
+const DEFAULT_Z = [0, 2, 3, 5, 6];
+const DEFAULT_Z_MOBILE = [0, 1, 3, 4, 5];
 const MAX_Z = [1, 3, 5, 6, 8];
 
 export type DeviceKind = 'phone' | 'phoneLandscape' | 'tablet' | 'tabletLandscape' | 'desktop';
@@ -59,7 +61,7 @@ export function defaultZoom(phase: number, mobile: boolean, device?: DeviceKind)
   switch (device) {
     case 'phone': return DEFAULT_Z_MOBILE[p];
     case 'phoneLandscape': return Math.min(mz, DEFAULT_Z_MOBILE[p] + 1);
-    case 'tablet': return Math.max(0, DEFAULT_Z_MOBILE[p] - 1);
+    case 'tablet': return DEFAULT_Z_MOBILE[p];
     case 'tabletLandscape':
     case 'desktop': return DEFAULT_Z[p];
     default: return (mobile ? DEFAULT_Z_MOBILE : DEFAULT_Z)[p];
@@ -83,9 +85,11 @@ export function scaleFor(z: number, st: Stage): Scale {
   const below = st.fB !== undefined ? framedRect(st)[1] + fh - gy : st.H - st.occl - gy;
   void fx;
   const v2 = st.gAt !== undefined && st.gAt !== null;
-  const fg = Math.max(36, Math.min(Math.round(0.22 * st.H), below));
+  const cp = st.dpr / st.k;
+  // plan v2: the foreground fills everything below the ground line (no empty band under it, H1)
+  const fg = Math.max(Math.round(36 * cp), v2 ? below : Math.min(Math.round(0.22 * st.H), below));
   return {
-    z, S, E: EXAG[z], B: SYM[z], fg, pitch: st.pitch,
+    z, S, E: EXAG[z], B: SYM[z], fg, pitch: st.pitch, cp, u: st.u ?? 1,
     // plan v2 (groundAt set): a long far range whose usual height reaches up to about 13 % below the
     // frame top, its peaks and gaps evened out (farK), so the sky above the town is never an empty sheet
     // (sky rule, plan v2 e.0)

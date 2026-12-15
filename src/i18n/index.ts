@@ -2,7 +2,7 @@
 import en from './en.json';
 import de from './de.json';
 import {
-  formatCoins, formatDuration, formatIn, formatNum, formatRate, type Lang,
+  formatCoins, formatCount, formatDuration, formatPrice, formatIn, formatNum, formatRate, type Lang,
 } from './format';
 
 export type { Lang };
@@ -73,6 +73,8 @@ export function tn(key: string, n: number, vars: Record<string, string | number>
 export const num = (n: number) => formatNum(n, cur, fullNumbers);
 export const rate = (n: number) => formatRate(n, cur, fullNumbers);
 export const coins = (n: number) => formatCoins(n, cur, fullNumbers);
+export const price = (n: number) => formatPrice(n, cur, fullNumbers);
+export const count = (n: number) => formatCount(n, cur, fullNumbers);
 
 function words() {
   return { s: t('time.s'), min: t('time.min'), h: t('time.h'), overDay: t('time.overDay'), inX: t('time.in') };

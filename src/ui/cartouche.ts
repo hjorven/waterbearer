@@ -2,7 +2,7 @@
 // families. Under it the chapter line with a scale of ten fields (two parts where the plan says so).
 import type { Goals } from '../core/phases';
 import { ratchet } from '../core/phases';
-import { t } from '../i18n';
+import { count, t } from '../i18n';
 import { h, text, attr, toggle } from './dom';
 import { chapterMarks, scale, scrollEnd } from './ornament';
 
@@ -26,6 +26,22 @@ export function createCartouche() {
   const fold = h('span', { class: 'chap-fold', 'aria-hidden': 'true' });
   const chapter = h('div', { class: 'chapter' }, h('span', { class: 'chap-t' }, no, ctext), sc.el, fold);
   let mem: { key: string; p: number } | null = null;
+  let famKey = '';
+  /** Line 2 always whole (review 06 H7): full sentence, else the short one, else one size smaller. */
+  function fitFamilies(full: string, short: string) {
+    const k = `${full}|${el.clientWidth}`;
+    if (k === famKey && l2.isConnected) return;
+    famKey = k;
+    toggle(l2, 'tight', false);
+    toggle(l2, 'tighter', false);
+    text(l2, full);
+    if (!l2.isConnected || l2.clientWidth === 0) { famKey = ''; return; }
+    if (l2.scrollWidth <= l2.clientWidth + 0.5) return;
+    text(l2, short);
+    if (l2.scrollWidth <= l2.clientWidth + 0.5) return;
+    toggle(l2, 'tight', true);
+    if (l2.scrollWidth > l2.clientWidth + 0.5) toggle(l2, 'tighter', true);
+  }
   let foldTimer = 0;
 
   return {
@@ -35,9 +51,10 @@ export function createCartouche() {
       const gt = townGoalText(g.town.key);
       text(goal, gt);
       marks.set((g.town.progress ?? 0) * 5);
-      const n = Number(g.town.vars?.n ?? 0);
-      const fam = g.town.vars?.stayed ? t('goal.townStayed', { n }) : t('goal.families', { n });
-      text(l2, fam);
+      const n = count(Number(g.town.vars?.n ?? 0));
+      const stayed = !!g.town.vars?.stayed;
+      const fam = t(stayed ? 'goal.townStayed' : 'goal.families', { n });
+      fitFamilies(fam, t(stayed ? 'goal.townStayedShort' : 'goal.familiesShort', { n }));
       attr(el, 'aria-label', `${gt}. ${fam}. ${ROMAN[g.chapter.chapter]} / V`);
       const ch = g.chapter;
       mem = ratchet(mem, ch);

@@ -12,12 +12,13 @@ export interface TileEntry {
   key: string;
   sig: string;
   day: Img | null; // null: empty tile (nothing to draw)
-  night: Img | null;
+  night: Img | null; // built on first use from cls (night is rare; halves the memory of the cache)
+  cls: Uint8Array | null;
   used: number;
   bytes: number;
 }
 
-const CAP = 64 * 1024 * 1024;
+const CAP_MIN = 64 * 1024 * 1024;
 
 export function makeCanvas(w: number, h: number): HTMLCanvasElement | OffscreenCanvas {
   if (typeof document !== 'undefined') {
@@ -28,9 +29,18 @@ export function makeCanvas(w: number, h: number): HTMLCanvasElement | OffscreenC
   }
   return new OffscreenCanvas(w, h);
 }
-
 export function ctx2d(c: HTMLCanvasElement | OffscreenCanvas, read = false): Ctx {
   return c.getContext('2d', read ? { willReadFrequently: true } : undefined) as Ctx;
+}
+
+/** Engraved class buffer -> one canvas in one palette. */
+export function toImage(cls: Uint8Array, w: number, h: number, pal: Uint32Array): Img {
+  const c = makeCanvas(w, h);
+  const g = ctx2d(c);
+  const id = g.createImageData(w, h);
+  colorize(cls, pal, new Uint32Array(id.data.buffer));
+  g.putImageData(id, 0, 0);
+  return c as Img;
 }
 
 /** Engraved class buffer -> two canvases (day, night). */
@@ -65,16 +75,39 @@ export class TileCache {
   rendered = 0;
   lastSent = 0;
 
+  private cap = CAP_MIN;
+  private answered = false;
+  private firstSent = 0;
+
   constructor(useWorker = true) {
+    // The tile worker is a module worker. Browsers without module workers (Firefox 101 to 113: error
+    // event, or no answer to the ping within 4 s) or without OffscreenCanvas (Firefox < 105) render the
+    // tiles on the main thread instead (review M13).
     if (useWorker && typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined') {
       try {
         this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-        this.worker.onmessage = (e) => this.onTile(e.data);
-        this.worker.onerror = () => { this.worker = null; this.pending.clear(); };
+        this.worker.onmessage = (e) => { this.answered = true; if (e.data?.t !== 'pong') this.onTile(e.data); };
+        // a browser that starts the module as a classic script fails on its first import: error event
+        this.worker.onerror = () => this.dropWorker();
+        this.worker.postMessage({ t: 'ping' });
+        this.firstSent = performance.now();
       } catch {
         this.worker = null;
       }
     }
+  }
+
+  /** Fall back to the main thread: the tiles in flight are asked for again on the next frame. */
+  private dropWorker() {
+    this.worker?.terminate();
+    this.worker = null;
+    this.pending.clear();
+  }
+
+  /** Memory budget, set from the stage size (one screen of tiles is W x H x 5 bytes). */
+  setCap(bytes: number) {
+    this.cap = Math.max(CAP_MIN, Math.min(160 * 1024 * 1024, Math.round(bytes)));
+    if (this.bytes > this.cap) this.evict();
   }
 
   get usingWorker() {
@@ -125,19 +158,18 @@ export class TileCache {
         if (seen.has(w.key) || this.pending.has(w.key)) continue;
         seen.add(w.key);
         this.pending.set(w.key, w.sig);
-        this.worker.postMessage({ t: 'tile', key: w.key, sig: w.sig, gen: this.gen, req: w.req, day: this.day, night: this.night });
+        this.worker.postMessage({ t: 'tile', key: w.key, sig: w.sig, gen: this.gen, req: w.req, day: this.day });
         this.lastSent = performance.now();
       }
+      // a worker that never answers (failed to load without an error event) is given up after 4 s
+      if (!this.answered && this.firstSent && performance.now() - this.firstSent > 4000) this.dropWorker();
     } else if (this.wants.length) {
       const w = this.wants[0];
       const t0 = performance.now();
       if (!this.scratch) this.scratch = ctx2d(makeCanvas(TILE, TILE), true);
       const r = renderTile(this.scratch, this.world, w.req);
       if (r.covered === 0) this.store(w.key, w.sig, null, null);
-      else {
-        const [day, night] = toImages(r.cls, TILE, TILE, this.day, this.night);
-        this.store(w.key, w.sig, day, night);
-      }
+      else this.store(w.key, w.sig, toImage(r.cls, TILE, TILE, this.day), r.cls);
       this.tileMs = performance.now() - t0;
     }
     this.wants = [];
@@ -149,28 +181,37 @@ export class TileCache {
 
   /** Room for prefetching (neighbour zoom level) without evicting tiles in use. */
   room(): boolean {
-    return this.bytes < CAP * 0.45;
+    return this.bytes < this.cap * 0.45;
   }
 
-  private onTile(m: { key: string; sig: string; gen: number; day: ImageBitmap | null; night: ImageBitmap | null; ms: number }) {
+  /** Night image of a tile, made from its classes on first use. */
+  nightOf(e: TileEntry): Img | null {
+    if (!e.night && e.cls && e.day) {
+      e.night = toImage(e.cls, e.day.width, e.day.height, this.night);
+      this.bytes += e.day.width * e.day.height * 4;
+      e.bytes += e.day.width * e.day.height * 4;
+    }
+    return e.night;
+  }
+
+  private onTile(m: { key: string; sig: string; gen: number; day: ImageBitmap | null; cls: Uint8Array | null; ms: number }) {
     if (this.pending.get(m.key) === m.sig) this.pending.delete(m.key);
     if (m.gen !== this.gen) {
       m.day?.close();
-      m.night?.close();
       return;
     }
     this.tileMs = m.ms;
-    this.store(m.key, m.sig, m.day, m.night);
+    this.store(m.key, m.sig, m.day, m.cls);
   }
 
-  private store(key: string, sig: string, day: Img | null, night: Img | null) {
+  private store(key: string, sig: string, day: Img | null, cls: Uint8Array | null) {
     const old = this.map.get(key);
     if (old) this.drop(old);
-    const bytes = day ? day.width * day.height * 8 : 0;
-    this.map.set(key, { key, sig, day, night, used: this.frameNo, bytes });
+    const bytes = day ? day.width * day.height * 4 + (cls ? cls.length : 0) : 0;
+    this.map.set(key, { key, sig, day, night: null, cls: day ? cls : null, used: this.frameNo, bytes });
     this.bytes += bytes;
     this.rendered++;
-    if (this.bytes > CAP) this.evict();
+    if (this.bytes > this.cap) this.evict();
   }
 
   private drop(e: TileEntry) {
@@ -182,7 +223,7 @@ export class TileCache {
   private evict() {
     const all = [...this.map.values()].sort((a, b) => a.used - b.used);
     for (const e of all) {
-      if (this.bytes <= CAP * 0.85) break;
+      if (this.bytes <= this.cap * 0.85) break;
       if (e.used >= this.frameNo - 1) continue;
       this.drop(e);
     }

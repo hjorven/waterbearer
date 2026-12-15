@@ -6,7 +6,7 @@ import type {
 import { SpriteCache, TileCache } from './cache';
 import { Camera, defaultZoom, frameCx, framedRect, groundBase, maxZoomFor, scaleFor, type Stage } from './camera';
 import { Cast, drawJugWobble, figureAtList } from './cast';
-import { artPixel, rasterPitch } from './engrave';
+import { lineUnit, stagePitch } from './engrave';
 import { buildEnding, type Ending } from './ending';
 import { px, type FX } from './fx';
 import { Figures } from './figures';
@@ -14,13 +14,16 @@ import { minIn, skyline } from './framing';
 import { Layers } from './layers';
 import { Moments } from './moments';
 import { drawOverviewStrip } from './overview';
-import { ey, farLift, type Scale } from './paint';
+import { ey, farLift, farScale, type Scale } from './paint';
+import { paintSpring } from './spring';
+import { drawCloudBanks } from './cloudbank';
 import { css, paletteKey, stageColors, type StageColors } from './palette';
 import { Sky } from './sky';
 import { siteSpecs, type SiteSpec } from './sites';
 import { objBase, objScale, objSpan, drawObj } from './sprites/index';
-import { lineCols, rimY } from './sprites/lines';
-import { firstOf, phaseFront, houseIndex, houseObj, laneX, objBox, typeX, upgradeX } from './targets';
+import { wheelGeom } from './sprites/source';
+import { groundY as groundYAt, lineCols, rimY } from './sprites/lines';
+import { firstOf, phaseFront, villageSpan, houseIndex, houseObj, laneX, objBox, typeX, upgradeX } from './targets';
 import { renderStill } from './still';
 import { drawCrank } from './ring';
 import { drawRain, drawWater, leakPos } from './water';
@@ -123,10 +126,16 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
       }
       const last = fresh.filter((o) => o.k !== 'house').pop() ?? houses[0];
       // phase 1: the camera keeps the crank well and the first houses in view, new wells go off to the left (M9)
-      if (last && !moments.playing()) cam.frontX = v.phase === 1 ? phaseFront(nw, 1) : last.x;
+      // the frame stays put after a purchase (review H8: the town keeps its place in the picture); only a
+      // piece that would grow outside the frame pulls the camera along
+      if (last && !moments.playing()) {
+        const half = halfView(playZoom(v));
+        const fr = phaseFront(nw, v.phase, half);
+        cam.frontX = v.phase === 1 || Math.abs(last.x - fr) < half * 0.92 ? fr : last.x;
+      }
     } else {
       grow.clear();
-      cam.frontX = phaseFront(nw, v.phase);
+      cam.frontX = phaseFront(nw, v.phase, halfView(playZoom(v)));
       if (!story) cam.cx = cam.frontX;
       autoDyInit = false;
     }
@@ -159,7 +168,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
       const Y = objBase(o, sc)[1];
       const s = objScale(o, sc);
       const top = Y - Math.round(o.h * s * 3) - 30;
-      const bot = Y + Math.round(sc.fg * 0.5) + 6;
+      const bot = Y + (o.k === 'wheel' ? Math.round(sc.fg * 0.8) : Math.round(sc.fg * 0.5)) + 6;
       if (gr.settle) {
         const ready = layers.ready(cache, sc.z, a, b, Math.floor(top / 512), Math.floor(bot / 512));
         if (ready || now - gr.settle > 4) { grow.delete(id); continue; }
@@ -223,8 +232,20 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     }
   }
 
+  /** Half the framed width in metres at zoom z. */
+  function halfView(z: number): number {
+    if (!st) return 0;
+    return framedRect(st)[2] / scaleFor(z, st).S / 2;
+  }
+
   function playZoom(v: SceneView, ph = v.phase): number {
-    return Math.min(maxZoomFor(ph), defaultZoom(ph, v.mobile, v.device));
+    let z = Math.min(maxZoomFor(ph), defaultZoom(ph, v.mobile, v.device));
+    // phase 1: one step further out once the village no longer fits (review H3: new houses stay in view)
+    if (ph <= 1 && world && st) {
+      const [a, b] = villageSpan(world);
+      while (z < maxZoomFor(1) && halfView(z) * 2 < b - a) z++;
+    }
+    return z;
   }
 
   // --- story shots ------------------------------------------------------------------------------------
@@ -332,12 +353,18 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
         if (!isFinite(tk)) continue;
         dyMin = Math.max(dyMin, ry + rh + 3 - (base + userDy + tk));
       }
-      let dy = 0;
+      // the town's own ground at the centre of the view sits where the plan wants the ground line
+      // (review H8: on a phone in phase 3 the town, not the slope below it, fills the frame)
+      const tg = groundYAt(world, Math.round(cam.cx * sc.S), sc);
+      // the town (on its hill) no lower than about 3/4, on tall plates about 2/3, so the slope and the river bed fill
+      // the lower part instead of a wall of distant ranges above a thin town (review: empty band, phase 3)
+      const gA = Math.min(st.gAt ?? 0.66, fh > fw * 1.15 ? 0.68 : 0.74);
+      let dy = Math.max(0, Math.round(fy + gA * fh - (base + userDy + tg)));
       if (dy > dyMax) dy = dyMax;
       if (dy < dyMin) dy = Math.min(dyMin, dyMax);
       // the ground line stays inside the frame: between 30 % and the frame bottom
-      const lo = fy + fh * Math.max(0.3, (st.gAt ?? 0.5) - 0.12) - (base + userDy);
-      const hi = fy + fh - 6 - (base + userDy);
+      const lo = fy + fh * Math.max(0.3, gA - 0.12) - (base + userDy);
+      const hi = fy + fh * 0.93 - (base + userDy);
       want = Math.max(lo, Math.min(hi, dy));
       if (!autoDyInit || v.reducedMotion) { autoDy = want; autoDyInit = true; }
       else autoDy += (want - autoDy) * (1 - Math.exp(-dt * 4));
@@ -381,8 +408,10 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     const o: Obj = { id: -1, k: sp.k, x: sp.x, e: sp.e, w: sp.w, h: sp.h, row: sp.row, v: 0.5, p: 0 };
     const b = objBox(o, sc);
     if (sp.k === 'wheel') {
-      // the wheel stands in the brook: its footprint reaches down into the foreground
-      return [b[0], b[1], b[2], b[3] + Math.round(sc.fg * 0.42)];
+      // the wheel stands at the trickle deep in the bed: its footprint is the wheel and its frame
+      const X = Math.round(sp.x * sc.S);
+      const wg = wheelGeom(o, sc, X);
+      return [Math.round(X - wg.r), wg.top - 4, Math.round(wg.r * 2 + wg.tw * 2), wg.bed - wg.top + 4];
     }
     return b;
   }
@@ -396,6 +425,49 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     return siteCache.specs;
   }
 
+  /** Where the stake of a site stands and how high its rod reaches (world art px): the rod rises from the
+   *  plot to just above the roofs over the span of the price sign, so the UI's sign (hung at the rod's
+   *  top, CSS px x - 10 .. x + 90, bottom 30 px above it) never covers a house or a well (review H3). */
+  let rodCache: { key: string; rods: Map<string, { X: number; foot: number; top: number }> } | null = null;
+  function siteRods(f: FX): Map<string, { X: number; foot: number; top: number }> {
+    const key = `${worldRev}:${f.camL}:${f.camT}:${f.sc.z}:${specs().length}`;
+    if (rodCache && rodCache.key === key) return rodCache.rods;
+    const rods = new Map<string, { X: number; foot: number; top: number }>();
+    const c = f.cssPx;
+    // tops of the buildings and channel lines (not the hills behind), world art px
+    const boxes: [number, number, number][] = [];
+    for (const o of world!.objs) {
+      if (o.k === 'tree' || o.k === 'palm' || o.k === 'stone' || o.k === 'treatment' || o.k === 'plaza' || o.k === 'square') continue;
+      const [ox, oy, ow] = objBox(o, f.sc);
+      if (ox + ow < f.camL - 200 * c || ox > f.camL + f.W + 200 * c) continue;
+      boxes.push([ox, ox + ow, oy]);
+    }
+    const lineTop = (xa: number, xb: number) => {
+      let t = Infinity;
+      for (const l of world!.lines) {
+        const [ca, cb] = lineCols(l, f.sc);
+        if (cb < xa || ca > xb) continue;
+        for (const xx of [Math.max(xa, ca), Math.min(xb, cb)]) t = Math.min(t, rimY(l, xx, f.sc) - 4);
+      }
+      return t;
+    };
+    for (const sp of specs()) {
+      const [bx, by, bw, bh] = siteBox(sp, f.sc);
+      const X = Math.round(bx + Math.min(bw * 0.25, 6 * c));
+      const foot = Math.round(by + bh);
+      const xa = X - Math.round(12 * c);
+      const xb = X + Math.round(96 * c);
+      let roof = lineTop(xa, xb);
+      for (const [a, b2, t] of boxes) if (b2 >= xa && a <= xb && t < roof) roof = t;
+      // sign bottom (30 css px above the rod top) clears the roofs by 6 css px
+      let top = Math.min(by - Math.round(4 * c), (isFinite(roof) ? roof : by) + Math.round(24 * c));
+      top = Math.min(top, foot - Math.round(18 * c));
+      rods.set(sp.type, { X, foot, top: Math.round(top) });
+    }
+    rodCache = { key, rods };
+    return rods;
+  }
+
   function drawSites(f: FX) {
     const v = f.view;
     if (!look(v).siteMarks || !v.sites?.length) return;
@@ -404,11 +476,11 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     const lw = Math.max(1, Math.round(1.5 * c));
     const dash = Math.max(2, Math.round(4 * c));
     const gap = Math.max(2, Math.round(3 * c));
+    const rods = siteRods(f);
     for (const sp of specs()) {
       if (!want.has(sp.type)) continue;
       const [bx, by, bw, bh] = siteBox(sp, f.sc).map(Math.round) as [number, number, number, number];
       if (bx + bw < f.camL - 20 || bx > f.camL + f.W + 20) continue;
-      // dashed footprint (outline of the coming building)
       const seg = (x0: number, y0: number, len: number, horiz: boolean) => {
         for (let t = 0; t < len; t += dash + gap) {
           const l = Math.min(dash, len - t);
@@ -416,29 +488,38 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
           else px(f, x0, y0 + t, lw, l, f.ink);
         }
       };
-      seg(bx, by, bw, true);
+      // dashed footprint of the coming building; a plot behind the front row shows only its ground line
+      // (its outline would run across the houses in front)
+      if (sp.row <= 0 || sp.k === 'section' || sp.k === 'line') {
+        seg(bx, by, bw, true);
+        seg(bx, by, bh, false);
+        seg(bx + bw - lw, by, bh, false);
+      }
       seg(bx, by + bh - lw, bw, true);
-      seg(bx, by, bh, false);
-      seg(bx + bw - lw, by, bh, false);
-      // stake at the left foot with a pointed top, a small peg at the right foot, the string between
-      const footY = by + bh;
-      const sh = Math.max(8, Math.round(18 * c));
-      const sw = Math.max(2, Math.round(2 * c));
-      const sx = bx - sw - Math.round(2 * c);
-      px(f, sx, footY - sh, sw, sh, f.ink);
-      px(f, sx + Math.floor(sw / 2), footY - sh - Math.max(1, Math.round(2 * c)), 1, Math.max(1, Math.round(2 * c)), f.ink);
+      // surveyor's rod: banded ink and paper, from the plot up to where the sign hangs, a crossbar on top
+      const r = rods.get(sp.type);
+      if (!r) continue;
+      const rw = Math.max(2, Math.round(2 * c));
+      const band = Math.max(3, Math.round(6 * c));
+      for (let y = r.top, i = 0; y < r.foot; y += band, i++) {
+        const hgt = Math.min(band, r.foot - y);
+        if (i % 2 === 0) px(f, r.X, y, rw, hgt, f.ink);
+        else {
+          px(f, r.X, y, 1, hgt, f.ink);
+          px(f, r.X + rw - 1, y, 1, hgt, f.ink);
+        }
+      }
+      px(f, r.X - Math.round(5 * c), r.top, Math.round(10 * c) + rw, Math.max(1, Math.round(c)), f.ink);
+      // a peg at the other corner and the string between
       const ph = Math.max(4, Math.round(7 * c));
-      const pxr = bx + bw + Math.round(2 * c);
-      px(f, pxr, footY - ph, sw, ph, f.ink);
-      const y0 = footY - Math.round(sh * 0.62);
-      const y1 = footY - ph + 1;
-      const x0 = sx + sw;
-      const n = Math.max(2, pxr - x0);
-      for (let i = 0; i < n; i++) {
-        const t = i / n;
+      const pxr = bx + bw - Math.round(2 * c);
+      px(f, pxr, r.foot - ph, rw, ph, f.ink);
+      const y0 = r.foot - Math.round(ph * 0.8);
+      for (let x = r.X + rw; x < pxr; x++) {
+        const t = (x - r.X) / Math.max(1, pxr - r.X);
         const sag = Math.round(Math.sin(t * Math.PI) * 2 * c);
         f.g.fillStyle = f.ink;
-        f.g.fillRect(x0 + i, Math.round(y0 + (y1 - y0) * t + sag), 1, 1);
+        f.g.fillRect(x, y0 + sag, 1, 1);
       }
     }
   }
@@ -449,15 +530,17 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     const c = cssPx();
     const [fx, fy, fw, fh] = framedRect(st);
     const kc = view?.keepClear ?? [];
+    const rods = siteRods(f);
     return specs().map((sp) => {
       const [bx, by, bw, bh] = siteBox(sp, f.sc);
-      const ax = bx - Math.round(2 * c) - 1;
-      const ay = by + bh;
+      const r = rods.get(sp.type);
+      const ax = r ? r.X + 1 : bx;
+      const ay = r ? r.top : by + bh;
       const x = (ax - f.camL) / c;
       const y = (ay - f.camT) / c;
       const box: Rect = { x: (bx - f.camL) / c, y: (by - f.camT) / c, w: bw / c, h: bh / c };
       const onScreen = x >= fx / c && x <= (fx + fw) / c && y >= fy / c && y <= (fy + fh) / c && x >= 0 && y >= 0 && x <= st!.cssW && y <= st!.cssH;
-      const covered = kc.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+      const covered = kc.some((r2) => x >= r2.x && x <= r2.x + r2.w && y - 30 >= r2.y - 40 && y - 30 <= r2.y + r2.h);
       return { type: sp.type, lane: sp.lane, x, y, box, world: { x: sp.x, y: sp.e }, onScreen, covered };
     });
   }
@@ -523,28 +606,31 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     const fL = Math.round(f.camL * par);
     const xs = springFarX - fL; // screen column
     if (xs < 4 || xs > f.W - 4) return;
-    const scale = Math.max(1, f.sc.pitch / 5);
+    const scale = farScale(f.sc);
     const seg = Math.round(900 * scale);
     const land = farLand(world.land, world.league, springFarX, seg).land;
     const X = f.camL + xs;
     const ridge = -farLift(f.sc, farProfile(land, springFarX, scale), land);
-    const c = f.cssPx;
-    const len = Math.max(8, Math.round(20 * c));
-    const y0 = Math.min(ridge + springDrop, -len - Math.round(14 * c));
-    const lw = Math.max(1, Math.round(c));
+    // a little larger on big screens, so it reads at a glance
+    const c = f.cssPx * (st.cssW >= 1000 ? 1.5 : st.cssW >= 700 ? 1.25 : 1);
+    const y0 = Math.min(ridge + springDrop, -Math.round(44 * c));
     springCss = { x: xs / c, y: (y0 - f.camT) / c };
-    // a dark cleft in the hillside, a thin run of water down from it, a small pool below
-    px(f, X - lw, y0 - lw, 3 * lw, 2 * lw, f.ink);
-    for (let i = 0; i < len; i++) px(f, X + Math.round(Math.sin(i * 0.35) * 1.2 * c), y0 + lw + i, lw, 1, f.water);
-    px(f, X - Math.round(5 * c), y0 + lw + len, Math.round(11 * c), lw, f.water);
-    px(f, X - Math.round(3 * c), y0 - lw - Math.round(2 * c), Math.round(7 * c), lw, f.ink);
+    // the spring as a small engraving (review H2): a rock face with a dark cleft, a waterfall into a pool,
+    // the broken arches of the old aqueduct beside it and two cypresses
+    const k = `spring:${Math.round(c * 100)}:${f.view.clearSurfaces ? 1 : 0}`;
+    const e = f.sprites.get(k, Math.round(-40 * c), Math.round(-12 * c), Math.round(84 * c), Math.round(44 * c), f.sc.pitch, f.view.clearSurfaces, f.day, f.nightPal, (g) => paintSpring(g, c, f.sc.u ?? 1));
+    f.g.drawImage(e.img[f.night ? 1 : 0], X + e.ox, y0 + e.oy);
     const fr = Math.floor(now * 12) % 24;
     const on = f.view.reducedMotion ? true : fr < 2;
     if (on) {
-      const r = Math.max(2, Math.round(3 * c));
-      px(f, X - r, y0 + lw + 2, 2 * r + lw, lw, f.water);
-      px(f, X, y0 + lw + 2 - r, lw, 2 * r + lw, f.water);
-      px(f, X, y0 + lw + 2, lw, lw, f.paper);
+      // glint on the pool: a small four-pointed star in water colour with a paper centre
+      const gx = X + Math.round(3 * c);
+      const gy = y0 + Math.round(23 * c);
+      const r = Math.max(3, Math.round(5 * c));
+      const lw = Math.max(1, Math.round(c));
+      px(f, gx - r, gy, 2 * r + lw, lw, f.water);
+      px(f, gx, gy - r, lw, 2 * r + lw, f.water);
+      px(f, gx - lw, gy - lw, 3 * lw, 3 * lw, f.paper);
     }
   }
 
@@ -553,7 +639,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     const [fx, fy, fw] = framedRect(st);
     const c = cssPx();
     const fL = Math.round(camL * par);
-    const scale = Math.max(1, sc.pitch / 5);
+    const scale = farScale(sc);
     const seg = Math.round(900 * scale);
     const kc = view?.keepClear ?? [];
     const groundY = groundBase(st) + Math.round(cam.dy) + Math.round(autoDy);
@@ -595,7 +681,12 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
       cache.flush();
       sprites.clear();
     }
-    if (v.phase !== phase) { phase = v.phase; userZoomed = false; }
+    if (v.phase !== phase) {
+      phase = v.phase;
+      userZoomed = false;
+      // the phase moment normally moves the camera; without one (load, debug jump) the zoom follows here
+      if (world && st && !storyActive()) { const z = playZoom(v); pendingZoom = { z, front: phaseFront(world, phase, halfView(z)) }; }
+    }
     updateWorld(v, now);
     updateGrow(now);
     if (!world) return;
@@ -624,10 +715,10 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
         }
       } else if (m.kind === 'phase' && t < 0.05 && !storyActive()) {
         const z = playZoom(v, m.data || phase);
-        if (held()) pendingZoom = { z, front: phaseFront(world, m.data || phase) };
+        if (held()) pendingZoom = { z, front: phaseFront(world, m.data || phase, halfView(z)) };
         else {
           cam.setZoom(z, now, !v.reducedMotion);
-          cam.frontX = phaseFront(world, m.data || phase);
+          cam.frontX = phaseFront(world, m.data || phase, halfView(z));
           cam.lastInput = -1e9;
           userZoomed = false;
         }
@@ -665,30 +756,9 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     g.fillStyle = css(ns.base ? colors.nPaper : colors.paper);
     g.fillRect(0, 0, canvas.width, canvas.height);
     const fade = cam.fade(now);
-    const drawAll = (mode: number, clipX: number | null, alpha: number, request: boolean) => {
-      if (fade < 1 && cam.fromZ >= 0) {
-        const q = Math.pow(2, cam.fromZ - cam.z);
-        layers.draw(g, st!, cache, world!, skip, flat, { z: cam.fromZ, cx: cam.cx, cxOff, ground, q, alpha, mode, clipX, request: false, parallax: par });
-      }
-      // fallback: previous zoom level scaled underneath while tiles are pending
-      if (layers.missing > 0 && prevZ >= 0 && prevZ !== cam.z) {
-        layers.draw(g, st!, cache, world!, skip, flat, { z: prevZ, cx: cam.cx, cxOff, ground, q: Math.pow(2, prevZ - cam.z), alpha, mode, clipX, request: false, parallax: par });
-      }
-      layers.draw(g, st!, cache, world!, skip, flat, { z: cam.z, cx: cam.cx, cxOff, ground, q: 1, alpha: fade < 1 ? alpha * fade : alpha, mode, clipX, request, parallax: par });
-    };
-    drawAll(ns.base, null, 1, true);
-    if (ns.to !== ns.base) drawAll(ns.to, ns.clip, ns.alpha, false);
-    if (layers.missing === 0 && fade >= 1) prevZ = cam.z;
-    // idle prefetch of the next zoom level (zoom out) and night tiles come with every tile
-    if (!cache.busy() && cache.room() && layers.missing === 0 && cam.z < mz) {
-      layers.draw(g, st, cache, world, skip, flat, { z: cam.z + 1, cx: cam.cx, cxOff, ground, q: 0.5, alpha: 0, mode: 0, clipX: null, request: true, parallax: par });
-    }
-    cache.pump();
-
     // dynamic layer in world art coordinates
     const camL = Math.round(cam.cx * sc.S - cxOff);
     const camT = -ground;
-    g.setTransform(k, 0, 0, k, -camL * k, -camT * k);
     const night = (ns.to !== ns.base ? (ns.clip !== null && ns.clip < W / 2 ? ns.to : ns.alpha > 0.5 ? ns.to : ns.base) : ns.base) === 1;
     const f: FX = {
       g, sc, w: world, camL, camT, W, H, t: now, view: v,
@@ -702,11 +772,40 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
       for (const r of v.keepClear ?? []) if ((r.y + r.h) * cssPx() < fy + fh * 0.4) top = Math.max(top, Math.round((r.y + r.h) * cssPx()));
       f.skyTop = top - Math.round(f.H * 0.04);
     }
-    lastFx = f;
     hits = [];
     anchors = [];
     if (springFarX === null || story?.kind === 'opening') placeSpringGlint(sc, par, camL);
-    drawSpringGlint(f, par, now);
+    // behind the near layer (so buildings stand in front): the cloud banks under the UI's sky-side
+    // text, the decorative clouds and the distant spring
+    const behind = () => {
+      g.setTransform(k, 0, 0, k, -camL * k, -camT * k);
+      g.globalAlpha = 1;
+      drawCloudBanks(f, v.keepClear ?? [], fy + fh * 0.42);
+      sky.drawDecor(f);
+      drawSpringGlint(f, par, now);
+    };
+    const drawAll = (mode: number, clipX: number | null, alpha: number, request: boolean) => {
+      if (fade < 1 && cam.fromZ >= 0) {
+        const q = Math.pow(2, cam.fromZ - cam.z);
+        layers.draw(g, st!, cache, world!, skip, flat, { z: cam.fromZ, cx: cam.cx, cxOff, ground, q, alpha, mode, clipX, request: false, parallax: par });
+      }
+      // fallback: previous zoom level scaled underneath while tiles are pending
+      if (layers.missing > 0 && prevZ >= 0 && prevZ !== cam.z) {
+        layers.draw(g, st!, cache, world!, skip, flat, { z: prevZ, cx: cam.cx, cxOff, ground, q: Math.pow(2, prevZ - cam.z), alpha, mode, clipX, request: false, parallax: par });
+      }
+      layers.draw(g, st!, cache, world!, skip, flat, { z: cam.z, cx: cam.cx, cxOff, ground, q: 1, alpha: fade < 1 ? alpha * fade : alpha, mode, clipX, request, parallax: par, between: request ? behind : undefined });
+    };
+    drawAll(ns.base, null, 1, true);
+    if (ns.to !== ns.base) drawAll(ns.to, ns.clip, ns.alpha, false);
+    if (layers.missing === 0 && fade >= 1) prevZ = cam.z;
+    // idle prefetch of the next zoom level (zoom out) and night tiles come with every tile
+    if (!cache.busy() && cache.room() && layers.missing === 0 && cam.z < mz) {
+      layers.draw(g, st, cache, world, skip, flat, { z: cam.z + 1, cx: cam.cx, cxOff, ground, q: 0.5, alpha: 0, mode: 0, clipX: null, request: true, parallax: par });
+    }
+    cache.pump();
+
+    g.setTransform(k, 0, 0, k, -camL * k, -camT * k);
+    lastFx = f;
     drawGrowing(f, now);
     drawWater(f);
     drawSites(f);
@@ -715,7 +814,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     cast.draw(f, now);
     drawCues(f, now);
     drawEvents(f, now, world, sky, prevL, (x, y, r, t) => addHitCss(x, y, r, t, 0, f), (t, X, Y) => anchors.push({ t, X, Y }));
-    sky.drawClouds(f, (x, y, r) => addHitCss(x, y, r, { kind: 'cloud' }, 0, f), (X, Y) => anchors.push({ t: { kind: 'cloud' }, X, Y }));
+    sky.drawStorm(f, (x, y, r) => addHitCss(x, y, r, { kind: 'cloud' }, 0, f), (X, Y) => anchors.push({ t: { kind: 'cloud' }, X, Y }));
     drawRain(f);
     if (look(v).crankRing) drawCrank(f, world);
     sky.spawn(now, dt, v.reducedMotion || v.fewerEffects ? 0 : v.incomePerSec, () => {
@@ -764,13 +863,34 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
   // --- ending -----------------------------------------------------------------------------------------
   function drawEnding(v: SceneView, now: number) {
     if (!st || !colors || !ending) return;
-    if (!ending.e) ending.e = buildEnding(st.W, st.H, st.pitch, colors, flat);
+    if (!ending.e) {
+      const [fx, fy, fw, fh] = framedRect(st);
+      ending.e = buildEnding({ W: st.W, H: st.H, fx, fy, fw, fh, pitch: st.pitch, cp: cssPx(), u: st.u ?? 1 }, colors, flat);
+    }
     const e = ending.e;
+    // the ride starts once the first screen is built (one landscape per frame)
+    const fx0 = framedRect(st)[0];
+    const fw0 = framedRect(st)[2];
+    const first = Math.ceil(fw0 / e.seg) + 1;
+    let ready = true;
+    for (let j = 0; j < Math.min(first, e.segs.length); j++) if (!e.segs[j]) { ready = false; e.build(j); break; }
+    if (!ready) ending.t0 = now;
     const t = ending.reduced ? 0.5 : Math.min(1, (now - ending.t0) / ending.dur);
-    const x = Math.round((e.panW - st.W) * t);
+    const x = Math.round((e.panW - fw0) * t) - fx0;
+    if (ready) {
+      const j0 = Math.max(0, Math.floor(x / e.seg));
+      const j1 = Math.min(e.segs.length - 1, Math.floor((x + st.W) / e.seg));
+      let built = false;
+      for (let j = j0; j <= Math.min(e.segs.length - 1, j1 + 1) && !built; j++) if (!e.segs[j]) built = e.build(j);
+    }
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = false;
-    g.drawImage(e.canvas, -x, 0);
+    g.fillStyle = css(colors.paper);
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    for (let j = 0; j < e.segs.length; j++) {
+      const c = e.segs[j];
+      if (c && j * e.seg - x < st.W && (j + 1) * e.seg - x > 0) g.drawImage(c, j * e.seg - x, 0);
+    }
     // rain in water colour (still image: a fixed pattern)
     const rt = v.reducedMotion ? 0 : now;
     const n = Math.round((st.W * st.H) / 5000);
@@ -819,21 +939,22 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
 
   const api: SceneApi = {
     resize(cssW, cssH, dpr) {
-      const k = artPixel(dpr);
+      // Device-pixel raster (review M1): the art pixel is the device pixel, so the engraving is as
+      // crisp as the type around it; hatch pitch and line weights grow with the pixel ratio.
+      const k = 1;
       const mobile = cssW < 600;
-      // The backing store is in art pixels; the UI's CSS sets image-rendering: pixelated, so the
-      // browser scales it by k without smoothing (no per-frame upscaling on the main thread).
       const W = Math.max(1, Math.round((cssW * dpr) / k));
       const H = Math.max(1, Math.round((cssH * dpr) / k));
       if (canvas.width !== W) canvas.width = W;
       if (canvas.height !== H) canvas.height = H;
       const occl = view ? Math.round((view.uiOccludeBottom * dpr) / k) : mobile ? Math.round(H * 0.44) : 0;
-      const ns: Stage = { cssW, cssH, dpr, k, W, H, mobile, occl, pitch: rasterPitch(mobile) };
+      const ns: Stage = { cssW, cssH, dpr, k, W, H, mobile, occl, pitch: stagePitch(mobile, dpr), u: lineUnit(dpr) };
       if (st) Object.assign(ns, { fT: st.fT, fR: st.fR, fB: st.fB, fL: st.fL, gAt: st.gAt });
       const changed = !st || st.W !== W || st.H !== H || st.k !== k || st.dpr !== dpr || st.mobile !== mobile;
       const first = !st;
       st = ns;
       if (changed) {
+        cache.setCap(W * H * 5 * 6);
         cache.flush();
         sprites.clear();
         prevZ = -1;
@@ -847,7 +968,6 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
       if (!st) return;
       if (!world) cam.z = playZoom(v);
       applyFrame(v);
-      phase = v.phase;
       frame(v, dt);
     },
     onEvent(e: GameEvent, v: SceneView) {
@@ -952,7 +1072,14 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     },
     momentPlaying: () => moments.playing(),
     skipMoment() {
-      if (moments.cur?.kind === 'firstWater') figures.people0 = 0;
+      const cur = moments.cur;
+      if (cur?.kind === 'firstWater') figures.people0 = 0;
+      // a skipped phase moment still owes its camera step (review: phase 3/5 stayed at the phase-1 zoom)
+      if (cur?.kind === 'phase' && world && view && !userZoomed) {
+        const ph = cur.data || view.phase;
+        const z = playZoom(view, ph);
+        pendingZoom = { z, front: phaseFront(world, ph, halfView(z)) };
+      }
       moments.skip();
     },
     snapshot(width, height, v, caption) {
@@ -1034,7 +1161,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
           if (wasOpening && world && v) {
             const z = playZoom(v);
             cam.setZoom(z, now, !v.reducedMotion);
-            cam.frontX = phaseFront(world, v.phase);
+            cam.frontX = phaseFront(world, v.phase, halfView(z));
             if (v.reducedMotion) { cam.tween = null; cam.cx = cam.frontX; } else cam.goTo(cam.frontX, now, 0.3);
             cam.lastInput = now;
           }

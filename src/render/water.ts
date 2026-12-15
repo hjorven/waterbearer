@@ -1,7 +1,8 @@
 // Delivered water, drawn every frame (design 5.3, 3.7): channel fill, glints in flow direction,
 // pipes, fountains, spills when the channel is the bottleneck, drips when the source is, overflow and
 // puddles when the town is, leaks, rain.
-import { ey } from './paint';
+import { ey, trickleY } from './paint';
+import { wheelGeom } from './sprites/source';
 import { hash01 } from '../core/rng';
 import { elev } from './terrain';
 import { px, visibleX, waterArc, dottedRing, type FX } from './fx';
@@ -179,9 +180,11 @@ export function drawWater(f: FX) {
     if (!visibleX(f, X - 60, X + 60)) continue;
     const os = objScale(o, sc);
     if (o.k === 'wheel' && running) {
-      const r = (o.w / 2) * os;
-      const cy = Y + Math.round(sc.fg * 0.42) - r;
-      waterArc(f, X + r * 0.3, cy - r * 0.9, X + r * 0.5, cy - r - Math.max(2, 0.3 * os), 0, 1, 1);
+      const wg = wheelGeom(o, sc, X);
+      const fx = Math.round(X + wg.r * 0.9 + wg.tw * 2.4);
+      // water pours from the trough at the top of the lifting frame
+      waterArc(f, fx, Y + wg.top - 1, fx + Math.max(3, Math.round(wg.tw * 0.8)), Y + wg.top + Math.max(4, Math.round(6 * f.cssPx)), 2, 1, 1);
+      void os;
     } else if (o.k === 'spring' && running && v.phase >= 3) {
       const W = o.w * os;
       const h = o.h * os;
@@ -192,9 +195,9 @@ export function drawWater(f: FX) {
       waterArc(f, xs, crest, xs + Math.max(6, 20 * sc.S), -ey(elev(w.land, o.x + 40), sc), 4, 2, 1);
     } else if (o.k === 'treatment' && o.p && running) {
       const W = o.w * os;
-      const yb = Y + Math.round(sc.fg * 0.22);
+      const yb = Y + Math.round(sc.fg * 0.2);
       const x = X + W / 2;
-      waterArc(f, x, yb - 2, x + Math.max(4, os), Math.round(sc.fg * 0.28) + 1, 2, 1, 1);
+      waterArc(f, x, yb - 2, x + Math.max(4, os), trickleY(x, sc), 2, 1, 1);
     }
   }
   // the channel is the bottleneck: water backs up and spills at the source (two arcs)

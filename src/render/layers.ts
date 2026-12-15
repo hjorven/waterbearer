@@ -19,6 +19,8 @@ export interface LevelArgs {
   clipX: number | null; // draw only right of this screen art x (dusk line)
   request: boolean;
   parallax: number;
+  /** Drawn after the far layer and before the near layer (things behind the buildings). */
+  between?: () => void;
 }
 
 export class Layers {
@@ -72,9 +74,14 @@ export class Layers {
         const key = `f:${sc.far}:${sc.farK ?? 1}:${sc.band}:${st.pitch}:${tx}:${ty}`;
         const e = cache.get(key);
         if (a.request) cache.want(key, `${w.land}|${w.league.join('+')}|${flat}`, { layer: 'f', tx, ty, sc, flat }, Math.abs(tx - centerTx) + 1);
-        if (e) { const im = a.mode ? e.night : e.day; if (im) g.drawImage(im, tx * TILE, ty * TILE); }
+        if (e) { const im = a.mode ? cache.nightOf(e) : e.day; if (im) g.drawImage(im, tx * TILE, ty * TILE); }
         else missing++;
       }
+    }
+    if (a.between) {
+      g.save();
+      a.between();
+      g.restore();
     }
     // near layer
     g.setTransform(k * q, 0, 0, k * q, -camL * k * q, -camT * k * q);
@@ -97,7 +104,7 @@ export class Layers {
         }
         if (!inView) continue;
         const e = cache.get(key);
-        if (e) { const im = a.mode ? e.night : e.day; if (im) g.drawImage(im, tx * TILE, ty * TILE); }
+        if (e) { const im = a.mode ? cache.nightOf(e) : e.day; if (im) g.drawImage(im, tx * TILE, ty * TILE); }
         else missing++;
       }
     }

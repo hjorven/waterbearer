@@ -62,6 +62,8 @@ export interface World {
   houseCount: number; // real number of houses (city.count.house)
   firstWater: boolean; // channel exists
   sig: string; // global signature (things that touch every tile)
+  /** Height factor of the town hill behind the front row (low while the village is small). */
+  back?: number;
   /** plan v2 a.1: water level of the river and the brook, quantised (RIVER_STEPS), 1 = full. */
   river: number;
 }
@@ -302,7 +304,8 @@ export function layout(c: City, phase: number): World {
   const sig = [land, league.join('+'), seed, up, cnt.channel === 0 ? 'r' : '', lines.map((l) => `${l.k}${l.storeys}${l.built}${l.n}${l.size.toFixed(2)}`).join(',')].join('|');
   return {
     land, league, seed, phase, up, objs, lines, ext: [lo, hi], plazaX, wellX, castX, fountains,
-    houses: houseIdx, houseCount: cnt.house, firstWater: cnt.channel > 0, sig, river: 1,
+    houses: houseIdx, houseCount: cnt.house, firstWater: cnt.channel > 0, sig: sig + `|b${phase}`, river: 1,
+    back: phase <= 1 ? 0.35 : phase === 2 ? 0.7 : 1,
   };
 }
 
@@ -311,10 +314,12 @@ export function houseSlots(regular: boolean, H: (n: number) => number, blocked: 
   const slots: { x: number; row: number; s: number }[] = [];
   for (let col = 0; col < 70; col++) {
     for (let row = 0; row < 5; row++) {
-      const x = 6 + 8 * col + (row % 2) * 4 + (regular ? 0 : (H(col * 7 + row) - 0.5) * 2.4);
+      const x = 6 + 8 * col + (row % 2) * 4 + (regular ? 0 : (H(col * 7 + row) - 0.5) * (row === 0 ? 0.6 : 2.4));
       if (blocked(x, row, 6)) continue;
-      const first = col < 3 && row === 0;
-      slots.push({ x, row, s: first ? col - 10 : col + row * 3.2 + H(900 + col * 5 + row) * 3 });
+      // review H3: the first eight houses stand side by side in the front row, so a new house never
+      // stands half hidden behind an old one; only then the rows behind fill in (between the roofs)
+      const first = col < 9 && row === 0;
+      slots.push({ x, row, s: first ? col - 100 : col + row * 3.2 + H(900 + col * 5 + row) * 3 });
     }
   }
   slots.sort((a, b) => a.s - b.s);
@@ -325,7 +330,8 @@ export function houseSlots(regular: boolean, H: (n: number) => number, blocked: 
 export function townBlocked(land: LandId, regular: boolean, H: (n: number) => number) {
   const castX = castXOf(land);
   return (x: number, row: number, w: number) => {
-    if (row <= 1 && Math.abs(x - PLAZA_X) < 7 + w / 2) return true;
+    if (row === 0 && Math.abs(x - PLAZA_X) < 4 + w / 2) return true;
+    if (row === 1 && Math.abs(x - PLAZA_X) < 7 + w / 2) return true;
     if (Math.abs(x - castX) < 4 + w / 2 && row >= 2 && row <= 4) return true;
     if (row >= 1 && row <= 3) for (let j = 0; j < 20; j++) if (Math.abs(x - marketSlot(j, regular, H)) < 17 + w / 2) return true;
     if (row >= 4 && row <= 6) for (let j = 0; j < 10; j++) if (Math.abs(x - bathSlot(j)) < 12 + w / 2) return true;

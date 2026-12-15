@@ -25,6 +25,9 @@ export interface Offer {
   ok: boolean; // affordable now
   wait: number; // seconds until affordable (Infinity if no income)
   saving: boolean;
+  /** The next plate that is not there yet (town 1 before the first carrier, review 06 H6): lifetime
+   *  coins at which it appears. Shown dashed, never bought. */
+  unlockAt?: number;
 }
 
 const EARLY_UPS: UpgradeId[] = ['bucket', 'yoke'];
@@ -84,6 +87,38 @@ export function offers(g: Game): Offer[] {
       ok: !preview && c.coins >= cost - 1e-9, wait: preview ? Infinity : wait(cost), saving: kind === 'upgrade' && saving === id,
     };
   }
+}
+
+/**
+ * The next plate that will appear in the early game (town 1 before the first carrier), so the strip is
+ * never empty between purchases (review 06 H6). Read-only: it does not mark anything as seen.
+ */
+export function upcoming(g: Game): Offer | null {
+  if (!early(g)) return null;
+  const c = g.city;
+  const seen = g.meta.hints;
+  let best: { kind: 'type' | 'upgrade'; id: TypeId | UpgradeId; lane: OfferLane; cost: number; at: number } | null = null;
+  for (const lane of ['S', 'C', 'T'] as Lane[]) {
+    for (const ty of TYPES.filter((x) => x.lane === lane)) {
+      if (seen[`seen.${ty.id}`]) continue;
+      const at = Math.max(typeThreshold(c, ty), ty.cost * c.factor);
+      if (c.life >= at - 1e-9) continue;
+      if (!best || at < best.at) best = { kind: 'type', id: ty.id, lane, cost: nextCost(c, ty.id), at };
+      break; // only the first hidden type of a lane can come next
+    }
+  }
+  for (const u of UPGRADES.filter((x) => EARLY_UPS.includes(x.id))) {
+    if (c.upgrades.includes(u.id) || seen[`seen.${u.id}`] || !upgradeAllowed(c, u)) continue;
+    const cost = upgradeCost(c, u);
+    if (c.life >= cost - 1e-9) continue;
+    if (!best || cost < best.at) best = { kind: 'upgrade', id: u.id, lane: 'W', cost, at: cost };
+  }
+  if (!best) return null;
+  return {
+    key: `${best.kind === 'type' ? 'type' : 'up'}:${best.id}`, kind: best.kind, id: best.id, lane: best.lane, cost: best.cost,
+    gain: 0, owned: best.kind === 'type' ? c.count[best.id as TypeId] : 0, preview: true, section: null, ok: false, wait: Infinity,
+    saving: false, unlockAt: Math.ceil(best.at),
+  };
 }
 
 /** The plate with the manicule: best piece in the bottleneck lane (never re-sorted). */

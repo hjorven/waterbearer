@@ -2,13 +2,13 @@
 // landscape as the right column. Fixed lane order Source, Channel, Town, Workshop; the bottleneck is
 // only marked (ink label, dam sign, word), never moved to the front. Tap buys with the chosen amount,
 // hold 500 ms opens the plate sheet. Order and places freeze for 1.5 s after a purchase (lock.ts).
-import { coins as fmtCoins, inTime, num, rate, t } from '../i18n';
+import { price as fmtCoins, inTime, num, rate, t } from '../i18n';
 import type { Game } from '../core/state';
 import { lanes } from '../core/economy';
 import type { SceneApi } from '../render/api';
 import { attr, h, text, toggle, labelInName } from './dom';
 import { coin, damSign } from './ornament';
-import { bestKey, LANE_ORDER, offers, type Offer, type OfferLane } from './offers';
+import { LANE_ORDER, offers, upcoming, type Offer, type OfferLane } from './offers';
 import type { Shop } from './shop';
 import { vignetteEl } from './vignettes';
 
@@ -25,6 +25,7 @@ export function laneName(l: OfferLane): string {
 
 export function offerAria(o: Offer): string {
   const name = offerName(o);
+  if (o.unlockAt !== undefined) return t('aria.entryUpcoming', { name, cost: fmtCoins(o.cost), n: fmtCoins(o.unlockAt) });
   if (o.preview) return t('aria.entryPreview', { name, cost: fmtCoins(o.cost) });
   if (o.section !== null) return t('aria.section', { n: o.section, of: 10, cost: fmtCoins(o.cost) });
   if (o.kind === 'upgrade') return t('aria.upgrade', { name, cost: fmtCoins(o.cost) }) + (o.ok ? '' : `, ${t('ui.affordableIn', { t: inTime(o.wait) })}`);
@@ -79,6 +80,28 @@ export function qtyGroup(shop: Shop, cls: string) {
   return el;
 }
 
+/** Phone: one button that cycles ×1 → ×10 → Max (three 44 px radios do not fit beside the plates). */
+export function qtyCycle(shop: Shop) {
+  const qv = h('span', { class: 'qv' });
+  const qn = h('span', { class: 'qn', text: t('ui.qtyWord') });
+  const el = h('button', { type: 'button', class: 'qtycyc' }, qv, ' ', qn);
+  const word = () => (shop.qty === 1 ? t('ui.x1') : shop.qty === 10 ? t('ui.x10') : t('ui.qtyMax'));
+  const sync = () => { text(qv, word()); };
+  el.addEventListener('click', () => shop.nextQty());
+  shop.onQty(sync);
+  sync();
+  return el;
+}
+
+/** One size smaller when a name does not fit its plate (review 06 M5). */
+export function fitText(el: HTMLElement) {
+  el.classList.remove('tight', 'wrap');
+  if (el.scrollWidth <= el.clientWidth + 0.5) return;
+  el.classList.add('tight');
+  // still too wide (narrow landscape plates): two lines, broken at a space or soft hyphen
+  if (el.scrollWidth > el.clientWidth + 0.5) el.classList.add('wrap');
+}
+
 interface PlateEl { o: Offer; btn: HTMLButtonElement; own: HTMLElement; name: HTMLElement; price: HTMLElement; pv: Text; when: HTMLElement; mani: HTMLElement }
 
 export interface StripCtx {
@@ -91,18 +114,24 @@ export interface StripCtx {
   reducedMotion(): boolean;
   openSheet(o: Offer, from: HTMLElement): void;
   plateSize(): [number, number];
+  /** The plate with the manicule: the one next step of the now line, else the best in the bottleneck lane. */
+  pointKey(): string | null;
 }
 
 export function createStrip(ctx: StripCtx, jugEl: HTMLElement) {
   const row = h('div', { class: 'plates', role: 'group', 'aria-label': t('ui.plates') });
   const qty = qtyGroup(ctx.shop, 'in-strip');
-  const el = h('nav', { class: 'strip', 'aria-label': t('ui.plates'), hidden: true }, row, qty, jugEl);
+  const cyc = qtyCycle(ctx.shop);
+  const el = h('nav', { class: 'strip', 'aria-label': t('ui.plates'), hidden: true }, row, qty, cyc, jugEl);
   const plates = new Map<string, PlateEl>();
   const tags = new Map<OfferLane, { el: HTMLElement; lt: HTMLElement; dam: HTMLElement }>();
   let order = '';
   let lastTouch = 0;
   let lastNeck = '';
   let vsize = '';
+  // names and prices are measured; measure again once the engraved fonts have arrived
+  const refit = () => { for (const p of plates.values()) { p.name.dataset.w = ''; p.pv.textContent = ''; } };
+  try { document.fonts?.addEventListener('loadingdone', refit); void document.fonts?.ready.then(refit); } catch { /* old browser */ }
   for (const ev of ['pointerdown', 'wheel', 'touchstart']) row.addEventListener(ev, () => { lastTouch = performance.now(); }, { passive: true });
 
   function tag(l: OfferLane) {
@@ -133,12 +162,25 @@ export function createStrip(ctx: StripCtx, jugEl: HTMLElement) {
 
   function fill(p: PlateEl, o: Offer, best: string | null) {
     p.o = o;
-    text(p.own, o.owned > 0 ? String(o.owned) : '');
-    text(p.name, offerName(o, true));
-    p.pv.textContent = fmtCoins(o.cost);
-    const w = o.section !== null ? t('ui.sectionN', { n: o.section + 1 }) : o.preview || o.ok ? '' : t('ui.inT', { t: shortWait(o.wait) });
+    const up = o.unlockAt !== undefined;
+    text(p.own, o.owned > 0 && !up ? String(o.owned) : '');
+    const nm = offerName(o, true);
+    if (p.name.textContent !== nm || p.name.dataset.w !== String(p.btn.clientWidth)) {
+      text(p.name, nm);
+      if (p.btn.isConnected) { fitText(p.name); p.name.dataset.w = String(p.btn.clientWidth); }
+    }
+    const pv = fmtCoins(o.cost);
+    if (p.pv.textContent !== pv) {
+      p.pv.textContent = pv;
+      // long prices ("24,5 Mio.") one size smaller on narrow plates, never cut
+      p.price.classList.remove('tight');
+      if (p.btn.isConnected && p.price.scrollWidth > p.btn.clientWidth - 4) p.price.classList.add('tight');
+    }
+    const w = up ? t('ui.unlockAt', { n: fmtCoins(o.unlockAt!) })
+      : o.section !== null ? t('ui.sectionN', { n: o.section + 1 }) : o.preview || o.ok ? '' : t('ui.inT', { t: shortWait(o.wait) });
     text(p.when, w);
-    toggle(p.btn, 'preview', o.preview);
+    toggle(p.btn, 'upcoming', up);
+    toggle(p.btn, 'preview', o.preview && !up);
     toggle(p.btn, 'ok', o.ok);
     toggle(p.btn, 'best', o.key === best);
     toggle(p.btn, 'saving', o.saving);
@@ -150,7 +192,10 @@ export function createStrip(ctx: StripCtx, jugEl: HTMLElement) {
   function update(locked: boolean) {
     const g = ctx.game();
     const all = offers(g).filter((o) => o.lane !== 'W' || ctx.showWorkshop() || o.id === 'bucket' || o.id === 'yoke');
-    const best = bestKey(g);
+    // never an empty strip: the next plate that will come, dashed, with its condition (review 06 H6)
+    const next = upcoming(g);
+    if (next && !all.some((o) => o.key === next.key)) all.push(next);
+    const best = ctx.pointKey();
     const sz = ctx.plateSize().join('x') + ctx.water();
     if (sz !== vsize && !locked) {
       vsize = sz;
@@ -191,6 +236,12 @@ export function createStrip(ctx: StripCtx, jugEl: HTMLElement) {
     if (ord !== order) {
       order = ord;
       row.replaceChildren(...nodes);
+      for (const p of plates.values()) {
+        fitText(p.name);
+        p.name.dataset.w = String(p.btn.clientWidth);
+        p.price.classList.remove('tight');
+        if (p.price.scrollWidth > p.btn.clientWidth - 4) p.price.classList.add('tight');
+      }
     }
     toggle(el, 'tags', showTags);
     autoScroll(neck);
@@ -212,10 +263,11 @@ export function createStrip(ctx: StripCtx, jugEl: HTMLElement) {
     el,
     row,
     qty,
+    cyc,
     update,
     plateOf: (key: string) => plates.get(key)?.btn ?? null,
     /** First plate of a lane (keys 1 to 4 on phones jump here). */
-    firstOf(l: OfferLane) { for (const p of plates.values()) if (p.o.lane === l && p.btn.isConnected) return p.btn; return null; },
+    firstOf(l: OfferLane) { for (const p of plates.values()) if (p.o.lane === l && p.o.unlockAt === undefined && p.btn.isConnected) return p.btn; return null; },
     show(on: boolean) { el.hidden = !on; },
   };
 }

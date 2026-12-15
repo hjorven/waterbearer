@@ -30,7 +30,7 @@
     },
     "spring": {
       "name": "Quellfassung",
-      "short": "Quellfassung"
+      "short": "Quelle"
     },
     "pump": {
       "name": "Pumpwerk",
@@ -129,7 +129,7 @@
     },
     "repairCrew": {
       "name": "Wartungs­trupp",
-      "short": "Wartungs­trupp",
+      "short": "Wartung",
       "desc": "Repariert jedes Leck nach 20 Sekunden."
     },
     "cistern2": {
@@ -179,7 +179,7 @@
     },
     "waterRights": {
       "name": "Wasserrecht",
-      "short": "Wasserrecht",
+      "short": "Wasser­recht",
       "desc": "Das Recht zu verkaufen: Der Preis verdoppelt sich."
     },
     "sewers": {
@@ -237,7 +237,7 @@
   },
   "land": {
     "river": {
-      "name": "Flusstal",
+      "name": "Das Flusstal",
       "rule": "Keine besondere Regel. Die Stadt zum Lernen."
     },
     "hill": {
@@ -288,19 +288,19 @@
       "steppe": "Hol die ferne Quelle heim",
       "lagoon": "Süßes Wasser für die Lagune",
       "cliff": "Ein Bad für die Oberstadt",
-      "oasis": "Halte Wasser in der Oase",
+      "oasis": "Halt Wasser in der Oase",
       "league": "Den Fluss zum Bund führen"
     },
-    "families": "{n} Familien daheim",
-    "townStayed": "{n} Familien geblieben",
-    "ch1": "Stelle einen Träger ein",
+    "families": "{n} Familien sind daheim",
+    "townStayed": "{n} Familien sind geblieben",
+    "ch1": "Stell einen Träger ein",
     "ch2": "Zehn Träger, dann hilft der Müller",
-    "ch2cart": "Spare auf einen Eselkarren",
+    "ch2cart": "Spar auf einen Eselkarren",
     "ch2channel": "Die große Rinne · {n} von 10",
     "ch3": "Wasser hinauf in die Oberstadt",
     "ch4": "Zwei Rinnen auf einer Brücke",
     "ch5": "Den Kreislauf schließen · {n} von {m} erledigt",
-    "ch5treatment": "Baue die Kläranlage",
+    "ch5treatment": "Bau die Kläranlage",
     "chFound": "Gründe eine neue Stadt",
     "now": {
       "crank": "Als Nächstes: den Brunnen kurbeln",
@@ -309,8 +309,11 @@
       "yoke": "Als Nächstes: ein Joch für zwei Eimer",
       "next": "Als Nächstes: {name}",
       "saving1": "Spart auf",
-      "saving2": "{name} · {s} s"
-    }
+      "saving2": "{name} · {s} s",
+      "earn": "Als Nächstes: weiter Wasser tragen"
+    },
+    "familiesShort": "{n} Familien daheim",
+    "townStayedShort": "{n} Familien geblieben"
   },
   "ui": {
     "coins": "Münzen",
@@ -361,7 +364,7 @@
     "perPiece": "{n} L/s je Stück",
     "m3": "{n} m³/s",
     "gift": "Geschenk beim 10. Stück: {name}",
-    "tapHouse": "Tippe auf ein Haus, um den Eimer zu tragen",
+    "tapHouse": "Tipp auf ein Haus, um den Eimer zu tragen",
     "crankFirst": "Erst am Brunnen kurbeln",
     "night": "Nacht",
     "day": "Tag {n}",
@@ -376,7 +379,7 @@
     "carryThirsty": "Zum durstigen Haus tragen",
     "carryTo": "Zu {name} tragen",
     "closer": "Näher",
-    "wider": "Weiter",
+    "wider": "Weiter weg",
     "nowInTown": "Gerade in der Stadt",
     "nothingNow": "In der Stadt ist es ruhig.",
     "ledger": "Kontobuch",
@@ -392,10 +395,10 @@
     "inT": "in {t}",
     "hintsOff": "Hinweise aus",
     "turnPhone": "Dreh das Handy für ein größeres Bild",
-    "liveCrank": "Drücke Brunnen kurbeln, dann Zum Haus tragen.",
-    "liveCarry": "Drücke Zum Haus tragen.",
+    "liveCrank": "Drück Brunnen kurbeln, dann Zum Haus tragen.",
+    "liveCarry": "Drück Zum Haus tragen.",
     "liveBuy": "Der Ledereimer liegt bereit im Kontobuch.",
-    "liveThirst": "Drücke Zum durstigen Haus tragen.",
+    "liveThirst": "Drück Zum durstigen Haus tragen.",
     "ownedN": "{n} im Besitz",
     "best": "Bester Kauf",
     "helpers": "Helfer",
@@ -417,7 +420,9 @@
     "saving": "Spart",
     "dismissed": "Kein Sparen auf {name}.",
     "site": "{name} {cost}, hier bauen",
-    "siteSection": "{sec} {cost}, {name}"
+    "siteSection": "{sec} {cost}, {name}",
+    "qtyWord": "Menge",
+    "unlockAt": "ab {n} verdient"
   },
   "aria": {
     "entry": "{name}, {n} Stück, plus {gain} pro Sekunde, kostet {cost}",
@@ -439,7 +444,8 @@
     "qty": "Kaufmenge",
     "bell": "Ton",
     "book": "Buch: Kontobuch, Chronik, Einstellungen",
-    "eventsN": "{n} Ereignisse in der Stadt"
+    "eventsN": "{n} Ereignisse in der Stadt",
+    "entryUpcoming": "{name}, kommt ab {n} verdienten Münzen, kostet {cost}"
   },
   "chip": {
     "thirst": "Durstiges Haus",
@@ -716,7 +722,7 @@
       "100": "{name}: hundert. Das Tal kennt den Klang."
     },
     "upgrade": {
-      "bucket": "Ein Ledereimer. Er fasst die Hälfte mehr.",
+      "bucket": "Ein Ledereimer. Er fasst anderthalbmal so viel.",
       "yoke": "Ein Joch über den Schultern. Zwei Eimer pro Gang.",
       "foremanC": "Ein Vorarbeiter wacht über die Träger und stellt ein.",
       "sandFilter": "Sand reinigt das Wasser. Man zahlt mehr dafür.",

@@ -30,7 +30,7 @@
     },
     "spring": {
       "name": "Spring house",
-      "short": "Spring house"
+      "short": "Spring"
     },
     "pump": {
       "name": "Pumping station",
@@ -84,7 +84,7 @@
   "upgrade": {
     "bucket": {
       "name": "Leather bucket",
-      "short": "Leather bucket",
+      "short": "Bucket",
       "desc": "Your bucket holds 15 litres."
     },
     "yoke": {
@@ -169,7 +169,7 @@
     },
     "masterBuilder": {
       "name": "Master builder",
-      "short": "Master builder",
+      "short": "Builder",
       "desc": "Buys buildings and upgrades on his own."
     },
     "cistern3": {
@@ -237,7 +237,7 @@
   },
   "land": {
     "river": {
-      "name": "River Valley",
+      "name": "The River Valley",
       "rule": "No special rule. The town to learn in."
     },
     "hill": {
@@ -309,8 +309,11 @@
       "yoke": "Next: a yoke for two buckets",
       "next": "Next: {name}",
       "saving1": "Saving for",
-      "saving2": "{name} · {s} s"
-    }
+      "saving2": "{name} · {s} s",
+      "earn": "Next: keep carrying water"
+    },
+    "familiesShort": "{n} families home",
+    "townStayedShort": "{n} families stayed"
   },
   "ui": {
     "coins": "Coins",
@@ -417,7 +420,9 @@
     "saving": "Saving",
     "dismissed": "Not saving for {name}.",
     "site": "{name} {cost}, build here",
-    "siteSection": "{sec} {cost}, {name}"
+    "siteSection": "{sec} {cost}, {name}",
+    "qtyWord": "amount",
+    "unlockAt": "at {n} earned"
   },
   "aria": {
     "entry": "{name}, {n} owned, plus {gain} per second, costs {cost}",
@@ -439,7 +444,8 @@
     "qty": "Buy amount",
     "bell": "Sound",
     "book": "Book: ledger, chronicle, settings",
-    "eventsN": "{n} events in town"
+    "eventsN": "{n} events in town",
+    "entryUpcoming": "{name}, comes once {n} coins are earned, costs {cost}"
   },
   "chip": {
     "thirst": "Thirsty house",

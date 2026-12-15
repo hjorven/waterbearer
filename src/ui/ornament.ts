@@ -176,13 +176,15 @@ export function chapterMarks(): { el: SVGSVGElement; set(progress5: number): voi
   const el = svg(62, 11, 'orn marks', '');
   let last = -1;
   const set = (p5: number) => {
-    const q = Math.round(p5 * 2) / 2;
+    const q = Math.floor(p5 + 1e-9);
     if (q === last) return;
     last = q;
     let s = '';
     for (let i = 0; i < 5; i++) {
       const cx = 5.5 + i * 12.75;
-      const f = Math.max(0, Math.min(1, p5 - i));
+      // reached = full of water, the current chapter = half (plan v2 c.1, review 06 N1), later = empty
+      const cur = Math.min(4, Math.floor(p5 + 1e-9));
+      const f = i < cur || p5 >= 5 - 1e-9 ? 1 : i === cur ? 0.5 : 0;
       const id = `wb-mk${++uid}`;
       s += `<circle cx="${cx}" cy="5.5" r="4.5" fill="${PAPER}"/>`;
       if (f >= 0.999) s += `<circle class="w" cx="${cx}" cy="5.5" r="4.5"/>`;

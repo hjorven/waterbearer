@@ -66,6 +66,18 @@ export class Hand {
     this.finish(this.help() ? 1 : this.taps + dur);
   }
 
+  /** Keyboard: a short tap on Space fills the bucket like the button "Crank the well" (review 06 N8);
+   *  holding Space still plays the sweet-spot crank through release(). Returns true if it was a tap. */
+  releaseKey(now: number): boolean {
+    if (this.state !== 'crank' || !this.pressing) return false;
+    if ((now - this.pressT) / CRANK_S >= TAP_MAX) { this.release(now); return false; }
+    this.pressing = false;
+    this.lastInput = now;
+    this.audio.crank(false);
+    this.finish(1);
+    return true;
+  }
+
   /** Pointer left or focus lost while holding: treat as release. */
   cancel(now: number) {
     if (this.pressing) this.release(now);

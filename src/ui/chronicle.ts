@@ -125,7 +125,9 @@ export class Chronicle {
     }
     const D = lanes(c).D;
     const hints = this.game.meta.hints;
+    // flows only once helpers carry (review 06 N2): one bucket by hand is no "litre a second"
     for (const [v, k] of FLOWS) {
+      if (c.count.carrier === 0) break;
       if (D >= v && !hints[`flow.${k}`]) {
         hints[`flow.${k}`] = 1;
         this.add(`chronicle.flow.${k}`);

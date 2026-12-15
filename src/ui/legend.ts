@@ -125,8 +125,10 @@ export function createLegend(ctx: LegendCtx, layer: HTMLElement) {
           toggle(mk.el, 'edge', false);
         } else {
           const e = a.edge ?? { side: 'right', x: ps.w, y: ps.h / 2 };
-          x = Math.max(8, Math.min(ps.w - w - 8, e.x - w / 2));
-          y = Math.max(8, Math.min(ps.h - 52, e.y - 22));
+          // the manicule sticks out 20 px on its side: keep the whole mark 8 px inside the plate (M9)
+          const m = { l: e.side === 'left' ? 30 : 8, r: e.side === 'right' ? 30 : 8, t: e.side === 'top' ? 30 : 8, b: e.side === 'bottom' ? 30 : 8 };
+          x = Math.max(m.l, Math.min(ps.w - w - m.r, e.x - w / 2));
+          y = Math.max(m.t, Math.min(ps.h - 44 - m.b, e.y - 22));
           toggle(mk.el, 'edge', true);
           mk.el.dataset.side = e.side;
         }
@@ -158,7 +160,10 @@ export function createBanners(ctx: BannerCtx, layer: HTMLElement) {
   function anchor(fig: FigureId): { x: number; y: number } | null {
     const figs = ctx.scene.figures?.();
     const f = figs?.find((x) => x.id === fig);
-    if (f && f.onScreen && f.height >= 12) return { x: f.x, y: f.y };
+    // the figure itself whenever it is drawn, also when it is small: the line belongs to who speaks,
+    // never to a roof (review 06 M4); the house only when the figure is not in the picture
+    if (f && f.onScreen && f.height >= 2) return { x: f.x, y: f.y };
+    if (f && !f.onScreen) return null;
     const c = ctx.city();
     const house = fig === 'thirstyFamily' && c.thirst ? c.thirst.house : f?.house ?? HOUSE_OF[fig] ?? 0;
     const tg: HitTarget = fig === 'thirstyFamily' && c.thirst ? { kind: 'thirst', id: c.thirst.id } : { kind: 'house', index: Math.min(house, Math.max(0, c.count.house - 1)) };
@@ -177,7 +182,8 @@ export function createBanners(ctx: BannerCtx, layer: HTMLElement) {
       const a = anchor(cur.fig);
       if (!a) { toggle(el, 'off', true); return []; }
       if (!w) w = el.offsetWidth || 160;
-      return [{ el, x: a.x - w / 2, y: a.y - 40, w, h: 30, prio: 2, visible: true }];
+      // the band sits just above the head, its middle over the figure
+      return [{ el, x: a.x - w / 2, y: a.y - 32, w, h: 30, prio: 2, visible: true }];
     },
   };
 }

@@ -12,6 +12,10 @@ export interface Item {
   h: number;
   prio: number; // 0 legends, 1 signs, 2 banderoles
   visible: boolean;
+  /** Extra boxes only this item keeps clear of (signs: wells and houses, review 06 H3). */
+  avoid?: Box[];
+  /** Last say for a free box (signs: no well or house under the tag). */
+  fits?: (b: Box) => boolean;
 }
 
 export const EDGE = 8;
@@ -35,6 +39,8 @@ export function place(items: Item[], blocked: Box[], bounds: { w: number; h: num
       const b = { x: it.x + dx, y: it.y + dy, w: it.w, h: it.h };
       if (b.x < EDGE || b.y < EDGE || b.x + b.w > bounds.w - EDGE || b.y + b.h > bounds.h - EDGE) continue;
       if (taken.some((t) => hit(t, b))) continue;
+      if (it.avoid && it.avoid.some((t) => hit(t, b))) continue;
+      if (it.fits && !it.fits(b)) continue;
       ok = b;
       break;
     }

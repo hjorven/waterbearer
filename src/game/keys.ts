@@ -49,7 +49,7 @@ export function installKeys(app: App, ctl: Controller, toggleSound: () => void) 
   window.addEventListener('keyup', (e) => {
     if (e.code === 'Space' && app.hand.state === 'crank') {
       e.preventDefault();
-      app.hand.release(now());
+      app.hand.releaseKey(now());
     }
   });
   window.addEventListener('blur', () => app.hand.cancel(now()));

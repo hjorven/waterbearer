@@ -98,24 +98,6 @@
 .rate { font-style: italic; font-size: 15px; white-space: nowrap; }
 .rate.off { display: none; }
 
-/* ---------------- strip of plates (phone, tablet portrait) ---------------- */
-.strip { position: absolute; left: var(--sal); right: var(--sar); bottom: var(--sab); height: var(--strip-h); z-index: 3; background: var(--paper); }
-.strip { --pw: 88px; --ph: 120px; --jw: 70px; --top: 28px; }
-#game.compact .strip { --ph: 100px; --top: 26px; }
-#game[data-device="tablet"] .strip { --pw: 122px; --ph: 156px; --jw: 104px; --top: 30px; }
-.plates {
-  position: absolute; left: 0; right: calc(var(--jw) + 14px); top: var(--top); height: var(--ph);
-  display: flex; gap: 5px; padding: 0 6px; overflow-x: auto; overflow-y: hidden;
-  scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x;
-}
-.plates::-webkit-scrollbar { display: none; }
-.strip .qty.in-strip { position: absolute; right: calc(var(--jw) + 14px); top: var(--top); height: var(--ph); width: 44px; display: flex; flex-direction: column; justify-content: center; }
-.strip .qty.off { display: none; }
-.strip .qty.in-strip .q { min-width: 44px; min-height: 40px; height: 40px; padding: 0; font-family: var(--sc); font-size: 14px; letter-spacing: 0.04em; }
-.strip .qty.in-strip .q.on { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-#game.has-jug .strip.withqty .plates { right: calc(var(--jw) + 58px); }
-#game:not(.has-jug) .strip .jugbtn { display: none; }
-#game:not(.has-jug) .plates { right: 0; }
 .tplate {
   position: relative; flex: none; width: var(--pw); height: var(--ph); scroll-snap-align: start;
   border: 4px double var(--ink); background: var(--paper);
@@ -175,11 +157,6 @@
 .jugbtn.full .jug .shine { display: inline; }
 .jugbtn.full .jl1 { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; font-size: 15px; }
 .jugbtn.full { border-color: var(--ink); }
-.jugbtn.instrip { position: absolute; right: 5px; top: var(--top); width: var(--jw); height: var(--ph); }
-.jugbtn.instrip::before { content: ""; position: absolute; left: -9px; top: -4px; bottom: -4px; border-left: 1px solid var(--ink); }
-#game.compact .jugbtn.instrip .jug { width: 32px; height: 38px; }
-#game[data-device="tablet"] .jugbtn .jug { width: 52px; height: 62px; }
-#game[data-device="tablet"] .jl2 { font-size: 16px; }
 .jugbtn.wobble .jug { animation: wob 0.32s steps(4); }
 @keyframes wob { 25% { rotate: -7deg; } 75% { rotate: 7deg; } }
 
@@ -195,26 +172,6 @@
 .large #game[data-device="phone"].has-strip { --strip-h: 168px; }
 .large body, .large .lg-name { font-size: 19px; }
 
-/* phone landscape: the strip is the right column (e.4) */
-#game[data-device="phoneLandscape"] .strip {
-  left: auto; right: var(--sar); top: 0; bottom: 0; height: auto; width: 172px; border-left: 1px solid var(--ink);
-  --pw: 80px; --ph: 104px; --jw: 164px;
-}
-#game[data-device="phoneLandscape"] .strip .plates, #game[data-device="phoneLandscape"].has-jug .strip.withqty .plates {
-  left: 0; right: 0; top: max(var(--sat), 6px); bottom: calc(76px + var(--sab)); height: auto; padding: 0 3px 6px 4px;
-  display: grid; grid-template-columns: 80px 80px; grid-auto-rows: max-content; gap: 4px; align-content: start;
-  overflow-x: hidden; overflow-y: auto; scroll-snap-type: y proximity; touch-action: pan-y;
-}
-#game[data-device="phoneLandscape"] .tplate { padding-top: 12px; }
-#game[data-device="phoneLandscape"] .tplate .vig { width: 70px; height: 42px; }
-#game[data-device="phoneLandscape"] .lanetag { grid-column: 1 / -1; width: auto; height: 24px; flex-direction: row; border: 0; border-bottom: 1px solid var(--ink); gap: 6px; }
-#game[data-device="phoneLandscape"] .lanetag .lt, #game[data-device="phoneLandscape"] .lanetag .nw { writing-mode: horizontal-tb; rotate: 0deg; }
-#game[data-device="phoneLandscape"] .lanetag .neckmark { flex-direction: row; }
-#game[data-device="phoneLandscape"] .jugbtn.instrip { top: auto; bottom: calc(4px + var(--sab)); right: 4px; width: 164px; height: 68px; flex-direction: row; gap: 6px; padding: 2px 6px; }
-#game[data-device="phoneLandscape"] .jugbtn.instrip::before { display: none; }
-#game[data-device="phoneLandscape"] .jugbtn .jtext { align-items: flex-start; }
-#game[data-device="phoneLandscape"] .jl2 { text-align: left; -webkit-line-clamp: 1; }
-#game[data-device="phoneLandscape"] .strip .qty.in-strip { top: auto; bottom: calc(76px + var(--sab)); right: 0; left: 0; width: auto; height: 44px; flex-direction: row; justify-content: space-around; border-top: 1px solid var(--ink); background: var(--paper); }
 #game[data-device="phoneLandscape"] .cartouche { height: 44px; top: -14px; }
 #game[data-device="phoneLandscape"] .cartouche .scroll { height: 44px; width: 24px; }
 #game[data-device="phoneLandscape"] .cart-mid { flex-direction: row; gap: 10px; padding: 1px 8px 0; }
@@ -330,18 +287,133 @@
 #game[data-device="phone"] .chapter { flex-direction: column; gap: 1px; height: auto; padding: 0 8px 3px; }
 #game[data-device="phone"] .chapter .seg { width: 110px; height: 7px; }
 #game[data-device="phone"] .chronicle, #game[data-device="phone"] .nowline { top: 90px; }
-.strip .qty.in-strip { border-left: 1px solid var(--ink); background: var(--paper); }
-.strip .qty.in-strip { top: calc(var(--top) + var(--ph) / 2 - 66px); height: 132px; }
-.strip .qty.in-strip .q { min-height: 44px; height: 44px; }
-#game[data-device="phoneLandscape"].has-jug .strip.withqty .plates, #game[data-device="phoneLandscape"] .strip.withqty .plates { bottom: calc(122px + var(--sab)); }
-#game.compact.has-strip { --strip-h: 126px; }
-#game.compact .strip { --top: 22px; }
-#game[data-device="phoneLandscape"] .strip { width: 164px; --jw: 156px; }
-#game[data-device="phoneLandscape"] .strip .plates, #game[data-device="phoneLandscape"].has-jug .strip.withqty .plates { grid-template-columns: 78px 78px; padding: 0 2px 6px 3px; }
-#game[data-device="phoneLandscape"] .jugbtn.instrip { width: 156px; }
 #game.compact.has-strip .meter .rate { display: none; }
 .cap-line + .cap-line { clear: left; padding-top: 2px; }
-#game[data-device="phoneLandscape"] .strip { --ph: 116px; }
-#game[data-device="phoneLandscape"] .tplate { padding-top: 13px; }
-#game[data-device="phoneLandscape"] .tplate .vig { width: 62px; height: 37px; }
 #game[data-device="phoneLandscape"] .meter { bottom: -10px; }
+
+/* ---------------- strip layout (review 06 H4, H6): one flex row, no part lies over another ----------------
+   [plates, scrolling] [amount] [jug]. The plates scroll inside their own box and are cut by it; the amount
+   and the jug are columns of their own, so nothing overlaps the third plate. Phone: the amount is one
+   button that cycles ×1 → ×10 → Max (three 44 px radios do not fit 120 px); tablet and landscape keep the
+   radio group. */
+.strip {
+  position: absolute; left: var(--sal); right: var(--sar); bottom: var(--sab); height: var(--strip-h); z-index: 3;
+  background: var(--paper); box-sizing: border-box; display: flex; align-items: flex-start; padding: var(--top) 5px 0 0;
+  --pw: 88px; --ph: 120px; --jw: 80px; --top: 28px;
+}
+#game.compact .strip { --ph: 100px; --top: 22px; }
+#game[data-device="tablet"] .strip { --pw: 122px; --ph: 156px; --jw: 108px; --top: 30px; }
+.plates {
+  position: relative; flex: 1 1 auto; min-width: 0; height: var(--ph);
+  display: flex; gap: 5px; padding: 0 6px; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x;
+}
+.plates::-webkit-scrollbar { display: none; }
+#game[data-device="tablet"] .plates { gap: 8px; padding: 0 12px; }
+.strip .qty.in-strip, .strip .qtycyc { flex: none; position: relative; height: var(--ph); background: var(--paper); border-left: 1px solid var(--ink); }
+.strip .qty.in-strip { width: 46px; display: flex; flex-direction: column; justify-content: center; }
+.strip .qty.in-strip .q { min-width: 44px; min-height: 44px; height: 44px; padding: 0; font-family: var(--sc); font-size: 14px; letter-spacing: 0.04em; }
+.strip .qty.in-strip .q.on { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.strip .qtycyc { width: 46px; min-height: 44px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.qtycyc .qv { font-family: var(--sc); font-size: 15px; letter-spacing: 0.04em; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.qtycyc .qn { font-size: 13px; font-style: italic; line-height: 1; }
+.strip .qty.off, .strip .qtycyc.off { display: none; }
+#game[data-device="phone"] .strip .qty.in-strip { display: none; }
+#game:not([data-device="phone"]) .strip .qtycyc { display: none; }
+.jugbtn.instrip { position: relative; flex: none; width: var(--jw); height: var(--ph); margin-left: 9px; padding: 3px 2px 2px; overflow: hidden; }
+.jugbtn.instrip::before { content: ""; position: absolute; left: -9px; top: -4px; bottom: -4px; border-left: 1px solid var(--ink); }
+#game:not(.has-jug) .strip .jugbtn { display: none; }
+.jugbtn.instrip .jug { width: 34px; height: 40px; }
+.jugbtn.instrip .jtext { width: 100%; }
+.jugbtn.instrip .jl1 { font-size: 13px; letter-spacing: 0.03em; white-space: nowrap; }
+.jugbtn.instrip .jl2 { font-size: 13.5px; line-height: 1.05; overflow-wrap: anywhere; hyphens: manual; }
+.jugbtn.instrip.full .jl1 { font-size: 14px; }
+#game.compact .jugbtn.instrip .jug { width: 24px; height: 28px; }
+#game[data-device="tablet"] .jugbtn.instrip .jug { width: 48px; height: 58px; }
+#game[data-device="tablet"] .jugbtn.instrip .jl2 { font-size: 15.5px; }
+#game[data-device="tablet"] .jugbtn.instrip .jl1 { font-size: 14px; }
+
+/* plates: the name fits its plate (one size smaller when long, see strip.ts fitName) */
+.tplate { padding-top: 14px; overflow: hidden; }
+.tplate .tname.tight { font-size: 13px; letter-spacing: 0; }
+#game.compact .tplate { padding-top: 4px; }
+#game.compact .tplate .vig { width: 56px; height: 34px; }
+#game.compact .tname { margin-top: 2px; }
+#game[data-device="tablet"] .tplate { padding-top: 20px; }
+#game[data-device="tablet"] .tplate .vig { width: 104px; height: 62px; }
+/* the next plate before it can be bought (H6): engraved, dashed, with the condition under the price */
+.tplate.upcoming { border: 1.5px dashed var(--ink); padding-top: 17px; }
+.tplate.upcoming .tname { font-family: var(--body); font-style: italic; font-size: 15px; letter-spacing: 0; }
+.tplate.upcoming .price { font-weight: 400; }
+#game.compact .tplate.upcoming { padding-top: 6px; }
+
+/* large text on phones: taller plates (e.10) */
+.large #game[data-device="phone"] .strip { --pw: 104px; --ph: 132px; }
+.large #game[data-device="phone"].has-strip { --strip-h: 168px; }
+
+/* phone landscape: the strip is the right column (e.4): plates (two columns, scrolling), amount, jug */
+#game[data-device="phoneLandscape"] .strip {
+  left: auto; right: var(--sar); top: 0; bottom: 0; height: auto; width: 164px; border-left: 1px solid var(--ink);
+  flex-direction: column; align-items: stretch; padding: max(var(--sat), 6px) 0 calc(4px + var(--sab)) 0;
+  --pw: 78px; --ph: 112px; --jw: 156px;
+}
+#game[data-device="phoneLandscape"] .strip .plates {
+  flex: 1 1 auto; height: auto; min-height: 0; padding: 0 2px 6px 3px;
+  display: grid; grid-template-columns: 78px 78px; grid-auto-rows: max-content; gap: 4px; align-content: start;
+  overflow-x: hidden; overflow-y: auto; scroll-snap-type: y proximity; touch-action: pan-y;
+}
+#game[data-device="phoneLandscape"] .tplate { padding-top: 12px; }
+#game[data-device="phoneLandscape"] .tplate .vig { width: 62px; height: 37px; }
+#game[data-device="phoneLandscape"] .lanetag { grid-column: 1 / -1; width: auto; height: 24px; flex-direction: row; border: 0; border-bottom: 1px solid var(--ink); gap: 6px; }
+#game[data-device="phoneLandscape"] .lanetag .lt, #game[data-device="phoneLandscape"] .lanetag .nw { writing-mode: horizontal-tb; rotate: 0deg; }
+#game[data-device="phoneLandscape"] .lanetag .neckmark { flex-direction: row; }
+#game[data-device="phoneLandscape"] .strip .qty.in-strip { width: auto; height: 44px; flex-direction: row; justify-content: space-around; border-left: 0; border-top: 1px solid var(--ink); }
+#game[data-device="phoneLandscape"] .jugbtn.instrip { width: auto; height: 76px; margin: 4px 4px 0; flex-direction: row; gap: 6px; padding: 2px 6px; }
+#game[data-device="phoneLandscape"] .jugbtn.instrip::before { display: none; }
+#game[data-device="phoneLandscape"] .jugbtn.instrip .jtext { align-items: flex-start; min-width: 0; flex: 1; }
+#game[data-device="phoneLandscape"] .jugbtn.instrip .jl2 { text-align: left; }
+#game.compact.has-strip .meter .rate { display: none; }
+#game[data-device="phoneLandscape"] .meter { bottom: -10px; }
+/* cartouche line 2 never cut (review 06 H7): see cartouche.ts fitFamilies */
+.cart-l2 { text-overflow: clip; }
+.cart-l2.tight { font-size: 17px; letter-spacing: -0.01em; }
+/* review 06 M8: the meter stays whole inside the window on tablet landscape and PC */
+#game[data-device="tabletLandscape"] .meter, #game[data-device="desktop"] .meter { bottom: -12px; }
+/* review 06 H3 (UI side): small one-line signs on the ground in front of the stake; the 44 px target is
+   the transparent button around the little tag, the tag itself covers only ~22 px of ground */
+.site { min-width: 60px; min-height: 44px; justify-content: flex-start; background: transparent; }
+.site .stake { display: none; }
+.site .tag { margin-left: 0; rotate: -2deg; min-height: 0; min-width: 0; flex-direction: row; align-items: baseline; gap: 4px; padding: 1px 6px 2px 10px; }
+.site .tag::before { top: 50%; }
+.site .tag-n { font-size: 13px; }
+.site .tag-p { font-size: 14px; }
+.site.ok .tag { animation: none; }
+.tag-w { margin-left: 4px; }
+.plates { overflow-anchor: none; }
+/* phones: a long chapter goal wraps to two centred lines instead of running under the seal label; the
+   chronicle and "Next" lines sit right below it (--below-chap, set by app.ts) */
+#game[data-device="phone"] .chap-t { max-width: 100%; white-space: normal; text-align: center; line-height: 1.12; }
+#game[data-device="phone"] .chronicle, #game[data-device="phone"] .nowline { top: var(--below-chap, 90px); }
+.tplate .tname.wrap { white-space: normal; text-align: center; line-height: 1; overflow-wrap: normal; hyphens: manual; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+#game[data-device="phoneLandscape"] .strip { --ph: 122px; }
+.tplate .price.tight { font-size: 14px; letter-spacing: -0.01em; gap: 1px; }
+.tplate .price.tight .coin { width: 11px; height: 11px; }
+/* review 06 N9: on the well and the houses the hand comes from the side, its fingertip at the edge,
+   so the target stays visible; on plates it points down from above as before */
+.ghost[data-action="crank"] .hand, .ghost[data-action="house"] .hand, .ghost[data-action="thirst"] .hand {
+  rotate: 0deg; translate: calc(-100% - 22px) -50%; animation: pressx 1.4s steps(4) 2;
+}
+.ghost.still .hand { animation: none; }
+@keyframes pressx { 0%, 30% { translate: calc(-100% - 36px) -50%; } 45%, 100% { translate: calc(-100% - 22px) -50%; } }
+/* review 06 M6: phone landscape keeps the word under the seal */
+#game[data-device="phoneLandscape"] .corner-l { display: block; font-size: 13px; }
+/* review 06 M6: the print-in clip ends with the animation, so the initial (taller than one line) is
+   never cut in landscape */
+.cap-line { animation-fill-mode: backwards; }
+.chronicle.show { animation-fill-mode: backwards; }
+/* plates keep the place the player scrolled to; no re-snap jumps when a plate appears before others */
+.plates { scroll-snap-type: none; }
+/* review 06 M10: on PC the signs print one size larger */
+#game[data-device="desktop"] .site .tag-n { font-size: 14.5px; }
+#game[data-device="desktop"] .site .tag-p { font-size: 15.5px; }
+.cart-l2.tighter { font-size: 15.5px; letter-spacing: -0.015em; }

@@ -1,6 +1,6 @@
 // Dispatch from object kind to its drawing function, and the pixel footprint of each object.
 import type { Kind, Obj, World } from '../world';
-import { detail, type Ctx, type Scale, ey } from '../paint';
+import { detail, setUnit, type Ctx, type Scale, ey } from '../paint';
 import {
   drawAlley, drawBath, drawCastellum, drawHouse, drawMarket, drawNewtown, drawPipestack, drawPlanboard,
   drawPlaza, drawSquare, drawTower, drawTreatment, type DC,
@@ -62,6 +62,7 @@ export function objSpan(o: Obj, sc: Scale): [number, number] {
 }
 
 export function drawObj(g: Ctx, o: Obj, sc: Scale, w: World, dx = 0, dy = 0) {
+  setUnit(sc.u ?? 1);
   const [X, Y] = objBase(o, sc);
   DRAW[o.k](g, o, X + dx, Y + dy, objScale(o, sc), objDetail(o, sc), { sc, w });
 }

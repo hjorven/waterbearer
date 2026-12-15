@@ -25,7 +25,8 @@ import { createBanners, createLegend, eventLabel, openEvents } from '../ui/legen
 import { place } from '../ui/place';
 import { Coach, type GhostAction } from '../ui/coach';
 import { installInput, stageButtons } from '../ui/input';
-import { jugState, offers, type Offer, type OfferLane } from '../ui/offers';
+import { bestKey, jugState, offers, type Offer, type OfferLane } from '../ui/offers';
+import { nextStep, type Step } from '../ui/nextstep';
 import { waterColour } from '../ui/colors';
 import { isNight } from '../ui/chronicle';
 import { setWorld } from '../ui/vigfallback';
@@ -34,7 +35,7 @@ import { Hand } from './hand';
 import type { Session } from './session';
 import { Story } from './story';
 
-export interface AppHooks extends Omit<BookCtx, 'game' | 'scene' | 'shop' | 'water' | 'crank' | 'carry' | 'carryLabel' | 'canCarry' | 'canCrank' | 'zoom' | 'events' | 'activate' | 'openSheet' | 'jugEl' | 'showWorkshop' | 'showQty' | 'closed'> {
+export interface AppHooks extends Omit<BookCtx, 'game' | 'scene' | 'shop' | 'water' | 'crank' | 'carry' | 'carryLabel' | 'canCarry' | 'canCrank' | 'zoom' | 'events' | 'activate' | 'openSheet' | 'jugEl' | 'showWorkshop' | 'showQty' | 'closed' | 'pointKey'> {
   sound(): void;
   stageTap(target: HitTarget | null): void;
   activate(target: HitTarget): void;
@@ -92,6 +93,16 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
     jugSheet(s.id ? jugName(s, false) : null, s.kind === 'saving', () => dismissSaving(), el);
   };
   const coach = new Coach(game, caption.announce);
+  // ---- the one next step (review 06 H5): line, manicule and ghost hand read the same answer
+  let step: Step = { goal: null, key: null };
+  let stepOk = false;
+  /** Offers that are on screen as plates or ledger rows (same filter as strip and ledger). */
+  const shownOffers = () => offers(game()).filter((o) => o.lane !== 'W' || coach.stage('workshop') || o.id === 'bucket' || o.id === 'yoke');
+  function pointKey(): string | null {
+    if (step.key) return step.key;
+    return coach.stage('tags', offers(game()).length) ? bestKey(game()) : null;
+  }
+
   const jugs = [
     createJug({ game, press: (el) => pressJug(el), hold: () => holdJug(jugs[0].el) }, 'instrip'),
     createJug({ game, press: (el) => pressJug(el), hold: () => holdJug(jugs[1].el) }, 'inledger'),
@@ -109,6 +120,7 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
     showWorkshop: () => coach.stage('workshop'),
     reducedMotion: () => reducedMotion(),
     openSheet, plateSize,
+    pointKey: () => pointKey(),
   }, jugs[0].el);
   root.append(strip.el);
 
@@ -129,8 +141,10 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
     showWorkshop: () => coach.stage('workshop'),
     showQty: () => coach.stage('qty'),
     closed: () => { audio.ui('close'); },
+    pointKey: () => pointKey(),
   });
   root.append(book.el);
+  plate.sidePanels(book.el, strip.el);
   sealBtn.addEventListener('click', () => {
     hooks.input();
     audio.ui('open');
@@ -181,7 +195,7 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
   function carryLabel() {
     const tg = carryTarget();
     if (tg?.kind === 'thirst') return t('ui.carryThirsty');
-    if (tg?.kind === 'inaug') { const i = session.city.inaug[0]; return t('ui.carryTo', { name: t(`build.${i.type}.name`) }); }
+    if (tg?.kind === 'inaug') { const i = session.city.inaug[0]; return t('ui.carryTo', { name: t(`build.${i.type}.short`) }); }
     return t('ui.carryHouse');
   }
   function canCarry() {
@@ -270,12 +284,19 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
     cart.chapter.hidden = !chapterOn;
     const idle = (nowMs - lastBuyAt) / 1000;
     goals = goalsOf(c, idle);
+    const shown = shownOffers();
+    step = nextStep(g, shown, hand.holding(), idle);
+    stepOk = !!step.key && shown.some((o) => o.key === step.key && o.ok);
     cart.update(goals);
     toggle(cart.chapter, 'can-found', c.complete);
+    if (!cart.chapter.hidden) {
+      const below = `${Math.round(cart.chapter.offsetTop + cart.chapter.offsetHeight + 4)}px`;
+      if (plate.plate.style.getPropertyValue('--below-chap') !== below) plate.plate.style.setProperty('--below-chap', below);
+    }
     attr(cart.chapter, 'role', c.complete ? 'button' : null);
     attr(cart.chapter, 'tabindex', c.complete ? '0' : null);
     // the "Next" line: manicule, upright, under the chapter line while no chronicle line shows
-    const nw = goals.now;
+    const nw = step.goal;
     let nowText = '';
     if (nw && chapterOn && !folded()) {
       if (nw.key === 'goal.now.saving') {
@@ -284,8 +305,7 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
       } else if (nw.key === 'goal.now.next') {
         const id = String(nw.vars?.id);
         nowText = t('goal.now.next', { name: nw.vars?.kind === 'upgrade' ? t(`upgrade.${id}.name`) : t(`build.${id}.name`) });
-      } else if (nw.key === 'goal.now.crank' && hand.holding()) nowText = t('goal.now.carry');
-      else nowText = t(nw.key);
+      } else nowText = t(nw.key);
     }
     text(nowline, nowText ? `☞ ${nowText}` : '');
     nowline.hidden = !nowText;
@@ -293,6 +313,7 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
     if (hasStrip) {
       strip.update(locked);
       toggle(strip.qty, 'off', !st('qty'));
+      toggle(strip.cyc, 'off', !st('qty'));
       toggle(strip.el, 'withqty', st('qty'));
       for (const j of jugs) j.update();
       toggle(root, 'has-jug', st('jug'));
@@ -331,9 +352,10 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
     if (c.thirst && coach.allowed('thirst')) { a = 'thirst'; p = at({ kind: 'thirst', id: c.thirst.id }); }
     else if (hand.holding()) { a = 'house'; p = at({ kind: 'house', index: 0 }); }
     else if (hand.state === 'idle' && c.stats.buckets === 0) { a = 'crank'; p = at({ kind: 'well' }); }
-    else if (!c.upgrades.includes('bucket') && c.coins >= 5 && c.count.carrier === 0) {
+    else if (step.key && stepOk && c.count.carrier === 0) {
+      // the hand shows the same plate as the line and the manicule
       a = 'buy';
-      p = atEl(strip.plateOf('up:bucket')) ?? atEl(book.rowOf('up:bucket'));
+      p = atEl(strip.plateOf(step.key)) ?? atEl(book.rowOf(step.key));
     }
     return a && p ? { a, ...p } : null;
   }
