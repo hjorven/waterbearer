@@ -26,6 +26,14 @@ export function goalOf(c: City): Goal {
   if (c.stats.buckets === 0 && c.count.carrier === 0) return { key: 'goal.crank', target: { kind: 'well' } };
   if (c.count.carrier === 0) return { key: 'goal.firstCarrier', target: { kind: 'type', id: 'carrier' } };
   if (channelProject(c)) {
+    if (c.count.cart === 0 && c.count.carrier < 10) {
+      return {
+        key: 'goal.tenCarriers',
+        vars: { n: c.count.carrier },
+        progress: c.count.carrier / 10,
+        target: { kind: 'type', id: 'carrier' },
+      };
+    }
     if (!typeVisible(c, TYPES.find((t) => t.id === 'channel')!) && c.count.cart === 0) {
       return { key: 'goal.cart', target: { kind: 'type', id: 'cart' } };
     }

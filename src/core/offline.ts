@@ -1,5 +1,5 @@
 import { OFFLINE } from './config';
-import { baseIncome, cisternHours, talents } from './economy';
+import { cisternHours, has, income, talents } from './economy';
 import type { City } from './state';
 
 export interface AwayResult {
@@ -19,7 +19,9 @@ export interface AwayResult {
  */
 export function awayYield(c: City, seconds: number, fullSeconds = OFFLINE.fullSeconds): AwayResult {
   const s = Math.max(0, seconds);
-  const inc = baseIncome(c);
+  // without rain and leaks: a storm caught before leaving must not double the whole absence,
+  // and leaks are repaired by the time the cisterns are counted
+  const inc = income({ ...c, rainUntil: -1, leaks: [], handQueue: [] }, c.count, false);
   const hours1 = cisternHours(c);
   const t = talents(c);
   const rate1 = t.has('offline100') ? OFFLINE.band1Talent100 : t.has('clearWater') ? OFFLINE.band1Talent : OFFLINE.band1;
@@ -42,7 +44,13 @@ export function applyAway(c: City, seconds: number, fullSeconds = OFFLINE.fullSe
   c.life += r.total;
   c.cistern += r.total;
   // time passes: running rain ends, repair crew fixes, thirsty house leaves
-  c.t += Math.floor(r.seconds);
+  const sec = Math.floor(r.seconds);
+  c.t += sec;
+  // event timers move with the absence, so returning does not trigger everything at once
+  if (c.nextLeak !== null) c.nextLeak += sec;
+  if (c.nextCloud !== null) c.nextCloud += sec;
+  if (c.nextThirst !== null) c.nextThirst += sec;
+  if (has(c, 'repairCrew')) c.leaks = [];
   c.handQueue = [];
   if (c.thirst && c.t >= c.thirst.until) c.thirst = null;
   if (c.cloud && c.t >= c.cloud.until) c.cloud = null;

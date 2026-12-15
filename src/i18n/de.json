@@ -6,70 +6,260 @@
     "subtitle": "Vom Eimer zum Aquädukt"
   },
   "lane": {
-    "S": { "name": "Förderung", "letter": "S" },
-    "C": { "name": "Leitung", "letter": "C" },
-    "T": { "name": "Stadt", "letter": "T" }
+    "S": {
+      "name": "Förderung",
+      "letter": "S"
+    },
+    "C": {
+      "name": "Leitung",
+      "letter": "C"
+    },
+    "T": {
+      "name": "Stadt",
+      "letter": "T"
+    }
   },
   "build": {
-    "well": { "name": "Brunnen", "short": "Brunnen" },
-    "wheel": { "name": "Schöpfrad", "short": "Schöpfrad" },
-    "spring": { "name": "Quellfassung", "short": "Quellfassung" },
-    "pump": { "name": "Pumpwerk", "short": "Pumpwerk" },
-    "dam": { "name": "Talsperre", "short": "Talsperre" },
-    "carrier": { "name": "Wasserträger", "short": "Träger" },
-    "cart": { "name": "Eselkarren", "short": "Karren" },
-    "channel": { "name": "Rinne auf Bögen", "short": "Bögen" },
-    "pipe": { "name": "Druckrohr", "short": "Druckrohr" },
-    "aqueduct": { "name": "Doppelaquädukt", "short": "Aquädukt" },
-    "house": { "name": "Haus", "short": "Haus" },
-    "alley": { "name": "Gasse", "short": "Gasse" },
-    "market": { "name": "Marktviertel", "short": "Markt" },
-    "bath": { "name": "Badehaus", "short": "Badehaus" },
-    "newtown": { "name": "Neustadt", "short": "Neustadt" }
+    "well": {
+      "name": "Brunnen",
+      "short": "Brunnen"
+    },
+    "wheel": {
+      "name": "Schöpfrad",
+      "short": "Schöpfrad"
+    },
+    "spring": {
+      "name": "Quellfassung",
+      "short": "Quellfassung"
+    },
+    "pump": {
+      "name": "Pumpwerk",
+      "short": "Pumpwerk"
+    },
+    "dam": {
+      "name": "Talsperre",
+      "short": "Talsperre"
+    },
+    "carrier": {
+      "name": "Wasserträger",
+      "short": "Träger"
+    },
+    "cart": {
+      "name": "Eselkarren",
+      "short": "Karren"
+    },
+    "channel": {
+      "name": "Rinne auf Bögen",
+      "short": "Bögen"
+    },
+    "pipe": {
+      "name": "Druckrohr",
+      "short": "Druckrohr"
+    },
+    "aqueduct": {
+      "name": "Doppelaquädukt",
+      "short": "Aquädukt"
+    },
+    "house": {
+      "name": "Haus",
+      "short": "Haus"
+    },
+    "alley": {
+      "name": "Gasse",
+      "short": "Gasse"
+    },
+    "market": {
+      "name": "Marktviertel",
+      "short": "Markt"
+    },
+    "bath": {
+      "name": "Badehaus",
+      "short": "Badehaus"
+    },
+    "newtown": {
+      "name": "Neustadt",
+      "short": "Neustadt"
+    }
   },
   "upgrade": {
-    "bucket": { "name": "Ledereimer", "short": "Ledereimer", "desc": "Dein Eimer fasst 15 Liter." },
-    "yoke": { "name": "Tragjoch", "short": "Tragjoch", "desc": "Zwei Eimer auf einmal: doppelt so viel Wasser pro Gang." },
-    "foremanC": { "name": "Vorarbeiter · Leitung", "short": "Vorarb. L", "desc": "Kauft in der Leitung, wenn sie der Engpass ist." },
-    "sandFilter": { "name": "Sandfilter", "short": "Sandfilter", "desc": "Saubereres Wasser: Der Preis pro Liter steigt um die Hälfte." },
-    "cistern1": { "name": "Zisterne I", "short": "Zisterne I", "desc": "Behält 60 % des Ertrags für die ersten 2 Stunden Abwesenheit." },
-    "windlass": { "name": "Seilwinde mit Kurbel", "short": "Seilwinde", "desc": "Die Förderung bringt die Hälfte mehr." },
-    "pavedPaths": { "name": "Pflasterwege", "short": "Pflasterwege", "desc": "Die Leitung trägt die Hälfte mehr." },
-    "foremanS": { "name": "Vorarbeiter · Förderung", "short": "Vorarb. F", "desc": "Kauft in der Förderung, wenn sie der Engpass ist." },
-    "foremanT": { "name": "Vorarbeiter · Stadt", "short": "Vorarb. S", "desc": "Kauft in der Stadt, wenn sie der Engpass ist." },
-    "repairCrew": { "name": "Wartungstrupp", "short": "Wartungstrupp", "desc": "Repariert jedes Leck nach 20 Sekunden." },
-    "cistern2": { "name": "Zisterne II", "short": "Zisterne II", "desc": "Das erste Band der Abwesenheit dauert 4 Stunden." },
-    "gravelFilter": { "name": "Kiesfilter", "short": "Kiesfilter", "desc": "Klares Wasser: Der Preis pro Liter verdoppelt sich." },
-    "guildSeal": { "name": "Zunftsiegel", "short": "Zunftsiegel", "desc": "Besiegelte Güte: Der Preis steigt um die Hälfte." },
-    "limeMortar": { "name": "Kalkmörtel", "short": "Kalkmörtel", "desc": "Dichte Fugen: Die Leitung verdoppelt sich." },
-    "townPlan": { "name": "Stadtplan", "short": "Stadtplan", "desc": "Gerade Straßen: Die Stadt verdoppelt sich." },
-    "bookOfSprings": { "name": "Quellbuch", "short": "Quellbuch", "desc": "Bekannte Quellen: Die Förderung verdoppelt sich." },
-    "clayPipes": { "name": "Tonrohre", "short": "Tonrohre", "desc": "Wasser bis ins Haus: Der Preis verdoppelt sich." },
-    "masterBuilder": { "name": "Stadtbaumeister", "short": "Baumeister", "desc": "Kauft Bauten und Upgrades selbst." },
-    "cistern3": { "name": "Zisterne III", "short": "Zisterne III", "desc": "Das erste Band der Abwesenheit dauert 6 Stunden." },
-    "waterRights": { "name": "Wasserrecht", "short": "Wasserrecht", "desc": "Das Recht zu verkaufen: Der Preis verdoppelt sich." },
-    "sewers": { "name": "Kanalisation", "short": "Kanalisation", "desc": "Abwasser verlässt die Stadt: Der Preis steigt um die Hälfte." },
-    "treatment": { "name": "Kläranlage", "short": "Kläranlage", "desc": "Reinigt das Wasser und schließt den Kreislauf. Die Stadt ist fertig." }
+    "bucket": {
+      "name": "Ledereimer",
+      "short": "Ledereimer",
+      "desc": "Dein Eimer fasst 15 Liter."
+    },
+    "yoke": {
+      "name": "Tragjoch",
+      "short": "Tragjoch",
+      "desc": "Zwei Eimer auf einmal: doppelt so viel Wasser pro Gang."
+    },
+    "foremanC": {
+      "name": "Vorarbeiter · Leitung",
+      "short": "Vorarb. L",
+      "desc": "Kauft in der Leitung, wenn sie der Engpass ist."
+    },
+    "sandFilter": {
+      "name": "Sandfilter",
+      "short": "Sandfilter",
+      "desc": "Saubereres Wasser: Der Preis pro Liter steigt um die Hälfte."
+    },
+    "cistern1": {
+      "name": "Zisterne I",
+      "short": "Zisterne I",
+      "desc": "Behält 60 % des Ertrags für die ersten 2 Stunden Abwesenheit."
+    },
+    "windlass": {
+      "name": "Seilwinde mit Kurbel",
+      "short": "Seilwinde",
+      "desc": "Die Förderung bringt die Hälfte mehr."
+    },
+    "pavedPaths": {
+      "name": "Pflasterwege",
+      "short": "Pflasterwege",
+      "desc": "Die Leitung trägt die Hälfte mehr."
+    },
+    "foremanS": {
+      "name": "Vorarbeiter · Förderung",
+      "short": "Vorarb. F",
+      "desc": "Kauft in der Förderung, wenn sie der Engpass ist."
+    },
+    "foremanT": {
+      "name": "Vorarbeiter · Stadt",
+      "short": "Vorarb. S",
+      "desc": "Kauft in der Stadt, wenn sie der Engpass ist."
+    },
+    "repairCrew": {
+      "name": "Wartungstrupp",
+      "short": "Wartungstrupp",
+      "desc": "Repariert jedes Leck nach 20 Sekunden."
+    },
+    "cistern2": {
+      "name": "Zisterne II",
+      "short": "Zisterne II",
+      "desc": "Das erste Band der Abwesenheit dauert 4 Stunden."
+    },
+    "gravelFilter": {
+      "name": "Kiesfilter",
+      "short": "Kiesfilter",
+      "desc": "Klares Wasser: Der Preis pro Liter verdoppelt sich."
+    },
+    "guildSeal": {
+      "name": "Zunftsiegel",
+      "short": "Zunftsiegel",
+      "desc": "Besiegelte Güte: Der Preis steigt um die Hälfte."
+    },
+    "limeMortar": {
+      "name": "Kalkmörtel",
+      "short": "Kalkmörtel",
+      "desc": "Dichte Fugen: Die Leitung verdoppelt sich."
+    },
+    "townPlan": {
+      "name": "Stadtplan",
+      "short": "Stadtplan",
+      "desc": "Gerade Straßen: Die Stadt verdoppelt sich."
+    },
+    "bookOfSprings": {
+      "name": "Quellbuch",
+      "short": "Quellbuch",
+      "desc": "Bekannte Quellen: Die Förderung verdoppelt sich."
+    },
+    "clayPipes": {
+      "name": "Tonrohre",
+      "short": "Tonrohre",
+      "desc": "Wasser bis ins Haus: Der Preis verdoppelt sich."
+    },
+    "masterBuilder": {
+      "name": "Stadtbaumeister",
+      "short": "Baumeister",
+      "desc": "Kauft Bauten und Upgrades selbst."
+    },
+    "cistern3": {
+      "name": "Zisterne III",
+      "short": "Zisterne III",
+      "desc": "Das erste Band der Abwesenheit dauert 6 Stunden."
+    },
+    "waterRights": {
+      "name": "Wasserrecht",
+      "short": "Wasserrecht",
+      "desc": "Das Recht zu verkaufen: Der Preis verdoppelt sich."
+    },
+    "sewers": {
+      "name": "Kanalisation",
+      "short": "Kanalisation",
+      "desc": "Abwasser verlässt die Stadt: Der Preis steigt um die Hälfte."
+    },
+    "treatment": {
+      "name": "Kläranlage",
+      "short": "Kläranlage",
+      "desc": "Reinigt das Wasser und schließt den Kreislauf. Die Stadt ist fertig."
+    }
   },
   "talent": {
-    "buckets": { "name": "Eimer und Joch", "desc": "Ledereimer und Tragjoch von Anfang an." },
-    "carriers5": { "name": "Fünf Träger", "desc": "Start mit 5 Wasserträgern nach dem ersten Eimer." },
-    "clearWater": { "name": "Klärwissen", "desc": "Abwesenheit bringt 80 % statt 60 % im ersten Band." },
-    "repairStart": { "name": "Wartungstrupp", "desc": "Der Wartungstrupp ist von Anfang an da." },
-    "foremenStart": { "name": "Vorarbeiter", "desc": "Alle drei Vorarbeiter von Anfang an." },
-    "discount": { "name": "Sparsamkeit", "desc": "Alle Kosten 10 % niedriger." },
-    "builderStart": { "name": "Stadtbaumeister", "desc": "Der Stadtbaumeister ist von Anfang an da." },
-    "halfSight": { "name": "Weitblick", "desc": "Bauformen erscheinen schon bei halber Schwelle." },
-    "league": { "name": "Bund der Städte", "desc": "Die Städte wachsen zu einem langen Panorama, ohne Ende." },
-    "offline100": { "name": "Volle Zisternen", "desc": "Abwesenheit bringt 100 % im ersten Band." }
+    "buckets": {
+      "name": "Eimer und Joch",
+      "desc": "Ledereimer und Tragjoch von Anfang an."
+    },
+    "carriers5": {
+      "name": "Fünf Träger",
+      "desc": "Start mit 5 Wasserträgern nach dem ersten Eimer."
+    },
+    "clearWater": {
+      "name": "Klärwissen",
+      "desc": "Abwesenheit bringt 80 % statt 60 % im ersten Band."
+    },
+    "repairStart": {
+      "name": "Wartungstrupp",
+      "desc": "Der Wartungstrupp ist von Anfang an da."
+    },
+    "foremenStart": {
+      "name": "Vorarbeiter",
+      "desc": "Alle drei Vorarbeiter von Anfang an."
+    },
+    "discount": {
+      "name": "Sparsamkeit",
+      "desc": "Alle Kosten 10 % niedriger."
+    },
+    "builderStart": {
+      "name": "Stadtbaumeister",
+      "desc": "Der Stadtbaumeister ist von Anfang an da."
+    },
+    "halfSight": {
+      "name": "Weitblick",
+      "desc": "Bauformen erscheinen schon bei halber Schwelle."
+    },
+    "league": {
+      "name": "Bund der Städte",
+      "desc": "Die Städte wachsen zu einem langen Panorama, ohne Ende."
+    },
+    "offline100": {
+      "name": "Volle Zisternen",
+      "desc": "Abwesenheit bringt 100 % im ersten Band."
+    }
   },
   "land": {
-    "river": { "name": "Flusstal", "rule": "Keine besondere Regel. Die Stadt zum Lernen." },
-    "hill": { "name": "Hügelstadt", "rule": "Leitung ×0,7, bis das erste Pumpwerk steht." },
-    "steppe": { "name": "Steppe", "rule": "Langer Weg, doppelt so viele Lecks: Leitung ×0,9 bis Kalkmörtel." },
-    "lagoon": { "name": "Lagune", "rule": "Brackwasser: Förderung halbiert bis zum Kiesfilter." },
-    "cliff": { "name": "Bergstadt", "rule": "Die Oberstadt wartet auf ein Badehaus: Stadt ×0,7." },
-    "oasis": { "name": "Oase", "rule": "Hitze: Leitung ×0,8 die ganze Stadt lang." }
+    "river": {
+      "name": "Flusstal",
+      "rule": "Keine besondere Regel. Die Stadt zum Lernen."
+    },
+    "hill": {
+      "name": "Hügelstadt",
+      "rule": "Leitung ×0,7, bis das erste Pumpwerk steht."
+    },
+    "steppe": {
+      "name": "Steppe",
+      "rule": "Langer Weg, doppelt so viele Lecks: Leitung ×0,9 bis Kalkmörtel."
+    },
+    "lagoon": {
+      "name": "Lagune",
+      "rule": "Brackwasser: Förderung halbiert bis zum Kiesfilter."
+    },
+    "cliff": {
+      "name": "Bergstadt",
+      "rule": "Die Oberstadt wartet auf ein Badehaus: Stadt ×0,7."
+    },
+    "oasis": {
+      "name": "Oase",
+      "rule": "Hitze: Leitung ×0,8 die ganze Stadt lang."
+    }
   },
   "goal": {
     "label": "Nächstes Ziel",
@@ -90,7 +280,8 @@
       "steppe": "Steppe: Leitung ×0,9 bis Kalkmörtel",
       "lagoon": "Brackwasser: Förderung halbiert bis Kiesfilter",
       "cliff": "Die Oberstadt wartet auf ein Badehaus"
-    }
+    },
+    "tenCarriers": "Stell 10 Wasserträger ein · der Müller leiht dir einen Esel ({n} von 10)"
   },
   "ui": {
     "coins": "Münzen",
@@ -322,21 +513,66 @@
     "text": "Meine Stadt in Waterbearer"
   },
   "achievement": {
-    "firstBucket": { "name": "Erster Eimer", "desc": "Trag einen Eimer zu einem Haus." },
-    "perfect10": { "name": "Randvoll", "desc": "Zehn Volltreffer in einer Stadt." },
-    "bucket100": { "name": "Hundert Gänge", "desc": "Trag 100 Eimer in einer Stadt." },
-    "bathtub": { "name": "Eine Badewanne pro Sekunde", "desc": "Liefere 150 Liter pro Sekunde." },
-    "fireEngine": { "name": "Tausend Liter", "desc": "Liefere 1.000 Liter pro Sekunde." },
-    "rome": { "name": "So viel wie Rom", "desc": "Liefere 11.600 L/s, so viel wie Rom nach antiken Angaben." },
-    "thirsty25": { "name": "Gute Nachbarschaft", "desc": "Versorge 25 durstige Häuser in einer Stadt." },
-    "storm5": { "name": "Regenfänger", "desc": "Fang fünf Gewitterwolken in einer Stadt." },
-    "noLeakLeft": { "name": "Kein Leck bleibt offen", "desc": "Flick 30 Lecks von Hand, bevor der Trupp eines flickt." },
-    "every25": { "name": "Von allem fünfundzwanzig", "desc": "Besitze 25 von jeder Bauform." },
-    "chain": { "name": "Eimerkette", "desc": "Stell 25 Wasserträger ein." },
-    "firstTown": { "name": "Stadt fertig", "desc": "Vollende deine erste Stadt." },
-    "sixTowns": { "name": "Sechs Landschaften", "desc": "Vollende eine Stadt in jeder Landschaft." },
-    "league": { "name": "Bund der Städte", "desc": "Vollende eine Stadt im Bund der Städte." },
-    "knowledge100": { "name": "Hundert Einsichten", "desc": "Sammle 100 Ingenieurswissen." }
+    "firstBucket": {
+      "name": "Erster Eimer",
+      "desc": "Trag einen Eimer zu einem Haus."
+    },
+    "perfect10": {
+      "name": "Randvoll",
+      "desc": "Zehn Volltreffer in einer Stadt."
+    },
+    "bucket100": {
+      "name": "Hundert Gänge",
+      "desc": "Trag 100 Eimer in einer Stadt."
+    },
+    "bathtub": {
+      "name": "Eine Badewanne pro Sekunde",
+      "desc": "Liefere 150 Liter pro Sekunde."
+    },
+    "fireEngine": {
+      "name": "Tausend Liter",
+      "desc": "Liefere 1.000 Liter pro Sekunde."
+    },
+    "rome": {
+      "name": "So viel wie Rom",
+      "desc": "Liefere 11.600 L/s, so viel wie Rom nach antiken Angaben."
+    },
+    "thirsty25": {
+      "name": "Gute Nachbarschaft",
+      "desc": "Versorge 25 durstige Häuser in einer Stadt."
+    },
+    "storm5": {
+      "name": "Regenfänger",
+      "desc": "Fang fünf Gewitterwolken in einer Stadt."
+    },
+    "noLeakLeft": {
+      "name": "Kein Leck bleibt offen",
+      "desc": "Flick 30 Lecks von Hand, bevor der Trupp eines flickt."
+    },
+    "every25": {
+      "name": "Von allem fünfundzwanzig",
+      "desc": "Besitze 25 von jeder Bauform."
+    },
+    "chain": {
+      "name": "Eimerkette",
+      "desc": "Stell 25 Wasserträger ein."
+    },
+    "firstTown": {
+      "name": "Stadt fertig",
+      "desc": "Vollende deine erste Stadt."
+    },
+    "sixTowns": {
+      "name": "Sechs Landschaften",
+      "desc": "Vollende eine Stadt in jeder Landschaft."
+    },
+    "league": {
+      "name": "Bund der Städte",
+      "desc": "Vollende eine Stadt im Bund der Städte."
+    },
+    "knowledge100": {
+      "name": "Hundert Einsichten",
+      "desc": "Sammle 100 Ingenieurswissen."
+    }
   },
   "chronicle": {
     "firstBucket": "Der erste Eimer erreicht ein Haus. Er bringt eine Münze.",

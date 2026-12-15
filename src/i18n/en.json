@@ -6,70 +6,260 @@
     "subtitle": "From bucket to aqueduct"
   },
   "lane": {
-    "S": { "name": "Source", "letter": "S" },
-    "C": { "name": "Channel", "letter": "C" },
-    "T": { "name": "Town", "letter": "T" }
+    "S": {
+      "name": "Source",
+      "letter": "S"
+    },
+    "C": {
+      "name": "Channel",
+      "letter": "C"
+    },
+    "T": {
+      "name": "Town",
+      "letter": "T"
+    }
   },
   "build": {
-    "well": { "name": "Well", "short": "Well" },
-    "wheel": { "name": "Water wheel", "short": "Wheel" },
-    "spring": { "name": "Spring house", "short": "Spring house" },
-    "pump": { "name": "Pumping station", "short": "Pump" },
-    "dam": { "name": "Dam", "short": "Dam" },
-    "carrier": { "name": "Water carrier", "short": "Carrier" },
-    "cart": { "name": "Donkey cart", "short": "Cart" },
-    "channel": { "name": "Arched channel", "short": "Arches" },
-    "pipe": { "name": "Pressure pipe", "short": "Pipe" },
-    "aqueduct": { "name": "Double aqueduct", "short": "Aqueduct" },
-    "house": { "name": "House", "short": "House" },
-    "alley": { "name": "Alley", "short": "Alley" },
-    "market": { "name": "Market quarter", "short": "Market" },
-    "bath": { "name": "Bathhouse", "short": "Bathhouse" },
-    "newtown": { "name": "New town", "short": "New town" }
+    "well": {
+      "name": "Well",
+      "short": "Well"
+    },
+    "wheel": {
+      "name": "Water wheel",
+      "short": "Wheel"
+    },
+    "spring": {
+      "name": "Spring house",
+      "short": "Spring house"
+    },
+    "pump": {
+      "name": "Pumping station",
+      "short": "Pump"
+    },
+    "dam": {
+      "name": "Dam",
+      "short": "Dam"
+    },
+    "carrier": {
+      "name": "Water carrier",
+      "short": "Carrier"
+    },
+    "cart": {
+      "name": "Donkey cart",
+      "short": "Cart"
+    },
+    "channel": {
+      "name": "Arched channel",
+      "short": "Arches"
+    },
+    "pipe": {
+      "name": "Pressure pipe",
+      "short": "Pipe"
+    },
+    "aqueduct": {
+      "name": "Double aqueduct",
+      "short": "Aqueduct"
+    },
+    "house": {
+      "name": "House",
+      "short": "House"
+    },
+    "alley": {
+      "name": "Alley",
+      "short": "Alley"
+    },
+    "market": {
+      "name": "Market quarter",
+      "short": "Market"
+    },
+    "bath": {
+      "name": "Bathhouse",
+      "short": "Bathhouse"
+    },
+    "newtown": {
+      "name": "New town",
+      "short": "New town"
+    }
   },
   "upgrade": {
-    "bucket": { "name": "Leather bucket", "short": "Leather bucket", "desc": "Your bucket holds 15 litres." },
-    "yoke": { "name": "Yoke", "short": "Yoke", "desc": "Two buckets at once: twice the water per trip." },
-    "foremanC": { "name": "Foreman · Channel", "short": "Foreman C", "desc": "Buys in the channel lane when it is the bottleneck." },
-    "sandFilter": { "name": "Sand filter", "short": "Sand filter", "desc": "Cleaner water: the price per litre rises by half." },
-    "cistern1": { "name": "Cistern I", "short": "Cistern I", "desc": "Keeps 60 % of the income for the first 2 hours away." },
-    "windlass": { "name": "Windlass", "short": "Windlass", "desc": "The source lane yields half as much again." },
-    "pavedPaths": { "name": "Paved paths", "short": "Paved paths", "desc": "The channel lane carries half as much again." },
-    "foremanS": { "name": "Foreman · Source", "short": "Foreman S", "desc": "Buys in the source lane when it is the bottleneck." },
-    "foremanT": { "name": "Foreman · Town", "short": "Foreman T", "desc": "Buys in the town lane when it is the bottleneck." },
-    "repairCrew": { "name": "Repair crew", "short": "Repair crew", "desc": "Fixes every leak after 20 seconds." },
-    "cistern2": { "name": "Cistern II", "short": "Cistern II", "desc": "The first band of absence lasts 4 hours." },
-    "gravelFilter": { "name": "Gravel filter", "short": "Gravel filter", "desc": "Clear water: the price per litre doubles." },
-    "guildSeal": { "name": "Guild seal", "short": "Guild seal", "desc": "Sealed quality: the price rises by half." },
-    "limeMortar": { "name": "Lime mortar", "short": "Lime mortar", "desc": "Tight joints: the channel lane doubles." },
-    "townPlan": { "name": "Town plan", "short": "Town plan", "desc": "Straight streets: the town lane doubles." },
-    "bookOfSprings": { "name": "Book of springs", "short": "Book of springs", "desc": "Known springs: the source lane doubles." },
-    "clayPipes": { "name": "Clay pipes", "short": "Clay pipes", "desc": "Water to every house: the price doubles." },
-    "masterBuilder": { "name": "Master builder", "short": "Master builder", "desc": "Buys buildings and upgrades on his own." },
-    "cistern3": { "name": "Cistern III", "short": "Cistern III", "desc": "The first band of absence lasts 6 hours." },
-    "waterRights": { "name": "Water rights", "short": "Water rights", "desc": "The right to sell: the price doubles." },
-    "sewers": { "name": "Sewers", "short": "Sewers", "desc": "Used water leaves the town: the price rises by half." },
-    "treatment": { "name": "Treatment works", "short": "Treatment", "desc": "Cleans the water and closes the cycle. The town is complete." }
+    "bucket": {
+      "name": "Leather bucket",
+      "short": "Leather bucket",
+      "desc": "Your bucket holds 15 litres."
+    },
+    "yoke": {
+      "name": "Yoke",
+      "short": "Yoke",
+      "desc": "Two buckets at once: twice the water per trip."
+    },
+    "foremanC": {
+      "name": "Foreman · Channel",
+      "short": "Foreman C",
+      "desc": "Buys in the channel lane when it is the bottleneck."
+    },
+    "sandFilter": {
+      "name": "Sand filter",
+      "short": "Sand filter",
+      "desc": "Cleaner water: the price per litre rises by half."
+    },
+    "cistern1": {
+      "name": "Cistern I",
+      "short": "Cistern I",
+      "desc": "Keeps 60 % of the income for the first 2 hours away."
+    },
+    "windlass": {
+      "name": "Windlass",
+      "short": "Windlass",
+      "desc": "The source lane yields half as much again."
+    },
+    "pavedPaths": {
+      "name": "Paved paths",
+      "short": "Paved paths",
+      "desc": "The channel lane carries half as much again."
+    },
+    "foremanS": {
+      "name": "Foreman · Source",
+      "short": "Foreman S",
+      "desc": "Buys in the source lane when it is the bottleneck."
+    },
+    "foremanT": {
+      "name": "Foreman · Town",
+      "short": "Foreman T",
+      "desc": "Buys in the town lane when it is the bottleneck."
+    },
+    "repairCrew": {
+      "name": "Repair crew",
+      "short": "Repair crew",
+      "desc": "Fixes every leak after 20 seconds."
+    },
+    "cistern2": {
+      "name": "Cistern II",
+      "short": "Cistern II",
+      "desc": "The first band of absence lasts 4 hours."
+    },
+    "gravelFilter": {
+      "name": "Gravel filter",
+      "short": "Gravel filter",
+      "desc": "Clear water: the price per litre doubles."
+    },
+    "guildSeal": {
+      "name": "Guild seal",
+      "short": "Guild seal",
+      "desc": "Sealed quality: the price rises by half."
+    },
+    "limeMortar": {
+      "name": "Lime mortar",
+      "short": "Lime mortar",
+      "desc": "Tight joints: the channel lane doubles."
+    },
+    "townPlan": {
+      "name": "Town plan",
+      "short": "Town plan",
+      "desc": "Straight streets: the town lane doubles."
+    },
+    "bookOfSprings": {
+      "name": "Book of springs",
+      "short": "Book of springs",
+      "desc": "Known springs: the source lane doubles."
+    },
+    "clayPipes": {
+      "name": "Clay pipes",
+      "short": "Clay pipes",
+      "desc": "Water to every house: the price doubles."
+    },
+    "masterBuilder": {
+      "name": "Master builder",
+      "short": "Master builder",
+      "desc": "Buys buildings and upgrades on his own."
+    },
+    "cistern3": {
+      "name": "Cistern III",
+      "short": "Cistern III",
+      "desc": "The first band of absence lasts 6 hours."
+    },
+    "waterRights": {
+      "name": "Water rights",
+      "short": "Water rights",
+      "desc": "The right to sell: the price doubles."
+    },
+    "sewers": {
+      "name": "Sewers",
+      "short": "Sewers",
+      "desc": "Used water leaves the town: the price rises by half."
+    },
+    "treatment": {
+      "name": "Treatment works",
+      "short": "Treatment",
+      "desc": "Cleans the water and closes the cycle. The town is complete."
+    }
   },
   "talent": {
-    "buckets": { "name": "Bucket and yoke", "desc": "Leather bucket and yoke from the start." },
-    "carriers5": { "name": "Five carriers", "desc": "Start with 5 water carriers after the first bucket." },
-    "clearWater": { "name": "Clear water", "desc": "Absence yields 80 % instead of 60 % in the first band." },
-    "repairStart": { "name": "Repair crew", "desc": "The repair crew is there from the start." },
-    "foremenStart": { "name": "Foremen", "desc": "All three foremen from the start." },
-    "discount": { "name": "Thrift", "desc": "All costs 10 % lower." },
-    "builderStart": { "name": "Master builder", "desc": "The master builder is there from the start." },
-    "halfSight": { "name": "Foresight", "desc": "Buildings appear at half the threshold." },
-    "league": { "name": "League of Towns", "desc": "Towns join into one long panorama, without end." },
-    "offline100": { "name": "Full cisterns", "desc": "Absence yields 100 % in the first band." }
+    "buckets": {
+      "name": "Bucket and yoke",
+      "desc": "Leather bucket and yoke from the start."
+    },
+    "carriers5": {
+      "name": "Five carriers",
+      "desc": "Start with 5 water carriers after the first bucket."
+    },
+    "clearWater": {
+      "name": "Clear water",
+      "desc": "Absence yields 80 % instead of 60 % in the first band."
+    },
+    "repairStart": {
+      "name": "Repair crew",
+      "desc": "The repair crew is there from the start."
+    },
+    "foremenStart": {
+      "name": "Foremen",
+      "desc": "All three foremen from the start."
+    },
+    "discount": {
+      "name": "Thrift",
+      "desc": "All costs 10 % lower."
+    },
+    "builderStart": {
+      "name": "Master builder",
+      "desc": "The master builder is there from the start."
+    },
+    "halfSight": {
+      "name": "Foresight",
+      "desc": "Buildings appear at half the threshold."
+    },
+    "league": {
+      "name": "League of Towns",
+      "desc": "Towns join into one long panorama, without end."
+    },
+    "offline100": {
+      "name": "Full cisterns",
+      "desc": "Absence yields 100 % in the first band."
+    }
   },
   "land": {
-    "river": { "name": "River Valley", "rule": "No special rule. The town to learn in." },
-    "hill": { "name": "Hill Town", "rule": "Channel ×0.7 until the first pumping station." },
-    "steppe": { "name": "Steppe", "rule": "Long way, twice the leaks: channel ×0.9 until lime mortar." },
-    "lagoon": { "name": "Lagoon", "rule": "Brackish water: source halved until the gravel filter." },
-    "cliff": { "name": "Cliff Town", "rule": "The upper town waits for a bathhouse: town ×0.7." },
-    "oasis": { "name": "Oasis", "rule": "Heat: channel ×0.8 for the whole town." }
+    "river": {
+      "name": "River Valley",
+      "rule": "No special rule. The town to learn in."
+    },
+    "hill": {
+      "name": "Hill Town",
+      "rule": "Channel ×0.7 until the first pumping station."
+    },
+    "steppe": {
+      "name": "Steppe",
+      "rule": "Long way, twice the leaks: channel ×0.9 until lime mortar."
+    },
+    "lagoon": {
+      "name": "Lagoon",
+      "rule": "Brackish water: source halved until the gravel filter."
+    },
+    "cliff": {
+      "name": "Cliff Town",
+      "rule": "The upper town waits for a bathhouse: town ×0.7."
+    },
+    "oasis": {
+      "name": "Oasis",
+      "rule": "Heat: channel ×0.8 for the whole town."
+    }
   },
   "goal": {
     "label": "Next goal",
@@ -90,7 +280,8 @@
       "steppe": "Steppe: channel ×0.9 until lime mortar",
       "lagoon": "Brackish water: source halved until gravel filter",
       "cliff": "The upper town waits for a bathhouse"
-    }
+    },
+    "tenCarriers": "Hire 10 water carriers · the miller lends a donkey ({n} of 10)"
   },
   "ui": {
     "coins": "Coins",
@@ -322,21 +513,66 @@
     "text": "My town in Waterbearer"
   },
   "achievement": {
-    "firstBucket": { "name": "First bucket", "desc": "Carry a bucket to a house." },
-    "perfect10": { "name": "Brim-full", "desc": "Ten perfect buckets in one town." },
-    "bucket100": { "name": "A hundred trips", "desc": "Carry 100 buckets in one town." },
-    "bathtub": { "name": "A bathtub a second", "desc": "Deliver 150 litres per second." },
-    "fireEngine": { "name": "A thousand litres", "desc": "Deliver 1,000 litres per second." },
-    "rome": { "name": "As much as Rome", "desc": "Deliver 11,600 L/s, Rome's supply by ancient accounts." },
-    "thirsty25": { "name": "Good neighbour", "desc": "Serve 25 thirsty houses in one town." },
-    "storm5": { "name": "Rain catcher", "desc": "Catch five storm clouds in one town." },
-    "noLeakLeft": { "name": "No leak left unrepaired", "desc": "Fix 30 leaks by hand before the crew fixes one." },
-    "every25": { "name": "Twenty-five of everything", "desc": "Own 25 of every building." },
-    "chain": { "name": "Bucket chain", "desc": "Hire 25 water carriers." },
-    "firstTown": { "name": "Town complete", "desc": "Complete your first town." },
-    "sixTowns": { "name": "Six landscapes", "desc": "Complete a town in every landscape." },
-    "league": { "name": "League of Towns", "desc": "Complete a town in the League of Towns." },
-    "knowledge100": { "name": "A hundred insights", "desc": "Gather 100 engineering knowledge." }
+    "firstBucket": {
+      "name": "First bucket",
+      "desc": "Carry a bucket to a house."
+    },
+    "perfect10": {
+      "name": "Brim-full",
+      "desc": "Ten perfect buckets in one town."
+    },
+    "bucket100": {
+      "name": "A hundred trips",
+      "desc": "Carry 100 buckets in one town."
+    },
+    "bathtub": {
+      "name": "A bathtub a second",
+      "desc": "Deliver 150 litres per second."
+    },
+    "fireEngine": {
+      "name": "A thousand litres",
+      "desc": "Deliver 1,000 litres per second."
+    },
+    "rome": {
+      "name": "As much as Rome",
+      "desc": "Deliver 11,600 L/s, Rome's supply by ancient accounts."
+    },
+    "thirsty25": {
+      "name": "Good neighbour",
+      "desc": "Serve 25 thirsty houses in one town."
+    },
+    "storm5": {
+      "name": "Rain catcher",
+      "desc": "Catch five storm clouds in one town."
+    },
+    "noLeakLeft": {
+      "name": "No leak left unrepaired",
+      "desc": "Fix 30 leaks by hand before the crew fixes one."
+    },
+    "every25": {
+      "name": "Twenty-five of everything",
+      "desc": "Own 25 of every building."
+    },
+    "chain": {
+      "name": "Bucket chain",
+      "desc": "Hire 25 water carriers."
+    },
+    "firstTown": {
+      "name": "Town complete",
+      "desc": "Complete your first town."
+    },
+    "sixTowns": {
+      "name": "Six landscapes",
+      "desc": "Complete a town in every landscape."
+    },
+    "league": {
+      "name": "League of Towns",
+      "desc": "Complete a town in the League of Towns."
+    },
+    "knowledge100": {
+      "name": "A hundred insights",
+      "desc": "Gather 100 engineering knowledge."
+    }
   },
   "chronicle": {
     "firstBucket": "The first bucket reaches a house. It pays one coin.",
