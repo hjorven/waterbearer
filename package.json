@@ -1,0 +1,25 @@
+{
+  "name": "waterbearer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Waterbearer - an idle game about carrying water, from bucket to aqueduct",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "e2e": "playwright test --trace off",
+    "golden": "python3 -I tools/golden.py"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.63.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  }
+}

@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const [,, url, w, h, out, action] = process.argv;
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: +w, height: +h } });
+const logs = [];
+p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') logs.push(m.type() + ': ' + m.text()); });
+p.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
+await p.goto(url);
+await p.waitForTimeout(1500);
+if (action) await eval(`(async () => { ${action} })()`);
+await p.waitForTimeout(1500);
+await p.screenshot({ path: out });
+console.log(logs.join('\n'));
+await b.close();

@@ -1,0 +1,89 @@
+/* Layouts (design 4.1 to 4.4). JS sets data-layout on #app: pc, tabl, tabp, phone, phonel. */
+#app { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100dvh; padding: 0 var(--sar) 0 var(--sal); }
+
+.top { grid-row: 1; display: flex; align-items: center; gap: 20px; padding: calc(10px + var(--sat)) 18px 10px; border-bottom: var(--line); min-height: 64px; }
+.ovw { display: none; grid-row: 2; }
+.main { grid-row: 3; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-height: 0; }
+.stage { position: relative; min-height: 0; min-width: 0; overflow: hidden; border-right: var(--line); touch-action: none; }
+.side { display: flex; flex-direction: column; min-height: 0; background: var(--paper); }
+.list { flex: 1; overflow-y: auto; overflow-x: hidden; touch-action: manipulation; overscroll-behavior: contain; }
+.grip, .tabs { display: none; }
+
+/* Start of the game: only the stage, coins and the goal (4.6). */
+#app.d-start .main { grid-template-columns: minmax(0, 1fr); }
+#app.d-start .stage { border-right: 0; }
+#app.d-start .side { display: none; }
+#app:not(.d-rate) .coins .rate { display: none; }
+#app:not(.d-gauges) .gauges, #app:not(.d-gauges) .buy { display: none; }
+#app:not(.d-chips) .chips, #app:not(.d-chips) .chron { display: none; }
+
+/* PC from 1281 px: stage left, sidebar 380 px. */
+#app[data-layout="pc"] { --side: 380px; }
+
+/* Tablet landscape 1000-1280: sidebar 340 px, shorter goal line. */
+#app[data-layout="tabl"] { --side: 340px; }
+#app[data-layout="tabl"] .goal { max-width: 360px; }
+
+/* Tablet portrait 600-999: stage on top 52 %, gauges, upgrade row, two columns, buttons at the bottom. */
+#app[data-layout="tabp"] .main { grid-template-columns: minmax(0, 1fr); grid-template-rows: 52% minmax(0, 1fr); }
+#app[data-layout="tabp"].d-start .main { grid-template-rows: 1fr; }
+#app[data-layout="tabp"] .stage { border-right: 0; border-bottom: var(--line); }
+#app[data-layout="tabp"] .gauges { grid-template-columns: repeat(3, 1fr); }
+#app[data-layout="tabp"] .gauges .bar { height: 22px; }
+#app[data-layout="tabp"] .list { display: grid; grid-template-columns: 1fr 1fr; align-content: start; column-gap: 0; }
+#app[data-layout="tabp"] .list .lane.neck { grid-column: 1; grid-row: 1 / span 2; border-right: 1px solid var(--rule); }
+#app[data-layout="tabp"] .list .lane:not(.neck) { grid-column: 2; }
+#app[data-layout="tabp"] .list .lane.only { grid-column: 1 / span 2; border-right: 0; }
+
+/* Phone under 600 px: header, overview strip, stage, drawer. */
+#app[data-layout="phone"] .top { flex-wrap: wrap; gap: 6px 10px; padding: calc(8px + var(--sat)) 12px 8px; min-height: 0; }
+#app[data-layout="phone"] .brand { display: none; }
+#app[data-layout="phone"] .goal { order: 3; flex-basis: 100%; max-width: none; margin: 0; }
+#app[data-layout="phone"] .icons { margin-left: auto; }
+#app[data-layout="phone"] .ovw { display: block; height: 30px; border-bottom: var(--line); position: relative; }
+#app[data-layout="phone"].d-start .ovw { display: none; }
+#app[data-layout="phone"] .main { grid-template-columns: minmax(0, 1fr); }
+#app[data-layout="phone"] .stage { border-right: 0; }
+#app[data-layout="phone"] .side { position: absolute; left: 0; right: 0; bottom: 0; height: var(--drawer-h); border-top: 2px solid var(--ink); z-index: 5; transition: height .25s ease; }
+#app[data-layout="phone"] .side.dragging { transition: none; }
+#app[data-layout="phone"] .grip { display: grid; place-items: center; height: 24px; flex: none; width: 100%; touch-action: none; cursor: ns-resize; position: relative; }
+/* 44 px hit area around the 24 px grip (M11); the line stays 4 px */
+#app[data-layout="phone"] .grip::after { content: ""; position: absolute; left: 0; right: 0; top: -12px; bottom: -8px; }
+#app[data-layout="phone"] .grip::before { content: ""; width: 44px; height: 4px; background: var(--ink); border-radius: 2px; }
+#app[data-layout="phone"] .tabs { display: flex; border-top: var(--line); border-bottom: var(--line); flex: none; }
+#app[data-layout="phone"] .ups { display: none; }
+#app[data-layout="phone"] .side.tab-up .ups { display: block; flex: 1; overflow-y: auto; border-bottom: 0; }
+#app[data-layout="phone"] .side.tab-up .list { display: none; }
+#app[data-layout="phone"] .lane { display: none; }
+#app[data-layout="phone"] .lane.cur { display: block; }
+#app[data-layout="phone"] .lane h3 { display: none; }
+#app[data-layout="phone"] .side.small .list, #app[data-layout="phone"] .side.small .tabs, #app[data-layout="phone"] .side.small .ups { display: none !important; }
+#app[data-layout="phone"] .side.small .gauges { flex: 1; }
+
+/* Phone landscape: height under 500 px wins. Stage left 60 %, drawer as right sidebar. */
+#app[data-layout="phonel"] .top { min-height: 0; padding: calc(4px + var(--sat)) 12px 4px; gap: 12px; }
+#app[data-layout="phonel"] .brand { display: none; }
+#app[data-layout="phonel"] .main { grid-template-columns: minmax(0, 60fr) minmax(0, 40fr); }
+#app[data-layout="phonel"].d-start .main { grid-template-columns: minmax(0, 1fr); }
+#app[data-layout="phonel"] .gauges { padding: 6px 12px; }
+#app[data-layout="phonel"] .gauges .bar { height: 16px; }
+#app[data-layout="phonel"] .ups { padding: 4px 12px; }
+#app[data-layout="phonel"] .buy { padding: 6px 12px calc(6px + var(--sab)); }
+
+/* Big moment: the UI steps back to 30 % (5.2). */
+#app.is-moment .top, #app.is-moment .side > *, #app.is-moment .ovw, #app.is-moment .chips, #app.is-moment .zoom, #app.is-moment .chron { opacity: .3; transition: opacity .3s; }
+/* the drawer keeps its paper: only its contents step back, so the stage does not shine through */
+#app .top, #app .side > *, #app .ovw { transition: opacity .3s; }
+
+/* Phone before the first carrier: no gauges and tabs yet, the drawer shows the few entries and upgrades. */
+#app[data-layout="phone"] .side.pre .tabs { display: none; }
+#app[data-layout="phone"] .side.pre .ups { display: block; padding: 4px 12px; }
+#app[data-layout="phone"] .side.pre .lane { display: block; }
+#app[data-layout="phone"] .side.pre.small .list { display: block !important; }
+#app[data-layout="phone"] .side.pre.small .ups { display: block !important; }
+
+/* Phone header: the cistern goes under the coins and the found button gets its own row, so sound and
+   menu always stay on the first line (N7). */
+#app[data-layout="phone"] .coins { flex-wrap: wrap; row-gap: 2px; flex: 1 1 0; }
+#app[data-layout="phone"] .coins .cis { flex-basis: 100%; border-left: 0; padding-left: 34px; }
+#app[data-layout="phone"] .fbtn { order: 4; flex-basis: 100%; }

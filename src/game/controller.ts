@@ -1,0 +1,297 @@
+// Main loop, events, absence and saving. Wires session, scene, sound and interface together.
+import { TYPE, type Lane } from '../core/config';
+import { catchCloud, fixLeak } from '../core/actions';
+import { newAchievements } from '../core/achievements';
+import { income, lanes, raining } from '../core/economy';
+import type { GameEvent } from '../core/events';
+import { applyAway } from '../core/offline';
+import { phaseOf } from '../core/phases';
+import { found } from '../core/prestige';
+import { savingTarget } from '../core/buy';
+import type { AudioApi } from '../audio/api';
+import type { HitTarget, SceneApi } from '../render/api';
+import { duration, t } from '../i18n';
+import { Chronicle } from '../ui/chronicle';
+import { showFound, showWelcome } from '../ui/cards';
+import { hideInfo } from '../ui/info';
+import type { App } from './app';
+import type { Clock } from './clock';
+import type { Persist } from './persist';
+import type { Session } from './session';
+import { shareTown } from './share';
+
+type MomentKind = 'phase' | 'firstWater' | 'complete';
+
+export function laneOfEvent(e: GameEvent): Lane | undefined {
+  if ('id' in e && typeof e.id === 'string' && e.id in TYPE) return TYPE[e.id as keyof typeof TYPE].lane;
+  return undefined;
+}
+
+export class Controller {
+  app!: App;
+  chronicle: Chronicle;
+  private queue: { kind: MomentKind; data: number }[] = [];
+  private cur: { kind: MomentKind; data: number } | null = null;
+  private wasPlaying = false;
+  private foundPending = false;
+  private lastInput = performance.now();
+  private lastDraw = 0;
+  private lastFrame = performance.now();
+  private lastAmb = 0;
+  private welcomeOpen = false;
+  closedFound = false;
+
+  constructor(public session: Session, public scene: SceneApi, public audio: AudioApi, public clock: Clock, public persist: Persist) {
+    this.chronicle = new Chronicle(session.game);
+    session.on((evs) => this.onEvents(evs));
+  }
+
+  get game() { return this.session.game; }
+  get city() { return this.session.city; }
+
+  attach(app: App) {
+    this.app = app;
+    this.chronicle.onLine = (e) => app.chron.show(e);
+    const last = this.game.meta.chronicle[this.game.meta.chronicle.length - 1];
+    if (last) app.chron.show(last, false);
+    // big moments that were queued or playing when the page closed play again (M2)
+    const pending = this.game.meta.momentsPending ?? [];
+    this.game.meta.momentsPending = [];
+    const v = app.view(performance.now() / 1000);
+    for (const p of pending) {
+      if (p.kind !== 'phase' && p.kind !== 'firstWater' && p.kind !== 'complete') continue;
+      if (p.kind === 'complete' && !this.city.complete) continue;
+      const before = this.queue.length;
+      this.push(p.kind, p.data);
+      if (this.queue.length === before) continue;
+      this.scene.onEvent(p.kind === 'phase' ? { type: 'phase', phase: p.data } : { type: p.kind }, v);
+      if (p.kind === 'complete') this.foundPending = true;
+    }
+  }
+
+  private onEvents(evs: GameEvent[]) {
+    const v = this.app.view(performance.now() / 1000);
+    for (const e of evs) {
+      this.scene.onEvent(e, v);
+      this.audio.event(e, laneOfEvent(e));
+      switch (e.type) {
+        case 'milestone': this.app.list.milestone(e.id); break;
+        case 'phase': if (e.phase >= 2) this.push('phase', e.phase); break;
+        case 'firstWater': this.push('firstWater', 0); break;
+        case 'complete':
+          this.push('complete', 0);
+          this.foundPending = true;
+          this.app.chron.announce(t('moment.complete'));
+          if (!this.game.meta.hints.backupTown1) { this.game.meta.hints.backupTown1 = 1; this.game.meta.hints.backupDot = 1; }
+          break;
+        case 'first':
+          if (e.id === 'carrier') this.firstCarrier();
+          break;
+        default: break;
+      }
+    }
+    this.chronicle.events(evs);
+  }
+
+  private push(kind: MomentKind, data: number) {
+    if (this.queue.some((q) => q.kind === kind) || this.cur?.kind === kind) return;
+    this.queue.push({ kind, data });
+    const pend = this.game.meta.momentsPending;
+    if (!pend.some((q) => q.kind === kind)) pend.push({ kind, data });
+  }
+
+  /** Drawer snaps to medium once; iOS hint once. */
+  private firstCarrier() {
+    const g = this.game;
+    if (!g.meta.hints.drawerMedium && !g.settings.drawer) {
+      g.meta.hints.drawerMedium = 1;
+      this.app.drawer.set('medium', false);
+    }
+    const ua = navigator.userAgent;
+    const ios = /iP(hone|od|ad)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    if (ios && !standalone && !g.meta.hints.ios) {
+      g.meta.hints.ios = 1;
+      this.app.stage.notice(t('hint.ios'), 0, { label: t('hint.iosCopy'), run: () => this.onCopyCode?.() });
+    }
+  }
+
+  onCopyCode: (() => void) | null = null;
+
+  /** Economy steps from real time. */
+  pump() {
+    const r = this.clock.advance(Date.now());
+    if (r.away > 0) this.away(r.away, false);
+    for (let i = 0; i < r.ticks; i++) this.afterTick();
+    if (r.ticks > 0) {
+      const c = this.city;
+      this.audio.income(income(c), lanes(c).bottleneck);
+      const now = performance.now();
+      if (now - this.lastAmb > 1000) {
+        this.lastAmb = now;
+        this.audio.ambience({ delivered: lanes(c).D, phase: phaseOf(c), night: this.app.view(now / 1000).night === 1, raining: raining(c), townSize: c.count.house + c.count.alley * 4 + c.count.market * 12 });
+      }
+      this.app.refresh();
+    }
+  }
+
+  private afterTick() {
+    this.session.step();
+    this.chronicle.tick(this.game.settings.alwaysDay || this.game.settings.fewerEffects);
+    for (const id of newAchievements(this.game)) this.chronicle.add('chronicle.achievement', { name: `@achievement.${id}.name` });
+  }
+
+  /** Hidden tab, closed page, sleep: first 10 min full, then bands; no purchases (8.6). */
+  away(seconds: number, closed: boolean) {
+    if (!(seconds > 0)) return;
+    const g = this.game;
+    const c = g.city;
+    const hasForemen = c.upgrades.some((u) => u === 'foremanS' || u === 'foremanC' || u === 'foremanT' || u === 'masterBuilder');
+    const r = applyAway(c, seconds);
+    this.clock.reset();
+    this.session.emit([]);
+    if (seconds > 3 * 86400) g.meta.hints.backupDot = 1;
+    if (seconds < 600 || r.total <= 0) return;
+    const hidden = !closed && seconds >= 1800 && hasForemen && (g.meta.hints.foremenHidden ?? 0) < 3;
+    if (hidden) g.meta.hints.foremenHidden = (g.meta.hints.foremenHidden ?? 0) + 1;
+    this.chronicle.add('chronicle.welcome', { time: duration(seconds) });
+    if (this.welcomeOpen) return;
+    this.welcomeOpen = true;
+    const target = savingTarget(c);
+    showWelcome(r, {
+      foremenHidden: hidden,
+      target: target ? { name: t(`upgrade.${target}.name`), run: () => this.goToSaving() } : undefined,
+    }, () => { this.welcomeOpen = false; });
+  }
+
+  /** Welcome card: show the saving target and put the focus on the jug, which buys it. */
+  private goToSaving() {
+    const id = savingTarget(this.city);
+    if (!id) return;
+    this.scene.focus({ kind: 'upgrade', id });
+    const app = this.app;
+    if (app.layout() === 'phone' && app.drawer.snap() === 'small') app.drawer.set('medium', false);
+    app.refresh(true);
+    const best = app.jug.el.querySelector<HTMLElement>('.best');
+    best?.focus();
+    best?.classList.remove('wobble');
+    void best?.offsetWidth;
+    best?.classList.add('wobble');
+  }
+
+  /** requestAnimationFrame loop with frame cap (30/60 fps) and idle mode (5.5). */
+  frame(ts: number) {
+    const g = this.game;
+    const idle = ts - this.lastInput;
+    let fps: number = g.settings.fps;
+    if (idle > 120_000) fps = 15;
+    else if (idle > 30_000 && this.app.layout() === 'pc') fps = Math.min(fps, 30);
+    if (ts - this.lastDraw < 1000 / fps - 3) return;
+    this.lastDraw = ts;
+    this.pump();
+    const dt = Math.min(0.1, (ts - this.lastFrame) / 1000);
+    this.lastFrame = ts;
+    const v = this.app.view(ts / 1000);
+    this.app.frame(v, dt, ts);
+    this.moments();
+    this.app.refresh();
+  }
+
+  input() {
+    this.lastInput = performance.now();
+  }
+
+  private moments() {
+    const playing = this.scene.momentPlaying();
+    const seen = this.game.meta.momentsSeen;
+    if (playing && !this.wasPlaying) {
+      this.cur = this.queue.shift() ?? null;
+      const k = this.cur;
+      if (k) {
+        const title = k.kind === 'phase' ? t(`phase.${k.data}`) : k.kind === 'firstWater' ? t('moment.firstWater') : t('moment.complete');
+        const sub = k.kind === 'phase' ? t('phase.label', { n: k.data }) : k.kind === 'complete' ? t('moment.festival', { town: t(`land.${this.city.land}.name`) }) : '';
+        this.app.stage.showMoment(title, sub, seen.includes(k.kind));
+      }
+    }
+    if (!playing && this.wasPlaying) {
+      if (this.cur && !seen.includes(this.cur.kind)) seen.push(this.cur.kind);
+      const k = this.cur;
+      if (k) {
+        const pend = this.game.meta.momentsPending;
+        const i = pend.findIndex((q) => q.kind === k.kind);
+        if (i >= 0) pend.splice(i, 1);
+      }
+      this.cur = null;
+      this.app.stage.showMoment(null, '', false);
+      this.persist.save();
+      if (k?.kind === 'complete') this.openFound();
+    }
+    this.wasPlaying = playing;
+    if (!playing && this.foundPending && this.city.complete && !this.queue.length) this.openFound();
+  }
+
+  skipMoment() {
+    if (this.cur && this.game.meta.momentsSeen.includes(this.cur.kind)) this.scene.skipMoment();
+  }
+
+  openFound() {
+    this.foundPending = false;
+    if (!this.city.complete) return;
+    this.app.setFoundOpen(true);
+    showFound(this.game, {
+      found: () => this.doFound(),
+      keep: () => { this.app.setFoundOpen(false); },
+      share: () => this.share(false),
+    });
+  }
+
+  doFound() {
+    const g = this.game;
+    const before = g.city.nr;
+    found(g);
+    g.meta.hints.drawerMedium = 1;
+    this.chronicle.reset(g);
+    this.chronicle.add(before >= 6 ? 'chronicle.found.league' : `chronicle.found.${g.city.land}`);
+    this.app.setFoundOpen(false);
+    this.persist.save();
+    // the scene and lists start over with the new town
+    window.location.reload();
+  }
+
+  share(portrait: boolean) {
+    const v = this.app.view(performance.now() / 1000);
+    void shareTown(this.scene, v, this.game, portrait || this.app.layout() === 'phone');
+  }
+
+  /** Tap on the stage that is not crank or drag. */
+  stageTap(tg: HitTarget | null) {
+    if (this.scene.momentPlaying()) { this.skipMoment(); return; }
+    hideInfo();
+    if (!tg) return;
+    const hand = this.app.hand;
+    switch (tg.kind) {
+      case 'house':
+        if (hand.holding()) hand.carry(tg);
+        else if (hand.state === 'idle' && phaseOf(this.city) === 1) this.app.stage.notice(t('ui.crankFirst'), 2500);
+        break;
+      case 'thirst': case 'inaug': hand.carry(tg, true); break;
+      case 'leak': this.event((ev) => fixLeak(this.city, tg.id, ev)); break;
+      case 'cloud': this.event((ev) => catchCloud(this.city, ev)); break;
+      default: break;
+    }
+  }
+
+  /** One tap on an event chip handles it (4.5.7). */
+  chip(tg: HitTarget) {
+    this.input();
+    this.scene.focus(tg);
+    if (tg.kind === 'thirst' || tg.kind === 'inaug') this.app.hand.carry(tg, true);
+    else this.stageTap(tg);
+  }
+
+  private event(run: (ev: GameEvent[]) => boolean) {
+    const ev: GameEvent[] = [];
+    run(ev);
+    this.session.emit(ev);
+  }
+}

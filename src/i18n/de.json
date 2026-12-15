@@ -1,0 +1,749 @@
+{
+  "game": {
+    "title": "Waterbearer",
+    "titleA": "Water",
+    "titleB": "bearer",
+    "subtitle": "Vom Eimer zum Aquädukt"
+  },
+  "lane": {
+    "S": {
+      "name": "Förderung",
+      "letter": "S"
+    },
+    "C": {
+      "name": "Leitung",
+      "letter": "C"
+    },
+    "T": {
+      "name": "Stadt",
+      "letter": "T"
+    }
+  },
+  "build": {
+    "well": {
+      "name": "Brunnen",
+      "short": "Brunnen"
+    },
+    "wheel": {
+      "name": "Schöpfrad",
+      "short": "Schöpfrad"
+    },
+    "spring": {
+      "name": "Quellfassung",
+      "short": "Quellfassung"
+    },
+    "pump": {
+      "name": "Pumpwerk",
+      "short": "Pumpwerk"
+    },
+    "dam": {
+      "name": "Talsperre",
+      "short": "Talsperre"
+    },
+    "carrier": {
+      "name": "Wasserträger",
+      "short": "Träger"
+    },
+    "cart": {
+      "name": "Eselkarren",
+      "short": "Karren"
+    },
+    "channel": {
+      "name": "Rinne auf Bögen",
+      "short": "Bögen"
+    },
+    "pipe": {
+      "name": "Druckrohr",
+      "short": "Druckrohr"
+    },
+    "aqueduct": {
+      "name": "Doppelaquädukt",
+      "short": "Aquädukt"
+    },
+    "house": {
+      "name": "Haus",
+      "short": "Haus"
+    },
+    "alley": {
+      "name": "Gasse",
+      "short": "Gasse"
+    },
+    "market": {
+      "name": "Marktviertel",
+      "short": "Markt"
+    },
+    "bath": {
+      "name": "Badehaus",
+      "short": "Badehaus"
+    },
+    "newtown": {
+      "name": "Neustadt",
+      "short": "Neustadt"
+    }
+  },
+  "upgrade": {
+    "bucket": {
+      "name": "Ledereimer",
+      "short": "Ledereimer",
+      "desc": "Dein Eimer fasst 15 Liter."
+    },
+    "yoke": {
+      "name": "Tragjoch",
+      "short": "Tragjoch",
+      "desc": "Zwei Eimer auf einmal: doppelt so viel Wasser pro Gang."
+    },
+    "foremanC": {
+      "name": "Vorarbeiter · Leitung",
+      "short": "Vorarb. L",
+      "desc": "Kauft in der Leitung, wenn sie der Engpass ist."
+    },
+    "sandFilter": {
+      "name": "Sandfilter",
+      "short": "Sandfilter",
+      "desc": "Saubereres Wasser: Der Preis pro Liter steigt um die Hälfte."
+    },
+    "cistern1": {
+      "name": "Zisterne I",
+      "short": "Zisterne I",
+      "desc": "Behält 60 % des Ertrags für die ersten 2 Stunden Abwesenheit."
+    },
+    "windlass": {
+      "name": "Seilwinde mit Kurbel",
+      "short": "Seilwinde",
+      "desc": "Die Förderung bringt die Hälfte mehr."
+    },
+    "pavedPaths": {
+      "name": "Pflaster­wege",
+      "short": "Pflaster­wege",
+      "desc": "Die Leitung trägt die Hälfte mehr."
+    },
+    "foremanS": {
+      "name": "Vorarbeiter · Förderung",
+      "short": "Vorarb. F",
+      "desc": "Kauft in der Förderung, wenn sie der Engpass ist."
+    },
+    "foremanT": {
+      "name": "Vorarbeiter · Stadt",
+      "short": "Vorarb. S",
+      "desc": "Kauft in der Stadt, wenn sie der Engpass ist."
+    },
+    "repairCrew": {
+      "name": "Wartungs­trupp",
+      "short": "Wartungs­trupp",
+      "desc": "Repariert jedes Leck nach 20 Sekunden."
+    },
+    "cistern2": {
+      "name": "Zisterne II",
+      "short": "Zisterne II",
+      "desc": "Das erste Band der Abwesenheit dauert 4 Stunden."
+    },
+    "gravelFilter": {
+      "name": "Kiesfilter",
+      "short": "Kiesfilter",
+      "desc": "Klares Wasser: Der Preis pro Liter verdoppelt sich."
+    },
+    "guildSeal": {
+      "name": "Zunftsiegel",
+      "short": "Zunftsiegel",
+      "desc": "Besiegelte Güte: Der Preis steigt um die Hälfte."
+    },
+    "limeMortar": {
+      "name": "Kalkmörtel",
+      "short": "Kalkmörtel",
+      "desc": "Dichte Fugen: Die Leitung verdoppelt sich."
+    },
+    "townPlan": {
+      "name": "Stadtplan",
+      "short": "Stadtplan",
+      "desc": "Gerade Straßen: Die Stadt verdoppelt sich."
+    },
+    "bookOfSprings": {
+      "name": "Quellbuch",
+      "short": "Quellbuch",
+      "desc": "Bekannte Quellen: Die Förderung verdoppelt sich."
+    },
+    "clayPipes": {
+      "name": "Tonrohre",
+      "short": "Tonrohre",
+      "desc": "Wasser bis ins Haus: Der Preis verdoppelt sich."
+    },
+    "masterBuilder": {
+      "name": "Stadt­bau­meister",
+      "short": "Baumeister",
+      "desc": "Kauft Bauten und Upgrades selbst."
+    },
+    "cistern3": {
+      "name": "Zisterne III",
+      "short": "Zisterne III",
+      "desc": "Das erste Band der Abwesenheit dauert 6 Stunden."
+    },
+    "waterRights": {
+      "name": "Wasserrecht",
+      "short": "Wasserrecht",
+      "desc": "Das Recht zu verkaufen: Der Preis verdoppelt sich."
+    },
+    "sewers": {
+      "name": "Kanali­sation",
+      "short": "Kanali­sation",
+      "desc": "Abwasser verlässt die Stadt: Der Preis steigt um die Hälfte."
+    },
+    "treatment": {
+      "name": "Kläranlage",
+      "short": "Kläranlage",
+      "desc": "Reinigt das Wasser und schließt den Kreislauf. Die Stadt ist fertig."
+    }
+  },
+  "talent": {
+    "buckets": {
+      "name": "Eimer und Joch",
+      "desc": "Ledereimer und Tragjoch von Anfang an."
+    },
+    "carriers5": {
+      "name": "Fünf Träger",
+      "desc": "Start mit 5 Wasserträgern nach dem ersten Eimer."
+    },
+    "clearWater": {
+      "name": "Klärwissen",
+      "desc": "Abwesenheit bringt 80 % statt 60 % im ersten Band."
+    },
+    "repairStart": {
+      "name": "Wartungstrupp",
+      "desc": "Der Wartungstrupp ist von Anfang an da."
+    },
+    "foremenStart": {
+      "name": "Vorarbeiter",
+      "desc": "Alle drei Vorarbeiter von Anfang an."
+    },
+    "discount": {
+      "name": "Sparsamkeit",
+      "desc": "Alle Kosten 10 % niedriger."
+    },
+    "builderStart": {
+      "name": "Stadtbaumeister",
+      "desc": "Der Stadtbaumeister ist von Anfang an da."
+    },
+    "halfSight": {
+      "name": "Weitblick",
+      "desc": "Bauformen erscheinen schon bei halber Schwelle."
+    },
+    "league": {
+      "name": "Bund der Städte",
+      "desc": "Die Städte wachsen zu einem langen Panorama, ohne Ende."
+    },
+    "offline100": {
+      "name": "Volle Zisternen",
+      "desc": "Abwesenheit bringt 100 % im ersten Band."
+    }
+  },
+  "land": {
+    "river": {
+      "name": "Flusstal",
+      "rule": "Keine besondere Regel. Die Stadt zum Lernen."
+    },
+    "hill": {
+      "name": "Hügelstadt",
+      "rule": "Leitung ×0,7, bis das erste Pumpwerk steht."
+    },
+    "steppe": {
+      "name": "Steppe",
+      "rule": "Langer Weg, doppelt so viele Lecks: Leitung ×0,9 bis Kalkmörtel."
+    },
+    "lagoon": {
+      "name": "Lagune",
+      "rule": "Brackwasser: Förderung halbiert bis zum Kiesfilter."
+    },
+    "cliff": {
+      "name": "Bergstadt",
+      "rule": "Die Oberstadt wartet auf ein Badehaus: Stadt ×0,7."
+    },
+    "oasis": {
+      "name": "Oase",
+      "rule": "Hitze: Leitung ×0,8 die ganze Stadt lang."
+    }
+  },
+  "goal": {
+    "label": "Nächstes Ziel",
+    "crank": "Kurble am Brunnen",
+    "opening": "Trag den ersten Eimer der Stadt",
+    "firstCarrier": "Stell deinen ersten Wasserträger ein",
+    "cart": "Spar auf einen Eselkarren",
+    "greatChannel": "Die große Rinne · {n} von {of} Abschnitten",
+    "pipe": "Bau ein Druckrohr",
+    "aqueduct": "Bau ein Doppelaquädukt",
+    "missing": "Es fehlt noch: {list}",
+    "missingMore": "Es fehlt noch: {list} und {more} weitere",
+    "treatment": "Bau die Kläranlage",
+    "found": "Stadt fertig · Neue Stadt gründen",
+    "reached": "Ziel erreicht: {goal}",
+    "land": {
+      "hill": "Hügelstadt: Leitung ×0,7 bis zum Pumpwerk",
+      "steppe": "Steppe: Leitung ×0,9 bis Kalkmörtel",
+      "lagoon": "Brackwasser: Förderung halbiert bis Kiesfilter",
+      "cliff": "Die Oberstadt wartet auf ein Badehaus"
+    },
+    "tenCarriers": "Stell 10 Wasserträger ein · der Müller leiht dir einen Esel ({n} von 10)"
+  },
+  "ui": {
+    "coins": "Münzen",
+    "perSecond": "+{n}/s",
+    "cistern": "Zisterne {n}",
+    "cisternLabel": "Nicht ausgegebener Zisternen-Ertrag: {n}. Vorarbeiter lassen ihn dir.",
+    "sound": "Ton",
+    "soundOn": "Ton an",
+    "soundOff": "Ton aus",
+    "menu": "Menü",
+    "menuBackup": "Menü, Spielstand sichern",
+    "zoomIn": "Näher",
+    "zoomOut": "Weiter weg",
+    "bottleneck": "Engpass",
+    "ls": "{n} L/s",
+    "preview": "Vorschau",
+    "owned": "×{n}",
+    "sections": "{n} von {of} Abschnitten",
+    "section": "ein Abschnitt",
+    "bestBuy": "Bester Kauf",
+    "savingFor": "Spart auf",
+    "ready": "bereit",
+    "buyNow": "jetzt kaufen",
+    "foremanBuys": "Vorarbeiter kauft",
+    "savingHint": "Spart · noch {t}. × für Gebäude",
+    "stopSaving": "Nicht mehr sparen auf {name}",
+    "nothing": "Noch nichts zu kaufen",
+    "upgrades": "Upgrades",
+    "allUpgrades": "Alle Upgrades",
+    "fewerUpgrades": "Weniger Upgrades",
+    "qty": "Kaufmenge",
+    "qtyMax": "Max",
+    "crank": "Am Brunnen kurbeln (Leertaste halten)",
+    "carry": "Eimer tragen (Eingabe)",
+    "drawer": "Größe der Leiste",
+    "overview": "Übersicht des Panoramas, tippen verschiebt den Ausschnitt",
+    "events": "Ereignisse",
+    "skip": "Überspringen",
+    "close": "Schließen",
+    "found": "Neue Stadt gründen",
+    "info": "Einzelheiten zu {name}",
+    "costPerL": "Kosten pro L/s: {n}",
+    "affordableIn": "Bezahlbar {t}",
+    "affordableNow": "Jetzt bezahlbar",
+    "nextMilestone": "Nächster Meilenstein: {n} Stück, Leistung ×2",
+    "nextMilestoneSmall": "Nächster Meilenstein: {n} Stück, Leistung ×1,5",
+    "allMilestones": "Alle Meilensteine erreicht",
+    "perPiece": "{n} L/s je Stück",
+    "m3": "{n} m³/s",
+    "gift": "Geschenk beim 10. Stück: {name}",
+    "tapHouse": "Tippe auf ein Haus, um den Eimer zu tragen",
+    "crankFirst": "Erst am Brunnen kurbeln",
+    "night": "Nacht",
+    "day": "Tag {n}",
+    "dayShort": "Tag {n}",
+    "buyUpgrade": "Kaufen",
+    "price": "für {n}",
+    "moreEvents": "Weitere Ereignisse: {n}, alle zeigen",
+    "fewerEvents": "Weniger Ereignisse zeigen"
+  },
+  "aria": {
+    "entry": "{name}, {n} Stück, plus {gain} pro Sekunde, kostet {cost}",
+    "entryWhen": "{name}, {n} Stück, plus {gain} pro Sekunde, kostet {cost}, bezahlbar {t}",
+    "entryPreview": "{name}, Vorschau, kostet {cost}",
+    "section": "Die große Rinne, {n} von {of} Abschnitten, nächster Abschnitt kostet {cost}",
+    "upgrade": "{name}, kostet {cost}",
+    "gauge": "{lane}: {n} Liter pro Sekunde",
+    "gaugeNeck": "{lane}: {n} Liter pro Sekunde, Engpass",
+    "stage": "Das Panorama: {phase}. {houses} Häuser, {arches} Bögen.",
+    "coins": "{n} Münzen, plus {r} pro Sekunde"
+  },
+  "chip": {
+    "thirst": "Durstiges Haus",
+    "leak": "Leck",
+    "cloud": "Gewitterwolke",
+    "inaug": "Einweihen"
+  },
+  "time": {
+    "s": "s",
+    "min": "min",
+    "h": "h",
+    "in": "in {t}",
+    "overDay": "über 1 Tag",
+    "left": "{t}"
+  },
+  "phase": {
+    "1": "Eimer",
+    "2": "Helfer",
+    "3": "Rinnen und Bögen",
+    "4": "Pumpen und Speicher",
+    "5": "Kanalisation",
+    "label": "Phase {n}"
+  },
+  "moment": {
+    "firstWater": "Das erste Wasser kommt an",
+    "complete": "Stadt fertig",
+    "festival": "Festtag in {town}"
+  },
+  "welcome": {
+    "title": "Willkommen zurück",
+    "away": "Du warst {time} weg. Die Zisternen haben {coins} gesammelt.",
+    "fullRate": "10 min voller Ertrag, danach Zisternen.",
+    "bandFull": "Erste 10 min voller Ertrag: {c}",
+    "band1": "{pct} % bis {h} h: {c}",
+    "band2": "25 % bis 12 h: {c}",
+    "band3": "10 % bis 24 h: {c}",
+    "limit": "Deine Zisternen behalten {pct} % für die ersten {h} h.",
+    "foremenLeave": "Diesen Betrag geben deine Vorarbeiter nicht aus.",
+    "foremenHidden": "Solange das Spiel verdeckt ist, bauen die Vorarbeiter nicht.",
+    "tap": "Tippen, um weiterzuspielen",
+    "toTarget": "Zum Sparziel: {name}"
+  },
+  "found": {
+    "title": "Stadt fertig",
+    "heading": "Neue Stadt gründen",
+    "knowledge": "+{n} Ingenieurswissen",
+    "total": "{n} Wissen insgesamt, jeder Punkt +10 % auf den Wasserpreis",
+    "talents": "Neue Talente",
+    "noTalents": "Diesmal kein neues Talent.",
+    "next": "Als Nächstes: {land}",
+    "rule": "Regel: {rule}",
+    "done": "fertig",
+    "button": "Gründen",
+    "confirm": "Bestätigen: {land} gründen",
+    "confirmNote": "Münzen, Bauten und Upgrades dieser Stadt bleiben zurück.",
+    "keep": "Weiterbauen",
+    "share": "Bild speichern",
+    "league": "Bund der Städte",
+    "town": "Stadt {n}",
+    "leagueTitle": "Der Bund der Städte",
+    "leagueText": "Alle sechs Landschaften in einem Panorama verbunden. Jede neue Stadt des Bundes hängt rechts ein Stück an."
+  },
+  "menu": {
+    "title": "Menü",
+    "chronicle": "Chronik",
+    "achievements": "Erfolge",
+    "workshop": "Werkstattbuch",
+    "settings": "Einstellungen",
+    "save": "Speichern",
+    "about": "Über",
+    "emptyChronicle": "Noch nichts geschrieben.",
+    "shareChronicle": "Die Stadt als Bild teilen",
+    "bought": "Gekaufte Upgrades",
+    "noneBought": "Noch keine Upgrades.",
+    "talents": "Talente",
+    "knowledge": "Ingenieurswissen: {n}",
+    "talentAt": "ab {n}",
+    "locked": "noch nicht",
+    "achieved": "erreicht",
+    "town": "Stadt {n} · {land}",
+    "milestones": "Meilensteine"
+  },
+  "settings": {
+    "language": "Sprache",
+    "langEn": "English",
+    "langDe": "Deutsch",
+    "sound": "Ton",
+    "sfx": "Effekte",
+    "ambience": "Umgebung",
+    "mute": "Ton aus",
+    "silentHint": "Kein Ton? Stummschalter am iPhone prüfen.",
+    "motion": "Bewegung",
+    "motionSystem": "System folgen",
+    "motionNormal": "Normal",
+    "motionReduced": "Weniger",
+    "water": "Wasserfarbe",
+    "waterN": "Wasserfarbe {n}",
+    "alwaysDay": "Immer Tag",
+    "largeText": "Text größer",
+    "clearSurfaces": "Klare Flächen (ohne Schraffur)",
+    "numberFormat": "Zahlen",
+    "numShort": "Kurz (48,2 Tsd.)",
+    "numFull": "Voll (48.230)",
+    "foremen": "Vorarbeiter",
+    "builder": "Stadtbaumeister",
+    "largeSweetSpot": "Größere Volltreffer-Zone",
+    "fewerEffects": "Weniger Effekte",
+    "fps": "Bildrate",
+    "fps30": "Akku sparen (30 fps)",
+    "fps60": "Flüssig (60 fps)",
+    "singleKeys": "Einzeltasten",
+    "keysHelp": "Leertaste kurbeln · Eingabe tragen · B bester Kauf · 1 2 3 Spuren · M Ton · Z X Zoom · Pfeile verschieben",
+    "slowHint": "Das Spiel läuft hier langsam. Weniger Effekte könnten helfen."
+  },
+  "save": {
+    "code": "Spielstand-Code",
+    "copy": "Code kopieren",
+    "copied": "Kopiert",
+    "copyFailed": "Kopieren ging nicht. Code markieren und von Hand kopieren.",
+    "file": "Datei herunterladen",
+    "import": "Importieren",
+    "importLabel": "Spielstand-Code einfügen",
+    "importFile": "Datei laden",
+    "check": "Prüfen",
+    "preview": "Stadt {town}, {knowledge} Wissen",
+    "replace": "Aktuelles Spiel ersetzen",
+    "bad": "Das ist kein gültiger Spielstand-Code.",
+    "newer": "Dieser Spielstand ist von einer neueren Version. Bitte neu laden.",
+    "imported": "Spielstand geladen.",
+    "protect": "Spielstand schützen",
+    "protected": "Dein Browser behält diesen Spielstand.",
+    "notProtected": "Dein Browser verspricht nichts. Behalte eine Sicherung.",
+    "newGame": "Neues Spiel",
+    "newGameConfirm": "Neu anfangen? Aller Fortschritt geht verloren.",
+    "newGameConfirm2": "Ja, alles löschen",
+    "cancel": "Abbrechen",
+    "backupHint": "Sichere deinen Spielstand: Code kopieren oder Datei herunterladen.",
+    "lastSaved": "Gespeichert vor {t}",
+    "justSaved": "Gerade gespeichert",
+    "notSaved": "Noch nicht gespeichert",
+    "saveNow": "Jetzt speichern",
+    "autosave": "Das Spiel speichert sich alle paar Sekunden selbst."
+  },
+  "about": {
+    "text": "Waterbearer ist ein ruhiges Idle-Spiel über das Wassertragen: erst von Hand, dann mit Helfern, Bögen und Rohren, bis eine ganze Stadt trinkt.",
+    "made": "Gemacht von Jorven.",
+    "portfolio": "Portfolio",
+    "version": "Version {v}",
+    "privacy": "Keine Werbung, kein Tracking, Spielstände bleiben auf diesem Gerät.",
+    "fonts": "Schriften: Instrument Serif, Inter Tight, IBM Plex Mono (SIL Open Font License)."
+  },
+  "hint": {
+    "storageBlocked": "In diesem Browser-Modus kann der Fortschritt nicht gespeichert werden.",
+    "quota": "Der Spielstand konnte nicht geschrieben werden. Exportiere deinen Fortschritt.",
+    "prevLoaded": "Der letzte Spielstand war beschädigt. Der davor wurde geladen.",
+    "newerSave": "Dieser Spielstand ist von einer neueren Version. Bitte für die neue Version neu laden.",
+    "otherTab": "Waterbearer läuft in einem anderen Tab.",
+    "playHere": "Hier spielen",
+    "ios": "Zum Home-Bildschirm: Dein Fortschritt zieht NICHT von selbst mit. Kopiere zuerst deinen Spielstand-Code.",
+    "iosCopy": "Spielstand-Code kopieren",
+    "standaloneTitle": "Willkommen bei Waterbearer",
+    "standaloneText": "Diese App hat einen eigenen Spielstand, getrennt von Safari.",
+    "continueSafari": "Weiter mit Safari-Spielstand (Code einfügen)",
+    "newVersion": "Neue Version verfügbar, neu laden",
+    "dismiss": "Ausblenden",
+    "update": "Bitte aktualisiere deinen Browser",
+    "corruptTitle": "Dein Spielstand ließ sich nicht lesen",
+    "corruptText": "Der Spielstand und seine Sicherungskopie sind beide beschädigt. Der beschädigte Text bleibt in diesem Browser und steht unten. Kopiere ihn oder lade ihn herunter, bevor du neu anfängst: Vielleicht lässt er sich noch reparieren.",
+    "corruptCode": "Beschädigter Spielstand-Text",
+    "corruptCopy": "Text kopieren",
+    "corruptFile": "Text herunterladen",
+    "corruptNew": "Neues Spiel beginnen",
+    "bottleneck": "Das Wasser fließt nur so schnell wie die schwächste Spur. Bau dort, wo die Staumauer steht."
+  },
+  "share": {
+    "title": "Waterbearer",
+    "url": "waterbearer.jorven.de",
+    "town": "{land} · Stadt {n}",
+    "text": "Meine Stadt in Waterbearer"
+  },
+  "achievement": {
+    "firstBucket": {
+      "name": "Erster Eimer",
+      "desc": "Trag einen Eimer zu einem Haus."
+    },
+    "perfect10": {
+      "name": "Randvoll",
+      "desc": "Zehn Volltreffer in einer Stadt."
+    },
+    "bucket100": {
+      "name": "Hundert Gänge",
+      "desc": "Trag 100 Eimer in einer Stadt."
+    },
+    "bathtub": {
+      "name": "Eine Badewanne pro Sekunde",
+      "desc": "Liefere 150 Liter pro Sekunde."
+    },
+    "fireEngine": {
+      "name": "Tausend Liter",
+      "desc": "Liefere 1.000 Liter pro Sekunde."
+    },
+    "rome": {
+      "name": "So viel wie Rom",
+      "desc": "Liefere 11.600 L/s, so viel wie Rom nach antiken Angaben."
+    },
+    "thirsty25": {
+      "name": "Gute Nachbarschaft",
+      "desc": "Versorge 25 durstige Häuser in einer Stadt."
+    },
+    "storm5": {
+      "name": "Regenfänger",
+      "desc": "Fang fünf Gewitterwolken in einer Stadt."
+    },
+    "noLeakLeft": {
+      "name": "Kein Leck bleibt offen",
+      "desc": "Flick 30 Lecks von Hand, bevor der Trupp eines flickt."
+    },
+    "every25": {
+      "name": "Von allem fünfundzwanzig",
+      "desc": "Besitze 25 von jeder Bauform."
+    },
+    "chain": {
+      "name": "Eimerkette",
+      "desc": "Stell 25 Wasserträger ein."
+    },
+    "firstTown": {
+      "name": "Stadt fertig",
+      "desc": "Vollende deine erste Stadt."
+    },
+    "sixTowns": {
+      "name": "Sechs Landschaften",
+      "desc": "Vollende eine Stadt in jeder Landschaft."
+    },
+    "league": {
+      "name": "Bund der Städte",
+      "desc": "Vollende eine Stadt im Bund der Städte."
+    },
+    "knowledge100": {
+      "name": "Hundert Einsichten",
+      "desc": "Sammle 100 Ingenieurswissen."
+    }
+  },
+  "chronicle": {
+    "firstBucket": "Der erste Eimer erreicht ein Haus. Er bringt eine Münze.",
+    "firstPerfect": "Ein Eimer kommt randvoll hoch. Kein Tropfen geht verloren.",
+    "opening": "Der Meister trägt den ersten Eimer der neuen Stadt.",
+    "first": {
+      "well": "Neben dem ersten Brunnen wird ein zweiter gegraben.",
+      "wheel": "Zum ersten Mal dreht sich ein Schöpfrad im Bach.",
+      "spring": "Ein Quellhaus schließt sich über der Quelle am Hang.",
+      "pump": "Das erste Pumpwerk hebt Wasser den Hang hinauf.",
+      "dam": "Eine Talsperre schließt das Tal. Ein See beginnt zu wachsen.",
+      "carrier": "Der erste Träger nimmt ein Joch auf. Du kannst ruhen.",
+      "cart": "Ein Eselkarren rollt zwischen Brunnen und Stadt.",
+      "channel": "Die erste Rinne auf Bögen steht.",
+      "pipe": "Ein Druckrohr steigt zur Oberstadt hinauf.",
+      "aqueduct": "Das Doppelaquädukt trägt zwei Rinnen zugleich.",
+      "house": "Am Stadtrand steht ein neues Haus.",
+      "alley": "Die Häuser rücken zusammen. Die erste Gasse hat einen Brunnen.",
+      "market": "Ein Marktviertel öffnet sich um einen Brunnen.",
+      "bath": "Über dem ersten Badehaus steigt Dampf auf.",
+      "newtown": "Neben den alten Mauern wächst eine Neustadt."
+    },
+    "gift": {
+      "cart": "Der Müller leiht einen Esel. Der erste Karren ist frei.",
+      "alley": "Zehn Häuser ergeben eine Gasse. Die erste ist frei.",
+      "wheel": "Die Zunft baut ein Schöpfrad für zehn Brunnen."
+    },
+    "milestone": {
+      "10": "{name}: zehn Stück. Jedes leistet jetzt doppelt so viel.",
+      "25": "{name}: fünfundzwanzig. Die Leistung verdoppelt sich erneut.",
+      "50": "{name}: fünfzig. Die Arbeit ist jetzt Gewohnheit.",
+      "100": "{name}: hundert. Das Tal kennt den Klang."
+    },
+    "upgrade": {
+      "bucket": "Ein Ledereimer. Er fasst die Hälfte mehr.",
+      "yoke": "Ein Joch über den Schultern. Zwei Eimer pro Gang.",
+      "foremanC": "Ein Vorarbeiter wacht über die Träger und stellt ein.",
+      "sandFilter": "Sand reinigt das Wasser. Man zahlt mehr dafür.",
+      "cistern1": "Eine Zisterne wird in den Hang gegraben. Sie hält Wasser.",
+      "windlass": "Über dem Brunnen dreht sich eine Seilwinde.",
+      "pavedPaths": "Die Wege sind gepflastert. Karren sinken nicht mehr ein.",
+      "foremanS": "Ein Vorarbeiter übernimmt die Quellen.",
+      "foremanT": "Ein Vorarbeiter übernimmt die Stadt.",
+      "repairCrew": "Ein Wartungstrupp geht mit Leitern die Bögen ab.",
+      "cistern2": "Eine zweite Zisterne. Die Stadt hält mehr Wasser.",
+      "gravelFilter": "Kies und Sand: Das Wasser läuft klar.",
+      "guildSeal": "Die Zunft siegelt das Wasser. Sein Preis steigt.",
+      "limeMortar": "Kalkmörtel schließt die Fugen der Bögen.",
+      "townPlan": "Am Tor hängt ein Stadtplan. Die Straßen laufen gerade.",
+      "bookOfSprings": "Das Quellbuch nennt jede Quelle in den Hügeln.",
+      "clayPipes": "Tonrohre reichen bis in die Häuser. Hähne statt Krüge.",
+      "masterBuilder": "Ein Stadtbaumeister kommt mit Plänen unter dem Arm.",
+      "cistern3": "Eine dritte Zisterne. Die Kuppeln säumen den Hang.",
+      "waterRights": "Die Stadt erhält ihr Wasserrecht schriftlich.",
+      "sewers": "Kanäle laufen unter den Straßen. Die Luft wird klar.",
+      "treatment": "Die Kläranlage gibt sauberes Wasser an den Fluss zurück."
+    },
+    "phase": {
+      "2": "Helfer übernehmen das Tragen.",
+      "3": "Rinnen und Bögen: Das Wasser reist von selbst.",
+      "4": "Pumpen und Speicher: Das Wasser steigt bergauf.",
+      "5": "Kanalisation: Der Kreislauf des Wassers schließt sich."
+    },
+    "section": "Abschnitt {n} der großen Rinne ist gelegt.",
+    "firstWater": "Zum ersten Mal läuft Wasser über die Bögen.",
+    "complete": "Die Stadt ist fertig. Auf jedem Platz steigen Fontänen.",
+    "found": {
+      "river": "Im Flusstal wird eine Stadt gegründet.",
+      "hill": "Auf dem Hügel wird eine Stadt gegründet. Wasser muss steigen.",
+      "steppe": "In der Steppe wird eine Stadt gegründet. Der Weg ist lang.",
+      "lagoon": "In der Lagune wird eine Stadt gegründet. Die Brunnen sind salzig.",
+      "cliff": "Unter den Felsen wird eine Stadt gegründet.",
+      "oasis": "In der Oase wird eine Stadt gegründet. Die Hitze trinkt mit.",
+      "league": "Eine weitere Stadt tritt dem Bund der Städte bei."
+    },
+    "rain": {
+      "1": "Regen fällt auf die Rinnen. Die Stadt trinkt doppelt.",
+      "2": "Ein Gewitter zieht durch. Jede Rinne läuft."
+    },
+    "thirst": {
+      "1": "Ein Haus zeigt einen leeren Krug.",
+      "2": "Eine Familie wartet mit leerem Krug an der Tür.",
+      "3": "Ein neues Haus hat Durst.",
+      "4": "Am Stadtrand hat heute jemand kein Wasser."
+    },
+    "thirstServed": {
+      "1": "Der Meister bringt einen Eimer. Der Krug ist wieder voll.",
+      "2": "Ein voller Krug, ein Dank an der Tür.",
+      "3": "Das durstige Haus trinkt. Münzen wechseln die Hand."
+    },
+    "thirstMissed": {
+      "1": "Die Familie holt sich Wasser vom Fluss.",
+      "2": "Der leere Krug wird hineingetragen."
+    },
+    "leak": {
+      "1": "Ein Bogen leckt. Wasser läuft an den Steinen hinab.",
+      "2": "Eine Fuge gibt nach. Die Rinne verliert Wasser.",
+      "3": "Wasser tropft aus der Rinne auf die Felder.",
+      "4": "In der Rinne öffnet sich ein Riss."
+    },
+    "leakFixed": {
+      "1": "Das Leck ist dicht. Die Rinne läuft voll.",
+      "2": "Frischer Mörtel im Riss. Kein Tropfen geht verloren."
+    },
+    "leakAuto": "Der Wartungstrupp dichtet ein Leck ab.",
+    "inaugurated": {
+      "1": "{name}: mit dem ersten Eimer eingeweiht.",
+      "2": "Der erste Eimer weckt den neuen Bau: {name}."
+    },
+    "inauguratedAuto": "Ein Träger weiht den neuen Bau ein: {name}.",
+    "day": {
+      "1": "Tag {n} beginnt.",
+      "2": "Tag {n}. Die Träger brechen im Morgengrauen auf.",
+      "3": "Tag {n}. Nebel liegt über dem Bach.",
+      "4": "Tag {n}. Die Stadt erwacht mit fließendem Wasser."
+    },
+    "night": {
+      "1": "Die Nacht bricht an. In den Fenstern brennt Licht.",
+      "2": "Nacht. Die Rinnen laufen im Dunkeln weiter."
+    },
+    "flow": {
+      "f1": "Ein Liter pro Sekunde erreicht die Stadt.",
+      "f20": "Etwa so viel, wie ein Löschfahrzeug pumpt.",
+      "f150": "Eine Badewanne voll Wasser in jeder Sekunde.",
+      "f400": "So viel wie der Pont du Gard nach antiken Schätzungen.",
+      "f1157": "So viel wie die Aqua Virgo nach antiken Angaben.",
+      "f2500": "Ein olympisches Becken wäre in etwa 17 Minuten voll.",
+      "f11600": "So viel wie Rom nach antiken Angaben."
+    },
+    "achievement": "Erfolg: {name}.",
+    "welcome": "Zurück nach {time}. Die Zisternen sind voll.",
+    "foreman": "Ein Vorarbeiter kauft: {name}."
+  },
+  "stage": {
+    "1": "ein Brunnen und drei Häuser",
+    "2": "ein Dorf mit Trägern",
+    "3": "Bögen von den Hügeln bis zur Stadt",
+    "4": "Pumpen, Rohre und eine Oberstadt",
+    "5": "ein ganzes Tal mit Talsperre"
+  },
+  "debug": {
+    "title": "Debug",
+    "speed": "Tempo",
+    "phase": "Phase",
+    "coins": "+Münzen",
+    "thirst": "Durst",
+    "leak": "Leck",
+    "cloud": "Wolke",
+    "complete": "Fertig",
+    "found": "Gründen",
+    "state": "Zustand",
+    "marked": "Debug-Spielstand"
+  }
+}

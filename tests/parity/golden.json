@@ -1,0 +1,384 @@
+{
+ "town1_greedy": {
+  "done": 7847,
+  "first": {
+   "Ledereimer": 18,
+   "Tragjoch": 99,
+   "Brunnen": 154,
+   "Traeger": 174,
+   "Haus": 249,
+   "Eselkarren": 819,
+   "Gasse": 943,
+   "Schoepfrad": 1098,
+   "Vorarbeiter Leitung": 1531,
+   "Sandfilter": 1559,
+   "Zisterne I": 1585,
+   "Seilwinde": 1622,
+   "Marktviertel": 1719,
+   "Rinne": 2011,
+   "Pflasterwege": 2327,
+   "Quellfassung": 2601,
+   "Vorarbeiter Foerderung": 2718,
+   "Vorarbeiter Stadt": 2750,
+   "Wartungstrupp": 3839,
+   "Zisterne II": 3910,
+   "Kiesfilter": 4016,
+   "Badehaus": 4073,
+   "Druckrohr": 4111,
+   "Pumpwerk": 4663,
+   "Zunftsiegel": 4766,
+   "Kalkmoertel": 5045,
+   "Stadtplan": 5309,
+   "Quellbuch": 5462,
+   "Tonrohre": 5632,
+   "Neustadt": 5659,
+   "Doppelaquaedukt": 5676,
+   "Stadtbaumeister": 5896,
+   "Zisterne III": 5916,
+   "Talsperre": 5989,
+   "Wasserrecht": 6815,
+   "Kanalisation": 7530,
+   "Klaeranlage": 7847
+  },
+  "income": [
+   [
+    10,
+    4.34
+   ],
+   [
+    20,
+    26.34
+   ],
+   [
+    30,
+    111.33000000000003
+   ],
+   [
+    40,
+    274.59000000000003
+   ],
+   [
+    50,
+    485.71500000000003
+   ],
+   [
+    60,
+    1102.5300000000002
+   ],
+   [
+    70,
+    3407.8200000000006
+   ],
+   [
+    80,
+    8800.470000000001
+   ],
+   [
+    90,
+    37024.65000000001
+   ],
+   [
+    100,
+    274233.24
+   ],
+   [
+    110,
+    1022337.3600000001
+   ],
+   [
+    120,
+    5547682.080000001
+   ],
+   [
+    130,
+    12583254.96
+   ]
+  ],
+  "zeroGain": 0,
+  "pause": 106
+ },
+ "town1_saving": {
+  "done": 7430,
+  "first": {
+   "Ledereimer": 18,
+   "Traeger": 113,
+   "Brunnen": 121,
+   "Tragjoch": 174,
+   "Haus": 249,
+   "Eselkarren": 818,
+   "Gasse": 943,
+   "Vorarbeiter Leitung": 1019,
+   "Schoepfrad": 1157,
+   "Sandfilter": 1301,
+   "Zisterne I": 1353,
+   "Seilwinde": 1479,
+   "Marktviertel": 1700,
+   "Pflasterwege": 1995,
+   "Vorarbeiter Foerderung": 2157,
+   "Vorarbeiter Stadt": 2216,
+   "Rinne": 2307,
+   "Quellfassung": 2794,
+   "Wartungstrupp": 3452,
+   "Druckrohr": 3880,
+   "Badehaus": 3996,
+   "Zisterne II": 4124,
+   "Kiesfilter": 5138,
+   "Zunftsiegel": 5187,
+   "Kalkmoertel": 5238,
+   "Pumpwerk": 5269,
+   "Stadtplan": 5393,
+   "Quellbuch": 5537,
+   "Tonrohre": 5961,
+   "Stadtbaumeister": 6009,
+   "Zisterne III": 6056,
+   "Doppelaquaedukt": 6090,
+   "Neustadt": 6163,
+   "Talsperre": 6444,
+   "Wasserrecht": 6805,
+   "Kanalisation": 7347,
+   "Klaeranlage": 7430
+  },
+  "income": [
+   [
+    10,
+    4.34
+   ],
+   [
+    20,
+    23.28
+   ],
+   [
+    30,
+    111.36000000000001
+   ],
+   [
+    40,
+    252.10500000000005
+   ],
+   [
+    50,
+    445.56000000000006
+   ],
+   [
+    60,
+    1104.18
+   ],
+   [
+    70,
+    1752.9600000000003
+   ],
+   [
+    80,
+    2310.3
+   ],
+   [
+    90,
+    11300.130000000003
+   ],
+   [
+    100,
+    105634.62000000002
+   ],
+   [
+    110,
+    348514.92000000004
+   ],
+   [
+    120,
+    2912799.6000000006
+   ]
+  ],
+  "zeroGain": 0,
+  "pause": 116
+ },
+ "town1_greedy_events": {
+  "done": 6469,
+  "first": {
+   "Ledereimer": 18,
+   "Tragjoch": 99,
+   "Brunnen": 154,
+   "Traeger": 174,
+   "Haus": 249,
+   "Eselkarren": 707,
+   "Gasse": 831,
+   "Schoepfrad": 972,
+   "Vorarbeiter Leitung": 1374,
+   "Sandfilter": 1403,
+   "Zisterne I": 1428,
+   "Seilwinde": 1466,
+   "Marktviertel": 1591,
+   "Rinne": 1632,
+   "Pflasterwege": 2035,
+   "Quellfassung": 2373,
+   "Vorarbeiter Foerderung": 2375,
+   "Vorarbeiter Stadt": 2409,
+   "Wartungstrupp": 3326,
+   "Zisterne II": 3432,
+   "Kiesfilter": 3485,
+   "Badehaus": 3598,
+   "Druckrohr": 3649,
+   "Zunftsiegel": 3980,
+   "Pumpwerk": 3990,
+   "Kalkmoertel": 3990,
+   "Stadtplan": 4514,
+   "Quellbuch": 4575,
+   "Tonrohre": 4703,
+   "Neustadt": 4730,
+   "Doppelaquaedukt": 4730,
+   "Stadtbaumeister": 4730,
+   "Zisterne III": 4880,
+   "Talsperre": 4969,
+   "Wasserrecht": 5754,
+   "Kanalisation": 6385,
+   "Klaeranlage": 6469
+  },
+  "income": [
+   [
+    10,
+    9.780000000000001
+   ],
+   [
+    20,
+    37.24
+   ],
+   [
+    30,
+    151.89000000000001
+   ],
+   [
+    40,
+    381.6600000000001
+   ],
+   [
+    50,
+    927.1200000000001
+   ],
+   [
+    60,
+    3465.8700000000003
+   ],
+   [
+    70,
+    12654.810000000001
+   ],
+   [
+    80,
+    185845.68000000005
+   ],
+   [
+    90,
+    804555.3600000001
+   ],
+   [
+    100,
+    5031452.160000001
+   ]
+  ],
+  "zeroGain": 0,
+  "pause": 81
+ },
+ "chain_greedy": [
+  7847,
+  2604,
+  2736,
+  3531,
+  3620,
+  4607,
+  3635,
+  3876,
+  3548,
+  3819,
+  3422,
+  3529,
+  3132,
+  3333,
+  2997,
+  3290,
+  2955,
+  3023,
+  2716,
+  2906
+ ],
+ "chain4_greedy": [
+  7847,
+  2604,
+  2736,
+  3531,
+  3620,
+  4607,
+  3635,
+  3876,
+  3548,
+  3819,
+  3422,
+  3529,
+  3132,
+  3333,
+  2997,
+  3290,
+  2955,
+  3023,
+  2716,
+  2906
+ ],
+ "types_greedy": {
+  "Alle 5 min, Fenster sichtbar": 10199,
+  "Alle 5 min, Tab verdeckt": 8401,
+  "Alle 30 min, Fenster sichtbar": 14192,
+  "Alle 30 min, Tab verdeckt": 18601,
+  "Gelegentlich 4 h": 44701,
+  "Zweimal taeglich": 130801
+ },
+ "chain_saving": [
+  7430,
+  2313,
+  2319,
+  2827,
+  2877,
+  3369,
+  2738,
+  2897,
+  2658,
+  3005,
+  2768,
+  2521,
+  2371,
+  2461,
+  2318,
+  2578,
+  2388,
+  2241,
+  2072,
+  2211
+ ],
+ "chain4_saving": [
+  7430,
+  2297,
+  2319,
+  2816,
+  2877,
+  3369,
+  2738,
+  2897,
+  2658,
+  3005,
+  2768,
+  2521,
+  2371,
+  2461,
+  2318,
+  2578,
+  2388,
+  2241,
+  2072,
+  2211
+ ],
+ "types_saving": {
+  "Alle 5 min, Fenster sichtbar": 8532,
+  "Alle 5 min, Tab verdeckt": 9601,
+  "Alle 30 min, Fenster sichtbar": 13278,
+  "Alle 30 min, Tab verdeckt": 18601,
+  "Gelegentlich 4 h": 59101,
+  "Zweimal taeglich": 130801
+ }
+}

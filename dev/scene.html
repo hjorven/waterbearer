@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; worker-src 'self'; script-src 'self'; connect-src 'self' ws:; img-src 'self' data:">
+<title>Waterbearer scene harness</title>
+<link rel="stylesheet" href="./scene.css">
+</head>
+<body>
+<div id="app">
+  <header id="head"><span class="title">Waterbearer</span> <span id="info" class="mono"></span></header>
+  <canvas id="ov"></canvas>
+  <main id="main"><canvas id="stage"></canvas><div id="drawer"></div><div id="side"></div></main>
+</div>
+<script type="module" src="./scene.ts"></script>
+</body>
+</html>

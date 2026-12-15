@@ -1,0 +1,22 @@
+@font-face { font-family: "Instrument Serif"; src: url("/fonts/instrument-serif-latin-400-normal.woff2") format("woff2"); font-style: normal; }
+@font-face { font-family: "Instrument Serif"; src: url("/fonts/instrument-serif-latin-400-italic.woff2") format("woff2"); font-style: italic; }
+@font-face { font-family: "Inter Tight"; src: url("/fonts/inter-tight-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "IBM Plex Mono"; src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+html, body { margin: 0; height: 100%; background: hsl(196 45% 94%); color: hsl(196 48% 11%); font-family: "Inter Tight", sans-serif; overflow: hidden; }
+#app { position: absolute; inset: 0; display: flex; flex-direction: column; }
+#head { height: 56px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 20px; border-bottom: 1px solid currentColor; box-sizing: border-box; }
+.title { font-family: "Instrument Serif", serif; font-size: 28px; }
+.mono { font-family: "IBM Plex Mono", monospace; font-size: 13px; }
+#ov { display: none; height: 30px; width: 100%; flex: none; border-bottom: 1px solid currentColor; }
+#main { position: relative; flex: 1; display: flex; min-height: 0; }
+#stage { display: block; flex: 1; min-width: 0; height: 100%; image-rendering: pixelated; touch-action: none; }
+#side { width: 380px; flex: none; border-left: 1px solid currentColor; }
+#drawer { display: none; position: absolute; left: 0; right: 0; bottom: 0; background: hsl(196 45% 94%); border-top: 2px solid currentColor; }
+body.tab #side { width: 340px; }
+body.phone #side { display: none; }
+body.phone #ov { display: block; }
+body.phone #head { height: 48px; }
+body.phone #drawer { display: block; height: 44%; }
+body.contact { overflow: auto; }
+body.contact #app { position: static; }
+body.contact #side, body.contact #ov, body.contact #drawer { display: none; }
