@@ -64,8 +64,9 @@ npm run build
 npx wrangler deploy
 ```
 
-Pushes to `main` deploy automatically (`.github/workflows/deploy.yml`, needs the
-repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`).
+Pushes to `main` deploy automatically through Cloudflare Workers Builds, which is
+connected to this repository (build command `npm run build`, deploy command
+`npx wrangler deploy`). GitHub Actions only runs checks (`.github/workflows/ci.yml`).
 
 ### One address only
 
