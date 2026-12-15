@@ -227,14 +227,44 @@ export class Controller {
     const finis = this.city.nr === 7 && !this.game.meta.momentsSeen.includes('beat:ending');
     const show = () => showTitle(this.game, {
       found: () => this.doFound(),
-      keep: () => { this.titleShown = false; },
+      keep: () => { this.titleShown = false; if (finis) this.scene.setCamera?.({ kind: 'play' }); },
       share: () => this.share(false),
     }, finis);
     if (finis) {
       this.game.meta.momentsSeen.push('beat:ending');
-      if (this.scene.playEnding) this.scene.playEnding(this.app.view(performance.now() / 1000), show);
+      if (this.scene.playEnding) this.playEnding(show);
       else show();
     } else show();
+  }
+
+  /** The end (plan v2 a.7, review 2 M6): a clean plate over the ride through the seven landscapes, the
+   *  name of each landscape as it passes, the caption and, one by one, the three closing lines. */
+  private playEnding(show: () => void) {
+    const root = this.app.root;
+    const cap = this.app.caption;
+    const label = document.createElement('p');
+    label.className = 'end-land';
+    label.setAttribute('aria-hidden', 'true');
+    this.app.plate.plate.append(label);
+    root.classList.add('ending');
+    cap.hideLine();
+    cap.caption(t('story.ending.caption'), { initial: true });
+    const timers = ['story.ending.l1', 'story.ending.l2', 'story.ending.l3'].map((k, i) => window.setTimeout(() => cap.caption(t(k), { append: true, small: true }), 3500 + i * 2500));
+    const scene = this.scene as SceneApi & { endingLand?: () => string | null };
+    let last = '';
+    const tick = window.setInterval(() => {
+      const l = scene.endingLand?.() ?? null;
+      const s = l ? t(`land.${l}.name`) : '';
+      if (s !== last) { last = s; label.textContent = s; }
+    }, 120);
+    this.scene.playEnding!(this.app.view(performance.now() / 1000), () => {
+      window.clearInterval(tick);
+      for (const tm of timers) window.clearTimeout(tm);
+      label.remove();
+      root.classList.remove('ending');
+      cap.closeCaption(false);
+      show();
+    });
   }
 
   doFound() {

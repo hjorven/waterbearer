@@ -111,20 +111,22 @@ async function boot() {
     toggle(document.documentElement, 'large', s.largeText);
     toggle(document.documentElement, 'no-motion', app ? app.reducedMotion() : s.motion === 'reduced');
     toggle(document.documentElement, 'clear', s.clearSurfaces);
-    audio.setVolumes(s.sfx, s.ambience, s.muted);
+    // review 2 M12 (plan v2 f): no sound before the player chose it with the bell (or the book's switch);
+    // a tap on the well or any other button never starts it
+    audio.setVolumes(s.sfx, s.ambience, s.muted || !game.meta.hints.soundOn);
     session.rev++;
   };
   const setSetting = <K extends keyof Settings>(k: K, v: Settings[K]) => {
+    if (k === 'muted' && v === false) game.meta.hints.soundOn = 1;
     game.settings[k] = v;
     applySettings();
     persist.save();
   };
   // the bell starts struck through; the first tap switches sound on (not over), plan v2 f
   const toggleSound = () => {
-    const was = audio.running() && !game.settings.muted;
-    audio.unlock();
-    if (!was && !audio.running()) { setSetting('muted', false); return; }
-    setSetting('muted', !game.settings.muted);
+    const on = !!game.meta.hints.soundOn && !game.settings.muted;
+    setSetting('muted', on);
+    if (!on) audio.unlock();
   };
 
   const app = createApp(appEl, canvas, session, scene, audio, clock, {
@@ -139,6 +141,7 @@ async function boot() {
     version: VERSION,
     debug,
     settings: () => game.settings,
+    soundOff: () => game.settings.muted || !game.meta.hints.soundOn,
     set: setSetting,
     setLang: (l) => {
       game.settings.lang = l;
@@ -209,7 +212,7 @@ async function boot() {
 
   // audio unlock on a real gesture: pointerdown and pointerup/click (WebKit), keys (plan v2 f)
   for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, () => audio.unlock(), { passive: true, capture: true });
-  window.setInterval(() => app.setSound(audio.running() && !game.settings.muted), 300);
+  window.setInterval(() => app.setSound(audio.running() && !game.settings.muted && !!game.meta.hints.soundOn), 300);
   app.setSound(false);
   window.setInterval(() => app.bookDot(!!game.meta.hints.backupDot), 1000);
 

@@ -157,7 +157,13 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
     tap: (tg) => hooks.stageTap(tg),
     carry: (tg) => { if (hand.carry(tg)) coach.input(); },
     crankStart: () => crankStarted(),
-    figure: (id: FigureId) => story.figureTapped(id),
+    // review 2 M2: while a bucket is ready, a tap at the old woman (she stands at house 1) carries it
+    // there; her line comes again only when nothing is being carried, and never twice in a row
+    figure: (id: FigureId) => {
+      if (hand.holding()) { if (id === 'oldWoman') hooks.stageTap({ kind: 'house', index: 0 }); return; }
+      if (banners.active()) return;
+      story.figureTapped(id);
+    },
     input: () => { hooks.input(); coach.input(); },
     zoomAllowed: () => coach.stage('zoom'),
     skipCard: () => story.skipCard(),
@@ -289,8 +295,10 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
     stepOk = !!step.key && shown.some((o) => o.key === step.key && o.ok);
     cart.update(goals);
     toggle(cart.chapter, 'can-found', c.complete);
-    if (!cart.chapter.hidden) {
-      const below = `${Math.round(cart.chapter.offsetTop + cart.chapter.offsetHeight + 4)}px`;
+    {
+      // the chronicle line never runs under the seal or the bell (fix 2: SE, phase 5)
+      const chap = cart.chapter.hidden ? 0 : cart.chapter.offsetTop + cart.chapter.offsetHeight;
+      const below = `${Math.round(Math.max(chap, sealBtn.offsetTop + sealBtn.offsetHeight) + 4)}px`;
       if (plate.plate.style.getPropertyValue('--below-chap') !== below) plate.plate.style.setProperty('--below-chap', below);
     }
     attr(cart.chapter, 'role', c.complete ? 'button' : null);
@@ -350,7 +358,14 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
     let a: GhostAction | null = null;
     let p: { x: number; y: number } | null = null;
     if (c.thirst && coach.allowed('thirst')) { a = 'thirst'; p = at({ kind: 'thirst', id: c.thirst.id }); }
-    else if (hand.holding()) { a = 'house'; p = at({ kind: 'house', index: 0 }); }
+    else if (hand.holding()) {
+      a = 'house';
+      p = at({ kind: 'house', index: 0 });
+      // review 2 N2: the fingertip on the door, not in the air over the roof
+      const top = scene.screenPos({ kind: 'house', index: 0 });
+      const box = top && (scene as { solids?: () => { x: number; y: number; w: number; h: number }[] }).solids?.().find((b) => b.x <= top.x && top.x <= b.x + b.w && Math.abs(b.y - top.y) < 6);
+      if (p && box && top) p = { x: p.x, y: p.y + box.h * 0.72 };
+    }
     else if (hand.state === 'idle' && c.stats.buckets === 0) { a = 'crank'; p = at({ kind: 'well' }); }
     else if (step.key && stepOk && c.count.carrier === 0) {
       // the hand shows the same plate as the line and the manicule

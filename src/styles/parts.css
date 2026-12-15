@@ -17,6 +17,12 @@
 .cart-mid::before { content: ""; position: absolute; left: 0; right: 0; top: 2px; bottom: 2px; border-top: 0.6px solid var(--ink); border-bottom: 0.6px solid var(--ink); pointer-events: none; }
 .cart-l1 { display: flex; align-items: center; gap: 7px; font-family: var(--sc); font-size: 13.5px; letter-spacing: 0.07em; line-height: 1; }
 .cart-l1 .marks { width: 62px; height: 11px; flex: none; }
+/* the goal sets the cartouche's width (never squeezed by line 2); only a goal wider than the cartouche
+   may ever shrink, after its spacing closed (review 2 M5) */
+.cart-goal { flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; }
+.cart-l1 { max-width: 100%; }
+.cart-l1.tight { letter-spacing: 0.015em; gap: 4px; }
+.cart-l1.tight .cart-goal { flex-shrink: 1; min-width: 0; }
 .cart-l2 { font-family: var(--title); font-size: 21px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 /* chapter line (level 2) */
@@ -55,7 +61,7 @@
 .cap-title { display: none; text-align: center; font-family: var(--sc); font-size: 15px; letter-spacing: 0.14em; margin-bottom: 8px; }
 .capfield.with-title .cap-title { display: block; }
 .cap-lines { max-width: 34em; margin: 0 auto; }
-.cap-line { margin: 0 0 6px; font-style: italic; font-size: 21px; line-height: 1.22; animation: printin 0.4s steps(4) both; }
+.cap-line { margin: 0 0 6px; font-style: italic; font-size: 21px; line-height: 1.22; animation: printin 0.4s steps(4) both; text-wrap: balance; }
 .initial {
   float: left; width: 56px; height: 56px; margin: 3px 10px 0 0;
   border: 4px double var(--ink); display: grid; place-items: center; position: relative;
@@ -282,6 +288,9 @@
 #game[data-device="phone"] .cart-l1 { letter-spacing: 0.035em; gap: 5px; }
 #game[data-device="phone"] .cart-l1 .marks { width: 54px; }
 .cart-goal { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* tight line 1 must win over the device rules above (review 2 M5: goal or 5th mark cut on phones) */
+#game .cart-l1.tight { letter-spacing: 0.01em; gap: 4px; }
+#game .cart-l1.tight .marks { width: 48px; }
 .strip .lanetag .nw { display: none; }
 #game[data-device="phoneLandscape"] .strip .lanetag .nw { display: inline; }
 #game[data-device="phone"] .chapter { flex-direction: column; gap: 1px; height: auto; padding: 0 8px 3px; }
@@ -316,7 +325,9 @@
 .strip .qty.in-strip .q.on { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 .strip .qtycyc { width: 46px; min-height: 44px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .qtycyc .qv { font-family: var(--sc); font-size: 15px; letter-spacing: 0.04em; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-.qtycyc .qn { font-size: 13px; font-style: italic; line-height: 1; }
+/* review 2 M4: the word stands upright like the lane labels, so it never reaches the cut third plate */
+.qtycyc .qn { font-size: 13px; font-style: italic; line-height: 1; writing-mode: vertical-rl; rotate: 180deg; white-space: nowrap; margin-top: 4px; }
+.strip .qtycyc { margin-left: 5px; }
 .strip .qty.off, .strip .qtycyc.off { display: none; }
 #game[data-device="phone"] .strip .qty.in-strip { display: none; }
 #game:not([data-device="phone"]) .strip .qtycyc { display: none; }
@@ -376,6 +387,7 @@
 #game[data-device="phoneLandscape"] .meter { bottom: -10px; }
 /* cartouche line 2 never cut (review 06 H7): see cartouche.ts fitFamilies */
 .cart-l2 { text-overflow: clip; }
+.cart-l2.snug { font-size: 19px; letter-spacing: -0.005em; }
 .cart-l2.tight { font-size: 17px; letter-spacing: -0.01em; }
 /* review 06 M8: the meter stays whole inside the window on tablet landscape and PC */
 #game[data-device="tabletLandscape"] .meter, #game[data-device="desktop"] .meter { bottom: -12px; }
@@ -417,3 +429,12 @@
 #game[data-device="desktop"] .site .tag-n { font-size: 14.5px; }
 #game[data-device="desktop"] .site .tag-p { font-size: 15.5px; }
 .cart-l2.tighter { font-size: 15.5px; letter-spacing: -0.015em; }
+/* phones: the cartouche takes the room between the seal and the bell, so line 1 keeps goal and all five marks (review 2 M5) */
+#game[data-device="phone"] .cartouche { max-width: calc(100% - 104px); }
+#game[data-device="phone"] .cartouche .scroll { width: 24px; }
+#game[data-device="phone"] .cart-mid { padding-left: 3px; padding-right: 3px; }
+#game[data-device="phone"] .seal-btn { left: 4px; }
+#game[data-device="phone"] .bell-btn { right: 4px; }
+/* a folded chapter line (a chronicle line shown in its place) wraps inside the chapter's width instead
+   of running under the seal label (fix 2: SE, phase 5) */
+#game[data-device="phone"] .chapter.folded .chap-fold { display: block; max-width: 100%; white-space: normal; text-align: center; line-height: 1.12; }

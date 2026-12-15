@@ -58,3 +58,6 @@
 /* ---------------- devices ---------------- */
 #game:not([data-device="phone"]) .corner { scale: 1.12; transform-origin: 50% 0; }
 #game[data-device="phoneLandscape"] .corner { scale: 1; top: 6px; }
+/* review 2 N5: the bell lies on a paper disc with a fine ring like the seal, so it reads on hatching,
+   on roofs and at night */
+.bell-btn svg { background: var(--paper); border-radius: 50%; box-sizing: border-box; border: 1px solid var(--ink); padding: 2px; }

@@ -8,7 +8,7 @@ import { lanes, typeThreshold, upgradeVisible } from '../core/economy';
 import { goalOf, phaseOf } from '../core/phases';
 import type { Game } from '../core/state';
 import type { FigureId, FigureState, SceneApi } from '../render/api';
-import { t } from '../i18n';
+import { t, townName } from '../i18n';
 import type { Caption } from '../ui/caption';
 import { entryText, type Entry } from '../ui/chronicle';
 
@@ -194,7 +194,7 @@ export class Story {
           const land = c.nr >= 7 ? 'league' : c.land;
           const id = `complete@${c.nr}`;
           this.riverFrom = this.now();
-          this.push({ id, beat: id, rank: 0, dur: 6, untilMoment: true, run: () => { this.ui.caption.caption(t(`story.end.${land}`, { land: t(`land.${c.land}.name`) }), { initial: true }); this.pendingTitle = true; } });
+          this.push({ id, beat: id, rank: 0, dur: 6, untilMoment: true, run: () => { this.ui.caption.caption(t(`story.end.${land}`, { land: townName(c.nr, c.land) }), { initial: true }); this.pendingTitle = true; } });
           break;
         }
         default: break;

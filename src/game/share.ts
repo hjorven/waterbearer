@@ -1,7 +1,7 @@
 // Share an image of the town (design 8.9): navigator.share with a file, else a download.
 import type { SceneApi, SceneView } from '../render/api';
 import type { Game } from '../core/state';
-import { t } from '../i18n';
+import { t, townName } from '../i18n';
 import { dayOf } from '../ui/chronicle';
 
 export function download(blob: Blob, name: string) {
@@ -19,7 +19,7 @@ export async function shareTown(scene: SceneApi, view: SceneView, g: Game, portr
   const [w, hh] = portrait ? [1080, 1350] : [1600, 900];
   const canvas = scene.snapshot(w, hh, view, {
     title: t('game.title'),
-    town: t('share.town', { land: t(`land.${g.city.land}.name`), n: g.city.nr }),
+    town: t('share.town', { land: townName(g.city.nr, g.city.land), n: g.city.nr }),
     day: t('ui.day', { n: dayOf(g.city.t) }),
     url: t('share.url'),
   });

@@ -15,6 +15,8 @@ export interface SettingsCtx {
   hintsOff(): boolean;
   setHintsOff(v: boolean): void;
   turnHint(): boolean;
+  /** Sound is off (muted, or never switched on with the bell). */
+  soundOff?(): boolean;
 }
 
 function opts<T extends string | number>(label: string, cur: T, list: [T, string][], pick: (v: T) => void) {
@@ -50,7 +52,7 @@ export function settingsTab(ctx: SettingsCtx, redraw: () => void) {
   const sound = h('div', { class: 'set' }, h('span', { class: 'lbl', text: t('settings.sound') }),
     slider(t('settings.sfx'), s.sfx, (v) => ctx.set('sfx', v)),
     slider(t('settings.ambience'), s.ambience, (v) => ctx.set('ambience', v)),
-    check(t('settings.mute'), s.muted, (v) => set('muted', v)),
+    check(t('settings.mute'), ctx.soundOff ? ctx.soundOff() : s.muted, (v) => set('muted', v)),
     h('p', { class: 'soft', text: t('settings.silentHint') }));
   box.append(sound);
 

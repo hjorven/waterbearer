@@ -339,7 +339,8 @@ export class Vignettes {
   private queue: { key: string; s: VignetteSubject; w: number; h: number; dpr: number; flat: boolean; pal: Palette }[] = [];
   private n = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
-  palette: Palette = { water: '#0092c4', hue: 196 };
+  // fixed paper and ink from the start (review 2 N8: a plate drawn before the first frame got a bluish paper)
+  palette: Palette = { water: '#0092c4', hue: 38, paper: '#F6F1E6', ink: '#1E1A15' };
   flat = false;
 
   get(s: VignetteSubject, cssW: number, cssH: number, dpr: number, onReady?: () => void): HTMLCanvasElement | null {

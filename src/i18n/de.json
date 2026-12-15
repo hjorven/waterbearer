@@ -135,7 +135,7 @@
     "cistern2": {
       "name": "Zisterne II",
       "short": "Zisterne II",
-      "desc": "Das erste Band der Abwesenheit dauert 4 Stunden."
+      "desc": "Länger weg? Der gute Anteil hält 4 Stunden."
     },
     "gravelFilter": {
       "name": "Kiesfilter",
@@ -175,7 +175,7 @@
     "cistern3": {
       "name": "Zisterne III",
       "short": "Zisterne III",
-      "desc": "Das erste Band der Abwesenheit dauert 6 Stunden."
+      "desc": "Länger weg? Der gute Anteil hält 6 Stunden."
     },
     "waterRights": {
       "name": "Wasserrecht",
@@ -204,7 +204,7 @@
     },
     "clearWater": {
       "name": "Klärwissen",
-      "desc": "Abwesenheit bringt 80 % statt 60 % im ersten Band."
+      "desc": "Kurz weg? Du behältst 80 statt 60 %."
     },
     "repairStart": {
       "name": "Wartungstrupp",
@@ -232,10 +232,11 @@
     },
     "offline100": {
       "name": "Volle Zisternen",
-      "desc": "Abwesenheit bringt 100 % im ersten Band."
+      "desc": "Kurz weg? Du behältst alles."
     }
   },
   "land": {
+    "leagueTown": "Bundesstadt {n}",
     "river": {
       "name": "Das Flusstal",
       "rule": "Keine besondere Regel. Die Stadt zum Lernen."
@@ -286,10 +287,10 @@
     "townLand": {
       "hill": "Wasser den Hügel hinauf",
       "steppe": "Hol die ferne Quelle heim",
-      "lagoon": "Süßes Wasser für die Lagune",
+      "lagoon": "Süßwasser für die Lagune",
       "cliff": "Ein Bad für die Oberstadt",
       "oasis": "Halt Wasser in der Oase",
-      "league": "Den Fluss zum Bund führen"
+      "league": "Tritt dem Bund bei"
     },
     "families": "{n} Familien sind daheim",
     "townStayed": "{n} Familien sind geblieben",
@@ -491,7 +492,7 @@
   "found": {
     "title": "Stadt fertig",
     "heading": "Neue Stadt gründen",
-    "knowledge": "+{n} Ingenieurswissen",
+    "knowledge": "Was du hier gelernt hast: Wasser bringt ab jetzt {pct} % mehr.",
     "total": "{n} Wissen insgesamt, jeder Punkt +10 % auf den Wasserpreis",
     "talents": "Neue Talente",
     "noTalents": "Diesmal kein neues Talent.",
@@ -692,7 +693,7 @@
   "chronicle": {
     "firstBucket": "Der erste Eimer erreicht ein Haus. Er bringt eine Münze.",
     "firstPerfect": "Ein Eimer kommt randvoll hoch. Kein Tropfen geht verloren.",
-    "opening": "Der Meister trägt den ersten Eimer der neuen Stadt.",
+    "opening": "Ein erster Eimer für die neue Stadt.",
     "first": {
       "well": "Neben dem ersten Brunnen wird ein zweiter gegraben.",
       "wheel": "Zum ersten Mal dreht sich ein Schöpfrad im Bach.",
@@ -857,7 +858,7 @@
     "firstWater": "Wasser läuft über die Bögen. Alle kommen heraus.",
     "leak": "Ein Riss in der Rinne.",
     "cloud": "Eine Gewitterwolke: eine Minute Regen.",
-    "inaug": "{name} wartet auf den ersten Eimer.",
+    "inaug": "{name} wird eingeweiht: Bring den ersten Eimer.",
     "complete": "Sauberes Wasser fließt zurück. Unterhalb läuft der Fluss wieder voll.",
     "title": {
       "river": "Das Flusstal trinkt wieder.",
@@ -883,7 +884,7 @@
       "lagoon": "Kies und Sand: Die Lagune trinkt süßes Wasser.",
       "cliff": "Dampf über den Klippen. Die Oberstadt kommt zum Feiern herunter.",
       "oasis": "Schatten über den Rinnen. Die Oase behält ihr Wasser.",
-      "league": "{land} tritt dem Bund bei. Der Fluss läuft ein Stück weiter."
+      "league": "Eine Stadt mehr im Bund. Der Fluss läuft ein Stück weiter."
     },
     "ending": {
       "caption": "Der Fluss läuft wieder voll, von den Hügeln bis zum Meer.",
@@ -892,7 +893,8 @@
       "l3": "Gib zurück, was du nimmst."
     },
     "finis": "Finis",
-    "letterFrom": "Ein Brief aus {land}"
+    "letterFrom": "Ein Brief aus {land}",
+    "letterLeague": "Ein Brief vom Bund der Städte"
   },
   "banner": {
     "oldWoman": "Der erste volle Krug seit Wochen.",

@@ -7,7 +7,7 @@ import { TALENTS } from '../core/config';
 import { lanes } from '../core/economy';
 import { landFor, talentsFor, type Game } from '../core/state';
 import type { HitTarget, SceneApi } from '../render/api';
-import { price as fmtCoins, num, rate, t } from '../i18n';
+import { price as fmtCoins, num, rate, t, townName } from '../i18n';
 import { attr, clear, h, text, toggle } from './dom';
 import { coin, damSign } from './ornament';
 import { LANE_ORDER, offers, upcoming, type Offer, type OfferLane } from './offers';
@@ -125,7 +125,7 @@ export function createBook(ctx: BookCtx) {
   function updateLedger(locked: boolean) {
     const g = ctx.game();
     const c = g.city;
-    text(landDay, t('ui.landDay', { land: t(`land.${c.land}.name`), n: dayOf(c.t) }));
+    text(landDay, t('ui.landDay', { land: townName(c.nr, c.land), n: dayOf(c.t) }));
     text(carryB, ctx.carryLabel());
     carryB.disabled = !ctx.canCarry();
     crankB.disabled = !ctx.canCrank();
@@ -205,7 +205,7 @@ export function createBook(ctx: BookCtx) {
     if (!g.meta.chronicle.length) box.append(h('p', { text: t('menu.emptyChronicle') }));
     const towns = [...new Set(g.meta.chronicle.map((e) => e.town))].sort((a, b) => b - a);
     for (const nr of towns) {
-      box.append(h('h3', { text: t('menu.town', { n: nr, land: t(`land.${landFor(nr)}.name`) }) }));
+      box.append(h('h3', { text: t('menu.town', { n: nr, land: townName(nr, landFor(nr)) }) }));
       const ul = h('ul', { class: 'chr' });
       for (const e of g.meta.chronicle.filter((x) => x.town === nr).reverse()) {
         ul.append(h('li', { class: isRoutine(e) ? 'rt' : '' }, h('b', { text: t('ui.dayShort', { n: e.day }) }), ' ', entryText(e)));

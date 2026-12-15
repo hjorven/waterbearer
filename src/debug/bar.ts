@@ -6,7 +6,6 @@ import { buyOne, buyUpgrade } from '../core/buy';
 import { has, income, nextCost, upgradeCost } from '../core/economy';
 import type { GameEvent } from '../core/events';
 import { phaseOf } from '../core/phases';
-import { defaultZoom } from '../render/camera';
 import { t } from '../i18n';
 import { h } from '../ui/dom';
 import type { App } from '../game/app';
@@ -59,9 +58,8 @@ export function installDebug(ctl: Controller, app: App, save: () => void) {
     app.story.firstInput();
     app.caption.closeCaption(false);
     for (let i = 0; i < 10 && ctl.scene.momentPlaying(); i++) ctl.scene.skipMoment();
-    const want = Math.min(ctl.scene.maxZoom(), defaultZoom(phaseOf(c()), app.device() === 'phone'));
-    for (let i = 0; i < 9 && ctl.scene.zoomLevel() < want; i++) ctl.scene.zoomOut();
-    for (let i = 0; i < 9 && ctl.scene.zoomLevel() > want; i++) ctl.scene.zoomIn();
+    // the scene keeps its own play zoom (a forced zoom here counted as a player's zoom and turned the
+    // automatic framing off, review 2 H2)
   }
 
   const pre = h('pre', { hidden: true });

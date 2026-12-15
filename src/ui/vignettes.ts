@@ -20,10 +20,13 @@ export function vignetteEl(scene: SceneApi, subject: VignetteSubject, cssW: numb
   c.height = Math.max(1, Math.round(cssH * dpr));
   if (typeof scene.vignette === 'function') {
     try {
-      const v = scene.vignette(subject, cssW, cssH, dpr, () => {
-        const again = scene.vignette!(subject, cssW, cssH, dpr);
+      // when the palette changed while this one was drawn, ask again (never leave the plate blank)
+      let tries = 0;
+      const ready = () => {
+        const again = scene.vignette!(subject, cssW, cssH, dpr, ++tries < 3 ? ready : undefined);
         if (again) copy(again, c);
-      });
+      };
+      const v = scene.vignette(subject, cssW, cssH, dpr, ready);
       if (v) copy(v, c);
       return c;
     } catch {

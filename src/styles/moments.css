@@ -35,3 +35,17 @@
 .wax-btn.broken .crack { display: inline; }
 .wax-btn.broken .wax { rotate: -4deg; }
 .wax-l { font-family: var(--sc); font-size: 15px; letter-spacing: 0.06em; margin-top: 4px; }
+
+/* review 2 M7: nothing of the strip shows under an open sheet */
+#game.veiled .strip, #game.veiled .jugbtn, #game.veiled .meter { visibility: hidden; }
+
+/* review 2 M6: the end is a clean plate: the ride through the seven landscapes, their names, the caption */
+#game.ending .strip, #game.ending .meter, #game.ending .over, #game.ending .chapter, #game.ending .chronicle,
+#game.ending .nowline, #game.ending .jugbtn { visibility: hidden; }
+.end-land {
+  position: absolute; top: 52px; left: 50%; translate: -50% 0; z-index: 4; margin: 0; white-space: nowrap;
+  font-family: var(--sc); font-size: 16px; letter-spacing: 0.12em; background: var(--paper); padding: 2px 10px;
+  border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink);
+}
+.end-land:empty { display: none; }
+.cap-line.small { font-size: 17px; margin-bottom: 2px; }

@@ -135,7 +135,7 @@
     "cistern2": {
       "name": "Cistern II",
       "short": "Cistern II",
-      "desc": "The first band of absence lasts 4 hours."
+      "desc": "Away for longer? The good share lasts 4 hours."
     },
     "gravelFilter": {
       "name": "Gravel filter",
@@ -175,7 +175,7 @@
     "cistern3": {
       "name": "Cistern III",
       "short": "Cistern III",
-      "desc": "The first band of absence lasts 6 hours."
+      "desc": "Away for longer? The good share lasts 6 hours."
     },
     "waterRights": {
       "name": "Water rights",
@@ -204,7 +204,7 @@
     },
     "clearWater": {
       "name": "Clear water",
-      "desc": "Absence yields 80 % instead of 60 % in the first band."
+      "desc": "Away for a while? You keep 80 % instead of 60 %."
     },
     "repairStart": {
       "name": "Repair crew",
@@ -232,10 +232,11 @@
     },
     "offline100": {
       "name": "Full cisterns",
-      "desc": "Absence yields 100 % in the first band."
+      "desc": "Away for a while? You keep it all."
     }
   },
   "land": {
+    "leagueTown": "League town {n}",
     "river": {
       "name": "The River Valley",
       "rule": "No special rule. The town to learn in."
@@ -289,7 +290,7 @@
       "lagoon": "Fresh water for the lagoon",
       "cliff": "A bath for the upper town",
       "oasis": "Keep water in the oasis",
-      "league": "Join the river to the league"
+      "league": "Join the league"
     },
     "families": "{n} families are home",
     "townStayed": "{n} families stayed",
@@ -491,7 +492,7 @@
   "found": {
     "title": "Town complete",
     "heading": "Found a new town",
-    "knowledge": "+{n} engineering knowledge",
+    "knowledge": "What you learned here: water fetches {pct} % more from now on.",
     "total": "{n} knowledge in all, each point +10 % on the water price",
     "talents": "New talents",
     "noTalents": "No new talent this time.",
@@ -883,7 +884,7 @@
       "lagoon": "Gravel and sand: the lagoon drinks fresh water.",
       "cliff": "Steam over the cliffs. The upper town comes down to celebrate.",
       "oasis": "Shade over the channels. The oasis keeps its water.",
-      "league": "{land} joins the league. The river runs a little further."
+      "league": "One more town in the league. The river runs a little further."
     },
     "ending": {
       "caption": "The river runs full again, from the hills to the sea.",
@@ -892,7 +893,8 @@
       "l3": "Give back what you take."
     },
     "finis": "Finis",
-    "letterFrom": "A letter from {land}"
+    "letterFrom": "A letter from {land}",
+    "letterLeague": "A letter from the League of Towns"
   },
   "banner": {
     "oldWoman": "The first full jug in weeks.",

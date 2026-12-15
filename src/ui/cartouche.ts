@@ -34,9 +34,15 @@ export function createCartouche() {
     famKey = k;
     toggle(l2, 'tight', false);
     toggle(l2, 'tighter', false);
+    toggle(l2, 'snug', false);
     text(l2, full);
     if (!l2.isConnected || l2.clientWidth === 0) { famKey = ''; return; }
     if (l2.scrollWidth <= l2.clientWidth + 0.5) return;
+    // review 2 N1: the full sentence a little smaller comes before the short form, so the same phone
+    // does not say "3 families stayed" here and "3 families have stayed" there
+    toggle(l2, 'snug', true);
+    if (l2.scrollWidth <= l2.clientWidth + 0.5) return;
+    toggle(l2, 'snug', false);
     text(l2, short);
     if (l2.scrollWidth <= l2.clientWidth + 0.5) return;
     toggle(l2, 'tight', true);
@@ -50,6 +56,9 @@ export function createCartouche() {
     update(g: Goals) {
       const gt = townGoalText(g.town.key);
       text(goal, gt);
+      // review 2 M5: line 1 always keeps its five chapter marks; a long goal first closes its spacing
+      toggle(l1, 'tight', false);
+      if (l1.isConnected && (l1.scrollWidth > l1.clientWidth + 0.5 || goal.scrollWidth > goal.clientWidth + 0.5)) toggle(l1, 'tight', true);
       marks.set((g.town.progress ?? 0) * 5);
       const n = count(Number(g.town.vars?.n ?? 0));
       const stayed = !!g.town.vars?.stayed;

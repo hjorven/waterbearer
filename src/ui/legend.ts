@@ -182,8 +182,19 @@ export function createBanners(ctx: BannerCtx, layer: HTMLElement) {
       const a = anchor(cur.fig);
       if (!a) { toggle(el, 'off', true); return []; }
       if (!w) w = el.offsetWidth || 160;
-      // the band sits just above the head, its middle over the figure
-      return [{ el, x: a.x - w / 2, y: a.y - 32, w, h: 30, prio: 2, visible: true }];
+      // the band sits just above the head, its middle over the figure; if that would lie across houses
+      // or arches, it rises above their roofs (review 2 M2: the line never covers the village)
+      const x = a.x - w / 2;
+      let y = a.y - 32;
+      const solids = (ctx.scene as { solids?: () => { x: number; y: number; w: number; h: number }[] }).solids?.() ?? [];
+      for (let i = 0; i < 4; i++) {
+        let top = y;
+        for (const b of solids) if (b.x < x + w && x < b.x + b.w && b.y < y + 30 && y < b.y + b.h) top = Math.min(top, b.y - 34);
+        if (top === y) break;
+        y = top;
+      }
+      if (y < a.y - 200) y = a.y - 32;
+      return [{ el, x, y, w, h: 30, prio: 2, visible: true }];
     },
   };
 }

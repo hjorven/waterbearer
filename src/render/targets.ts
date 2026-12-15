@@ -135,7 +135,9 @@ export function phaseFront(w: World, phase: number, half = 0): number {
   switch (phase) {
     case 1: {
       const [a, b] = villageSpan(w);
-      return half > 0 ? (half * 2 >= b - a ? (a + b) / 2 : b - half) : 5;
+      // review 2 H3: if the village is wider than the view, the crank well (the first goal of every
+      // town) stays in the frame and the houses run off to the right
+      return half > 0 ? (half * 2 >= b - a ? (a + b) / 2 : Math.max(a, w.wellX - 7) + half) : 5;
     }
     case 2: return fit(w.wellX - 30, Math.min(townRight(w), 90), -6);
     case 3: return fit(ch ? ch.x0 - 10 : -110, Math.min(townRight(w), 260), ch ? (ch.x0 + 140) / 2 : -110);

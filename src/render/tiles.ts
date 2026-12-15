@@ -583,6 +583,13 @@ export function paintFar(g: Ctx, land: LandId, sc: Scale, X0: number, Y0: number
       if (y >= 0) continue;
       const slope = (rg.y(X + 7 * c) - rg.y(X - 7 * c)) / (14 * c);
       rect(g, X, y, st, -y + 2, PAPER);
+      // review 2 H2: each range is a body, not a line in the sky: light horizontal hatching under the
+      // crest that runs out downwards (aerial perspective), so no blank paper lies between the ranges
+      const body = -y;
+      const b1 = Math.round(body * 0.4);
+      const b2 = Math.round(body * 0.75);
+      rect(g, X, y + cb, st, Math.max(0, b1 - cb), mat(H, 0.11));
+      rect(g, X, y + Math.max(cb, b1), st, Math.max(0, b2 - Math.max(cb, b1)), mat(H, 0.06));
       rect(g, X, y, st, cb, mat(rg.dir, rg.crest));
       if (slope > 0.06) {
         const dd = Math.round(Math.min(-y, 16 * c));

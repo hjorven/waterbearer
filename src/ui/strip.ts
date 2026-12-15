@@ -213,8 +213,13 @@ export function createStrip(ctx: StripCtx, jugEl: HTMLElement) {
     const neck = lanes(g.city).bottleneck;
     const keys: string[] = [];
     const nodes: HTMLElement[] = [];
-    for (const lane of LANE_ORDER) {
-      const list = all.filter((o) => o.lane === lane);
+    // review 2 M1: a plate that cannot be bought yet (preview, dashed) never stands before one that can;
+    // without lane tags (early game) all previews go to the end of the strip, else to the end of their lane
+    const rank = (o: Offer) => (o.preview ? 1 : 0);
+    const groups: OfferLane[][] = showTags ? LANE_ORDER.map((l) => [l]) : [LANE_ORDER];
+    for (const grp of groups) {
+      const lane = grp[0];
+      const list = all.filter((o) => grp.includes(o.lane)).map((o, i) => [o, i] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
       if (!list.length) continue;
       if (showTags) {
         const tg = tag(lane);

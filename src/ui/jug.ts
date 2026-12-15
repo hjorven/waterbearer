@@ -39,7 +39,7 @@ export function createJug(ctx: JugCtx, cls: string) {
       toggle(el, 'saving', s.kind === 'saving');
       const name = jugName(s, false);
       // in the strip the name has two short lines: "Foreman" / "Source", never cut (review 06 H4)
-      const shown = cls === 'instrip' ? name.replace(' · ', ' ') : name;
+      const shown = cls === 'instrip' ? name.replace(' · ', '\u00a0· ') : name;
       if (s.kind === 'saving') {
         text(l1, t('goal.now.saving1'));
         text(l2, shown);

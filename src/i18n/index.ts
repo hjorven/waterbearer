@@ -85,3 +85,9 @@ export const duration = (s: number) => formatDuration(s, words());
 export function dict(l: Lang) {
   return FLAT[l];
 }
+
+/** Name of town nr (review 2 M6): the six landscapes by name; the towns of the league (7 and on) have a
+ *  name of their own ("League town 1"), not the name of the first town again. */
+export function townName(nr: number, land: string): string {
+  return nr >= 7 ? t('land.leagueTown', { n: nr - 6 }) : t(`land.${land}.name`);
+}

@@ -61,7 +61,7 @@ export function defaultZoom(phase: number, mobile: boolean, device?: DeviceKind)
   switch (device) {
     case 'phone': return DEFAULT_Z_MOBILE[p];
     case 'phoneLandscape': return Math.min(mz, DEFAULT_Z_MOBILE[p] + 1);
-    case 'tablet': return DEFAULT_Z_MOBILE[p];
+    case 'tablet': return p >= 1 ? Math.max(0, DEFAULT_Z_MOBILE[p] - 1) : DEFAULT_Z_MOBILE[p];
     case 'tabletLandscape':
     case 'desktop': return DEFAULT_Z[p];
     default: return (mobile ? DEFAULT_Z_MOBILE : DEFAULT_Z)[p];

@@ -63,12 +63,14 @@ export function createCaption(live: HTMLElement, cart: Cartouche, folded: () => 
     /** "Next: …" line with a manicule (plan v2 c.1, level 3). */
     hideLine() { window.clearTimeout(chronTimer); chron.className = 'chronicle'; cart.fold(null); },
     /** Caption field: opening (with the small game title) or a big moment. */
-    caption(s: string, opts: { title?: boolean; append?: boolean; initial?: boolean } = {}) {
+    caption(s: string, opts: { title?: boolean; append?: boolean; initial?: boolean; small?: boolean } = {}) {
       field.hidden = false;
       toggle(field, 'out', false);
       toggle(field, 'with-title', !!opts.title);
       if (!opts.append) lines.replaceChildren();
-      lines.append(sentence(s, opts.initial ?? !opts.append));
+      const p = sentence(s, opts.initial ?? !opts.append);
+      if (opts.small) p.classList.add('small');
+      lines.append(p);
       announce(s);
     },
     closeCaption(animate = true) {

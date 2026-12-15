@@ -134,7 +134,9 @@ export function createSites(ctx: SitesCtx, layer: HTMLElement) {
       const offs = new Map(ctx.offers().filter((o) => o.kind === 'type' && !o.preview).map((o) => [o.id as string, o]));
       if (!ctx.shop.lock.active()) chosen = choose(list, offs);
       const items: Item[] = [];
-      const avoid = chosen.length ? standing() : [];
+      // review 2 M3: the real boxes of buildings, wells and arches when the scene offers them
+      const solids = (ctx.scene as { solids?: () => Box[] }).solids;
+      const avoid = chosen.length ? (solids ? solids() : standing()) : [];
       for (const id of chosen) {
         let s = signs.get(id);
         if (!s) { s = make(id); signs.set(id, s); }

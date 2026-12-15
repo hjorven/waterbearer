@@ -1,10 +1,11 @@
 // Engraved sheets for the big moments (plan v2 a.6, a.7, e.7): the letter with a seal (new town,
 // welcome back), the title sheet with a wax seal (town complete: the first tap breaks the seal, the
 // second confirms founding), and the end of the first league town ("Finis").
+import { KNOWLEDGE_PRICE } from '../core/config';
 import { knowledgeGain, newTalents } from '../core/prestige';
 import { landFor, type Game } from '../core/state';
 import type { AwayResult } from '../core/offline';
-import { duration, num, t } from '../i18n';
+import { duration, num, t, townName } from '../i18n';
 import { h, toggle } from './dom';
 import { rule, seal, waxSeal } from './ornament';
 
@@ -13,9 +14,13 @@ let returnFocus: Element | null = null;
 function veil(card: HTMLElement, label: string, onClose: (() => void) | null, cls: string) {
   returnFocus = document.activeElement;
   const v = h('div', { class: `moment-veil ${cls}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': label }, card);
-  document.getElementById('game')!.append(v);
+  const game = document.getElementById('game')!;
+  game.append(v);
+  // review 2 M7: while a sheet is open, the strip under it is put away (no plate text peeks out)
+  game.classList.add('veiled');
   const close = () => {
     v.remove();
+    if (!game.querySelector('.moment-veil')) game.classList.remove('veiled');
     document.removeEventListener('keydown', key, true);
     if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus();
     onClose?.();
@@ -37,14 +42,16 @@ function veil(card: HTMLElement, label: string, onClose: (() => void) | null, cl
 /** A letter with a seal: one sentence, then the town starts (a.6). */
 export function showLetter(nr: number, onClose: () => void) {
   const land = nr >= 7 ? 'league' : landFor(nr);
+  // the league writes to the seventh town and on (review 2 M6)
+  const from = nr >= 7 ? t('story.letterLeague') : t('story.letterFrom', { land: t(`land.${landFor(nr)}.name`) });
   const go = h('button', { type: 'button', class: 'word big primary', text: t('ui.read') });
   const card = h('div', { class: 'letter-card' },
     h('div', { class: 'l-seal' }, seal()),
-    h('p', { class: 'l-from', text: t('story.letterFrom', { land: t(`land.${landFor(nr)}.name`) }) }),
+    h('p', { class: 'l-from', text: from }),
     rule(),
     h('p', { class: 'l-text', text: t(`story.letter.${land}`) }),
     h('div', { class: 'acts' }, go));
-  const { close } = veil(card, t('story.letterFrom', { land: t(`land.${landFor(nr)}.name`) }), onClose, 'letter');
+  const { close } = veil(card, from, onClose, 'veil-letter');
   go.addEventListener('click', close);
   go.focus();
 }
@@ -70,7 +77,7 @@ export function showWelcome(r: AwayResult, opts: { foremenHidden: boolean; targe
     h('p', { text: t('welcome.foremenLeave') }),
     opts.foremenHidden ? h('p', { text: t('welcome.foremenHidden') }) : null,
     acts);
-  const { close } = veil(card, t('welcome.title'), onClose, 'letter');
+  const { close } = veil(card, t('welcome.title'), onClose, 'veil-letter');
   if (opts.target) {
     const tg = opts.target;
     const go = h('button', { type: 'button', class: 'word big', text: t('welcome.toTarget', { name: tg.name }) });
@@ -93,7 +100,7 @@ export function showTitle(g: Game, hooks: TitleHooks, finis = false) {
   const next = landFor(c.nr + 1);
   const league = c.nr >= 6;
   const land = c.nr >= 7 ? 'league' : c.land;
-  const nextName = league ? `${t('found.league')} · ${t(`land.${next}.name`)}` : t(`land.${next}.name`);
+  const nextName = league ? townName(c.nr + 1, next) : t(`land.${next}.name`);
   const sealBtn = h('button', { type: 'button', class: 'wax-btn', 'aria-label': t('ui.foundSeal') }, waxSeal(), h('span', { class: 'wax-l', text: t('ui.foundSeal') }));
   const note = h('p', { class: 'soft', hidden: true, text: t('ui.sealNote') });
   const keep = h('button', { type: 'button', class: 'word', text: t('found.keep') });
@@ -102,12 +109,12 @@ export function showTitle(g: Game, hooks: TitleHooks, finis = false) {
   for (const id of tal) talents.append(h('li', {}, h('b', { text: t(`talent.${id}.name`) }), ` · ${t(`talent.${id}.desc`)}`));
   const card = h('div', { class: `title-card${finis ? ' finis' : ''}` },
     h('p', { class: 'tc-kicker', text: finis ? t('story.finis') : t('found.title') }),
-    h('h2', { class: 'tc-title', text: t(`story.title.${land}`, { land: t(`land.${c.land}.name`) }) }),
+    // Finis (plan v2 a.7, review 2 M6): the end of the whole river, not the name of a town again
+    h('h2', { class: 'tc-title', text: finis ? t('story.ending.caption') : t(`story.title.${land}`, { land: townName(c.nr, c.land) }) }),
     rule(),
     finis ? h('div', { class: 'tc-moral' },
-      h('p', { class: 'tc-cap', text: t('story.ending.caption') }),
       h('p', { text: t('story.ending.l1') }), h('p', { text: t('story.ending.l2') }), h('p', { text: t('story.ending.l3') })) : null,
-    h('p', { class: 'tc-gain', text: t('found.knowledge', { n: gain }) }),
+    h('p', { class: 'tc-gain', text: t('found.knowledge', { pct: Math.round(gain * KNOWLEDGE_PRICE * 100) }) }),
     h('p', { class: 'soft', text: t('found.next', { land: nextName }) }),
     tal.length ? talents : null,
     sealBtn, note,
@@ -118,8 +125,8 @@ export function showTitle(g: Game, hooks: TitleHooks, finis = false) {
     if (!armed) {
       armed = true;
       toggle(sealBtn, 'broken', true);
-      (sealBtn.querySelector('.wax-l') as HTMLElement).textContent = t('ui.foundConfirm', { land: t(`land.${next}.name`) });
-      sealBtn.setAttribute('aria-label', t('ui.foundConfirm', { land: t(`land.${next}.name`) }));
+      (sealBtn.querySelector('.wax-l') as HTMLElement).textContent = t('ui.foundConfirm', { land: nextName });
+      sealBtn.setAttribute('aria-label', t('ui.foundConfirm', { land: nextName }));
       note.hidden = false;
       return;
     }

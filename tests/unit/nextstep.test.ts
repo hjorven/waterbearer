@@ -67,11 +67,11 @@ describe('next step (review 06 H5)', () => {
 });
 
 describe('numbers (review 06 M2, H7)', () => {
-  it('prices: whole values without ".0", one decimal otherwise', () => {
+  it('prices: whole coins, rounded up (review 2 M2)', () => {
     expect(formatPrice(5, 'en')).toBe('5');
     expect(formatPrice(26.0, 'en')).toBe('26');
-    expect(formatPrice(22.5, 'en')).toBe('22.5');
-    expect(formatPrice(22.5, 'de')).toBe('22,5');
+    expect(formatPrice(22.5, 'en')).toBe('23');
+    expect(formatPrice(29.4, 'de')).toBe('30');
     expect(formatPrice(10735, 'en')).toBe('10,735');
     expect(formatPrice(2.71e6, 'de')).toBe('2,71 Mio.');
   });

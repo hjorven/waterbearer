@@ -7,7 +7,7 @@ import { SpriteCache, TileCache, makeCanvas } from './cache';
 import { Camera, defaultZoom, frameCx, framedRect, groundBase, maxZoomFor, scaleFor, type Stage } from './camera';
 import { Cast, drawJugWobble, figureAtList } from './cast';
 import { lineUnit, stagePitch } from './engrave';
-import { buildEnding, type Ending } from './ending';
+import { buildEnding, ENDING_LANDS, type Ending } from './ending';
 import { px, setBatched, type FX } from './fx';
 import { Figures } from './figures';
 import { minIn, skyline } from './framing';
@@ -103,13 +103,16 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
   let autoDy = 0;
   let autoDyInit = false;
   let userZoomed = false;
+  let solidsMemo: { key: string; boxes: { x: number; y: number; w: number; h: number }[] } | null = null;
+  let gLift = 0; // review 2 H2: ground line raised (fraction) when even the closest zoom leaves too much sky
   let story: Story | null = null;
   let lastFraming: Framing | null = null;
   let lastGround = 0;
   let crankGlint = -1e9;
   let jug: { house: number; t0: number } | null = null;
   let door: { house: number; t0: number } | null = null;
-  let springFarX: number | null = null; // far-layer x of the distant spring glint (opening shot)
+  let springFarX: number | null = null;
+  let endingLand: string | null = null; // landscape in the middle of the ending ride (UI label, review 2 M6) // far-layer x of the distant spring glint (opening shot)
   let ending: { e: Ending | null; t0: number; dur: number; onDone: () => void; done: boolean; reduced: boolean } | null = null;
 
   const cssPx = () => (st ? st.dpr / st.k : 1);
@@ -234,9 +237,17 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     const art = (x: number) => Math.max(0, Math.round((x * st!.dpr) / st!.k));
     const fr = v.frame;
     const occl = Math.round((v.uiOccludeBottom * st.dpr) / st.k);
+    // review 2 H2: on tall frames the ground line sits higher (a deep river bed below the town fills the
+    // lower part), on wide frames it never drops into the bottom tenth (the river stays in the picture)
+    let gAt = v.groundAt ?? null;
+    if (gAt !== null && fr) {
+      const fw = st.cssW - fr.left - fr.right;
+      const fh = st.cssH - fr.top - Math.max(fr.bottom, v.uiOccludeBottom);
+      gAt = Math.max(0.36, Math.min(gAt, fh > fw * 1.05 ? 0.52 : 0.66) - gLift);
+    }
     const n: Partial<Stage> = fr
-      ? { fT: art(fr.top), fR: art(fr.right), fB: art(fr.bottom), fL: art(fr.left), gAt: v.groundAt ?? null, occl }
-      : { fT: undefined, fR: undefined, fB: undefined, fL: undefined, gAt: v.groundAt ?? null, occl };
+      ? { fT: art(fr.top), fR: art(fr.right), fB: art(fr.bottom), fL: art(fr.left), gAt, occl }
+      : { fT: undefined, fR: undefined, fB: undefined, fL: undefined, gAt, occl };
     if (n.fT === st.fT && n.fR === st.fR && n.fB === st.fB && n.fL === st.fL && n.gAt === st.gAt && n.occl === st.occl) return;
     const before = scaleSig(st);
     Object.assign(st, n);
@@ -340,8 +351,8 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
   }
 
   // --- vertical framing (sky rule, keep-clear) -----------------------------------------------------------
-  function frameVertical(v: SceneView, sc: Scale, dt: number, par: number): { sky: number; top: number; settled: boolean } {
-    if (!world || !st) return { sky: 0, top: 0, settled: false };
+  function frameVertical(v: SceneView, sc: Scale, dt: number, par: number): { sky: number; top: number; settled: boolean; town: number } {
+    if (!world || !st) return { sky: 0, top: 0, settled: false, town: 1 };
     const [fx, fy, fw, fh] = framedRect(st);
     const base = groundBase(st);
     const camL = Math.round(cam.cx * sc.S - frameCx(st));
@@ -386,8 +397,12 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
       if (Math.abs(want - autoDy) < 0.5) autoDy = want;
     }
     const groundY = base + Math.round(cam.dy) + Math.round(autoDy);
-    const sky = Math.max(0, Math.min(1, (groundY + top - fy) / fh));
-    return { sky, top, settled: Math.abs(want - autoDy) < 1 };
+    // review 2 H2: the empty paper is measured from the highest building or near terrain mass; the far
+    // ranges are backdrop and do not count as "no sky"
+    const sky = Math.max(0, Math.min(1, (groundY + topNear - fy) / fh));
+    // where the town stands (its ground at the centre of the view), as a fraction of the framed height
+    const town = (groundY + groundYAt(world, Math.round(cam.cx * sc.S), sc) - fy) / fh;
+    return { sky, top, settled: Math.abs(want - autoDy) < 1, town };
   }
 
   // --- build sites ------------------------------------------------------------------------------------
@@ -747,6 +762,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     if (v.phase !== phase) {
       phase = v.phase;
       userZoomed = false;
+      gLift = 0;
       // the phase moment normally moves the camera; without one (load, debug jump) the zoom follows here
       if (world && st && !storyActive()) { const z = playZoom(v); pendingZoom = { z, front: phaseFront(world, phase, halfView(z)) }; }
     }
@@ -803,8 +819,15 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     const fv = frameVertical(v, sc, dt, par);
     // sky rule: moving the picture up was not enough, so the camera goes one step closer (not after the
     // player chose a zoom, not during story shots or a hold)
-    if (fv.sky > SKY_MAX && fv.settled && !userZoomed && !story && !held() && !m && cam.z > Math.max(0, playZoom(v) - 2) && cam.fade(now) >= 1) {
+    // phase 1: never closer than the zoom that holds the crank well and the village (review 2 H3)
+    const zMin = phase <= 1 ? playZoom(v) : Math.max(0, playZoom(v) - 3);
+    if (fv.sky > SKY_MAX && fv.settled && !userZoomed && !story && !held() && !m && cam.z > zMin && cam.fade(now) >= 1) {
       cam.setZoom(cam.z - 1, now, !v.reducedMotion);
+      // the frame keeps the phase's subject (well and town) at the new width
+      cam.frontX = phaseFront(world, phase, halfView(cam.z));
+    } else if (phase >= 2 && fv.sky > SKY_MAX && fv.settled && !userZoomed && !story && !held() && !m && cam.fade(now) >= 1 && gLift < 0.26) {
+      // the closest zoom is reached: the town moves up and the river bed below it grows instead
+      gLift = Math.min(0.26, gLift + fv.sky - SKY_AIM + 0.02);
     }
 
     const W = st.W;
@@ -979,6 +1002,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     if (!ready) ending.t0 = now;
     const t = ending.reduced ? 0.5 : Math.min(1, (now - ending.t0) / ending.dur);
     const x = Math.round((e.panW - fw0) * t) - fx0;
+    endingLand = ENDING_LANDS[Math.max(0, Math.min(ENDING_LANDS.length - 1, Math.floor((x + fx0 + fw0 / 2) / e.seg)))];
     if (ready) {
       const j0 = Math.max(0, Math.floor(x / e.seg));
       const j1 = Math.min(e.segs.length - 1, Math.floor((x + st.W) / e.seg));
@@ -1307,6 +1331,41 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     story: story?.kind ?? null, autoDy, held: held(), userZoomed, spring: springCss, backdrop: backdropUsed, backdropBuilds,
   });
   (api as unknown as { _vignettes: Vignettes })._vignettes = vig;
+  (api as unknown as { endingLand: () => string | null }).endingLand = () => (ending ? endingLand : null);
+  // review 2 M3/M2 (outside api.ts on purpose, optional for the UI): boxes of everything that stands in the
+  // visible world, canvas CSS px: buildings, wells, and the arches and troughs of channel and aqueduct
+  // (cut into narrow pieces), so price tags and banderoles keep off them
+  (api as unknown as { solids: () => { x: number; y: number; w: number; h: number }[] }).solids = () => {
+    const f = lastFx;
+    if (!f || !world || !st || ending) return [];
+    // once per drawn frame and camera place (the UI asks several times a frame)
+    const key = `${f.camL}|${f.camT}|${f.sc.z}|${worldRev}|${skipRev}`;
+    if (solidsMemo && solidsMemo.key === key) return solidsMemo.boxes;
+    const c = cssPx();
+    const sc = f.sc;
+    const out: { x: number; y: number; w: number; h: number }[] = [];
+    const L = f.camL;
+    const R = f.camL + st.W;
+    for (const o of world.objs) {
+      if (o.k === 'tree' || o.k === 'palm' || o.k === 'stone' || o.k === 'square' || o.k === 'stairs' || o.k === 'bridge') continue;
+      const [bx, by, bw, bh] = objBox(o, sc);
+      if (bx + bw < L || bx > R || bw <= 0 || bh <= 0) continue;
+      out.push({ x: (bx - L) / c, y: (by - f.camT) / c, w: bw / c, h: bh / c });
+    }
+    const piece = Math.max(8, Math.round(28 * c));
+    for (const l of world.lines) {
+      const [ca, cb] = lineCols(l, sc);
+      for (let X = Math.max(ca, L - piece); X < Math.min(cb, R + piece); X += piece) {
+        const xm = Math.min(cb, X + piece);
+        const top = Math.min(rimY(l, X, sc), rimY(l, xm, sc)) - Math.round(6 * c);
+        const bot = l.k === 'pipe' ? Math.max(rimY(l, X, sc), rimY(l, xm, sc)) + Math.round(6 * c) : Math.max(groundYAt(world, X, sc), groundYAt(world, xm, sc));
+        if (bot <= top) continue;
+        out.push({ x: (X - L) / c, y: (top - f.camT) / c, w: (xm - X) / c, h: (bot - top) / c });
+      }
+    }
+    solidsMemo = { key, boxes: out };
+    return out;
+  };
   // tests and measurements: off = draw without the cached backdrop and the cached or batched water
   // (the reference picture the cached drawing must match pixel for pixel)
   (api as unknown as { _backdrop: (on: boolean) => void })._backdrop = (on: boolean) => { backdropOn = on; if (!on) backdrop = null; setBatched(on); };
