@@ -315,7 +315,7 @@
 .plates {
   position: relative; flex: 1 1 auto; min-width: 0; height: var(--ph);
   display: flex; gap: 5px; padding: 0 6px; overflow-x: auto; overflow-y: hidden;
-  scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x;
+  scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x;
 }
 .plates::-webkit-scrollbar { display: none; }
 #game[data-device="tablet"] .plates { gap: 8px; padding: 0 12px; }

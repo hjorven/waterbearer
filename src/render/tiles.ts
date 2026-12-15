@@ -20,7 +20,7 @@ export interface TileReq {
   skip?: number[]; // object ids not drawn (still growing)
 }
 
-const LINE_ROW: Record<Line['k'], number> = { aqueduct: 8.5, channel: 3.5, pipe: 0.5 };
+export const LINE_ROW: Record<Line['k'], number> = { aqueduct: 8.5, channel: 3.5, pipe: 0.5 };
 
 function paintTerrain(g: Ctx, w: World, sc: Scale, X0: number, X1: number) {
   const step = 2;
@@ -46,17 +46,20 @@ function paintTerrain(g: Ctx, w: World, sc: Scale, X0: number, X1: number) {
   g.closePath();
   g.fillStyle = mat(BS, 0.34);
   g.fill();
-  // body of the hills above the valley floor (review H1: no blank paper shapes): on the town side
-  // patches of terraces with a hatched riser and a row of olive trees, between them grass tufts and
-  // stones; on the source side broken contour lines and shrubs
+  // body of the hills above the valley floor (review H1: no blank paper shapes; review 3: no wallpaper):
+  // on the town side a few scattered terraces, each a short patch of its own kind (a row of olive trees,
+  // vine stakes, or a bare dry-stone wall), between them open slope with a tuft now and then; on the
+  // source side broken contour lines and shrubs
   {
     const c = sc.cp ?? 1;
     const u = sc.u ?? 1;
-    const tsp = Math.max(9, Math.round(15 * c));
+    const tsp = Math.max(12, Math.round(21 * c));
     const thin = Math.max(1, Math.round(u * 0.6));
     const hs = (a: number, b: number) => (Math.imul(a * 73856093 ^ b * 19349663, 2654435761) >>> 0) / 4294967296;
-    const terr = (X: number, k: number) => vnoise(X / (70 * c), k * 3 + 1) > 0.52;
-    const wob = (X: number, k: number) => Math.round(2 * c * Math.sin(X / (23 * c) + k * 1.7));
+    const pw = 120 * c; // patch scale
+    const terr = (X: number, k: number) => k <= 7 && vnoise(X / pw, k * 3 + 1) > 0.72;
+    const kind = (X: number, k: number) => hs(Math.floor(X / (pw * 1.7)), k * 5 + 3); // < .45 olives, < .75 vines, else wall
+    const wob = (X: number, k: number) => Math.round(2 * c * Math.sin(X / (31 * c) + k * 1.7) + 1.5 * c * Math.sin(X / (11 * c) + k));
     for (let i = 0; i < prof.length; i += 2) {
       const X = prof[i];
       const top = Math.min(0, prof[i + 1]) + band;
@@ -66,7 +69,7 @@ function paintTerrain(g: Ctx, w: World, sc: Scale, X0: number, X1: number) {
         const y = -k * tsp + wob(X, k);
         if (town ? !terr(X, k) : hs(Math.floor((X + k * 11 * c) / (26 * c)), k) > 0.4) continue;
         rect(g, X, y, step, thin, INK);
-        if (town) rect(g, X, y + thin, step, Math.max(2, Math.round(3.4 * c)), mat(BS, 0.42));
+        if (town) rect(g, X, y + thin, step, Math.max(2, Math.round((kind(X, k) > 0.75 ? 4.4 : 3) * c)), mat(BS, 0.42));
       }
     }
     const ts = Math.max(5, Math.round(8 * c));
@@ -77,21 +80,29 @@ function paintTerrain(g: Ctx, w: World, sc: Scale, X0: number, X1: number) {
         const h = hs(Math.floor(X / ts), k + 77);
         const y = -k * tsp + wob(X, k);
         if (X > 0 && terr(X, k)) {
-          // a row of olive trees on the terrace
-          if (h > 0.7) continue;
-          const r = Math.max(2, Math.round((2.2 + hs(X, k) * 1.2) * c));
-          g.beginPath();
-          g.ellipse(X, y - r, r * 1.2, r, 0, 0, Math.PI * 2);
-          g.fillStyle = mat(V, 0.55);
-          g.fill();
-          g.strokeStyle = INK;
-          g.lineWidth = thin;
-          g.stroke();
-        } else if (h < (X > 0 ? 0.3 : 0.12)) {
+          const kd = kind(X, k);
+          if (kd < 0.45) {
+            // a loose row of olive trees on the terrace
+            if (h > 0.45) continue;
+            const r = Math.max(2, Math.round((2.2 + hs(X, k) * 1.4) * c));
+            g.beginPath();
+            g.ellipse(X, y - r, r * 1.2, r, 0, 0, Math.PI * 2);
+            g.fillStyle = mat(V, 0.55);
+            g.fill();
+            g.strokeStyle = INK;
+            g.lineWidth = thin;
+            g.stroke();
+          } else if (kd < 0.75) {
+            // vine stakes
+            if (h > 0.8) continue;
+            rect(g, X, y - Math.round(4 * c), thin, Math.round(4 * c), INK);
+            if (h < 0.4) rect(g, X - Math.round(c), y - Math.round(3 * c), Math.round(2.4 * c), thin, INK);
+          }
+        } else if (h < (X > 0 ? 0.1 : 0.12)) {
           // grass tufts and a stone now and then on the open slope
           const yy = y + Math.round(h * tsp * 2);
           if (yy <= top + c * 3) continue;
-          if (h < 0.05) {
+          if (h < 0.03) {
             g.beginPath();
             g.ellipse(X, yy - c, 2 * c, 1.2 * c, 0, 0, Math.PI * 2);
             g.fillStyle = mat(BS, 0.4);
@@ -571,10 +582,10 @@ export function paintFar(g: Ctx, land: LandId, sc: Scale, X0: number, Y0: number
   if (land !== 'lagoon') {
     const R = (b: number, a: number, wl: number, seed: number) => (X: number) =>
       -Math.round(far * (b + a * (vnoise(X / (wl * c), seed) - 0.5) * 2 + a * 0.3 * (vnoise(X / (wl * 0.27 * c), seed + 1) - 0.5)));
-    ranges.push({ y: R(0.6, 0.11, 150, 31), crest: 0.16, dir: SL, tone: 0.13, trees: 0, fields: false, lw: 0.8 });
-    ranges.push({ y: R(0.4, 0.09, 110, 41), crest: 0.2, dir: BS, tone: 0.15, trees: 0.25, fields: false, lw: 0.8 });
-    ranges.push({ y: R(0.22, 0.07, 80, 51), crest: 0.24, dir: BS, tone: 0.17, trees: 0.45, fields: false, lw: 0.9 });
-    ranges.push({ y: R(0.085, 0.035, 60, 61), crest: 0.26, dir: BS, tone: 0.16, trees: 0.6, fields: true, lw: 0.9 });
+    // review 3: three calm ranges (the far mountains, one middle range, the low hills at the horizon)
+    // with long, gentle swells, not a stack of contour lines
+    ranges.push({ y: R(0.4, 0.07, 340, 41), crest: 0.18, dir: BS, tone: 0.15, trees: 0.2, fields: false, lw: 0.8 });
+    ranges.push({ y: R(0.12, 0.035, 230, 61), crest: 0.24, dir: BS, tone: 0.16, trees: 0.5, fields: true, lw: 0.9 });
   }
   for (const rg of ranges) {
     const cb = Math.max(3, Math.round(5.5 * c));
@@ -588,8 +599,8 @@ export function paintFar(g: Ctx, land: LandId, sc: Scale, X0: number, Y0: number
       const body = -y;
       const b1 = Math.round(body * 0.4);
       const b2 = Math.round(body * 0.75);
-      rect(g, X, y + cb, st, Math.max(0, b1 - cb), mat(H, 0.11));
-      rect(g, X, y + Math.max(cb, b1), st, Math.max(0, b2 - Math.max(cb, b1)), mat(H, 0.06));
+      rect(g, X, y + cb, st, Math.max(0, b1 - cb), mat(H, 0.08));
+      rect(g, X, y + Math.max(cb, b1), st, Math.max(0, b2 - Math.max(cb, b1)), mat(H, 0.04));
       rect(g, X, y, st, cb, mat(rg.dir, rg.crest));
       if (slope > 0.06) {
         const dd = Math.round(Math.min(-y, 16 * c));
@@ -599,7 +610,9 @@ export function paintFar(g: Ctx, land: LandId, sc: Scale, X0: number, Y0: number
     g.beginPath();
     for (let X = xa; X <= xb; X += st) g.lineTo(X, rg.y(X));
     g.strokeStyle = INK;
-    g.lineWidth = Math.max(1, Math.round(u * rg.lw));
+    // review 3: at least 2 px, so the crest survives the engraving whole (a 1 px anti-aliased line broke
+    // into loose dashes in the sky)
+    g.lineWidth = Math.max(2, Math.round(u * rg.lw * 1.5));
     g.stroke();
     if (rg.trees > 0) {
       const ts = Math.max(3, Math.round(4.5 * c));

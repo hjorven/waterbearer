@@ -113,7 +113,7 @@ export function alleySlot(j: number, blocked: (x: number, row: number, w: number
 }
 export const CAPS = { well: [6, 14], wheel: [4, 9], spring: [3, 7], pump: [2, 5], market: [6, 20], bath: [4, 10], newtown: [3, 8], alley: [10, 50], house: [30, 220] } as const;
 
-export const ROW_RISE = 2.8; // metres of rise per depth row
+export const ROW_RISE = 3.2; // metres of rise per depth row (review 3: the town climbs its hill, roofs over roofs)
 
 export function layout(c: City, phase: number): World {
   const land = c.land;
@@ -227,6 +227,18 @@ export function layout(c: City, phase: number): World {
     if (land === 'lagoon' && sl.x < 600) o.p = 1; // on stilts
     houses.push(objs.length - 1);
   }
+  // review 3: the village of the opening is not just three houses: the houses the families left stand
+  // empty between them (closed shutters, boarded doors) until the town fills them again
+  // (in the five rows of the hill, so the old village climbs its slope)
+  // (review 3b: a village of about twenty houses, so the opening and phase 2 show a place, not a hamlet)
+  let nEmpty = phase <= 2 ? Math.max(0, 20 - nHouse) : 0;
+  for (let i = nHouse; i < Math.min(slots.length, 40) && nEmpty > 0; i++) {
+    const sl = slots[i];
+    if (sl.row > 4) continue;
+    nEmpty--;
+    const o = add('house', 5000 + i, sl.x, ground(sl.x) + sl.row * ROW_RISE, 5.2 + H(i * 3) * 1.6, 4 + H(i * 3 + 1) * 2.2, sl.row);
+    o.p = 2 | (land === 'lagoon' && sl.x < 600 ? 1 : 0);
+  }
   for (let j = 0; j < nAlley; j++) {
     const { x, row } = alleySlot(j, blocked);
     add('alley', j, x, ground(x) + row * ROW_RISE, 24, 5.5, row);
@@ -299,13 +311,14 @@ export function layout(c: City, phase: number): World {
 
   objs.sort((a, b) => b.row - a.row || a.x - b.x);
   const houseIdx: number[] = [];
-  objs.forEach((o, i) => { if (o.k === 'house') houseIdx[o.id % 10000] = i; });
+  objs.forEach((o, i) => { if (o.k === 'house' && !(o.p & 2)) houseIdx[o.id % 10000] = i; });
   void houses;
   const sig = [land, league.join('+'), seed, up, cnt.channel === 0 ? 'r' : '', lines.map((l) => `${l.k}${l.storeys}${l.built}${l.n}${l.size.toFixed(2)}`).join(',')].join('|');
   return {
     land, league, seed, phase, up, objs, lines, ext: [lo, hi], plazaX, wellX, castX, fountains,
     houses: houseIdx, houseCount: cnt.house, firstWater: cnt.channel > 0, sig: sig + `|b${phase}`, river: 1,
-    back: phase <= 1 ? 0.35 : phase === 2 ? 0.7 : 1,
+    // the hill behind grows with the town (review 3: no empty terraced slope behind a small village)
+    back: phase <= 1 ? 0.35 : Math.min(1, 0.35 + (nHouse + 3 * nAlley + 4 * nMarket) / 90),
   };
 }
 
@@ -316,10 +329,11 @@ export function houseSlots(regular: boolean, H: (n: number) => number, blocked: 
     for (let row = 0; row < 5; row++) {
       const x = 6 + 8 * col + (row % 2) * 4 + (regular ? 0 : (H(col * 7 + row) - 0.5) * (row === 0 ? 0.6 : 2.4));
       if (blocked(x, row, 6)) continue;
-      // review H3: the first eight houses stand side by side in the front row, so a new house never
-      // stands half hidden behind an old one; only then the rows behind fill in (between the roofs)
-      const first = col < 9 && row === 0;
-      slots.push({ x, row, s: first ? col - 100 : col + row * 3.2 + H(900 + col * 5 + row) * 3 });
+      // review 3: the village grows as a small hill town, a few houses wide and climbing row by row (a
+      // row rises about a storey, so a new house in a back row shows over the roofs in front, review H3);
+      // the first two houses stand side by side in the front row
+      const first = col < 2 && row === 0;
+      slots.push({ x, row, s: first ? col - 100 : col * 1.15 + row * 1.0 + H(900 + col * 5 + row) * 1.2 });
     }
   }
   slots.sort((a, b) => a.s - b.s);

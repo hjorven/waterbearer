@@ -249,8 +249,76 @@ export function createStrip(ctx: StripCtx, jugEl: HTMLElement) {
       }
     }
     toggle(el, 'tags', showTags);
+    fitRow();
     autoScroll(neck);
   }
+
+  // review 3: no plate stands half under the amount column or the jug: the plate width is stretched (or
+  // shrunk, at most a fifth) so that the row at rest ends exactly at a plate's edge, and the row snaps
+  // to whole plates when scrolled
+  let fitKey = '';
+  function fitRow() {
+    if (!row.isConnected || el.hidden) return;
+    const cs = getComputedStyle(row);
+    if (cs.display !== 'flex' || cs.overflowX === 'hidden') { row.style.removeProperty('--pw'); return; }
+    const kids = ([...row.children] as HTMLElement[]).filter((c) => c.offsetWidth > 0 || c.classList.contains('tplate'));
+    if (!kids.length) return;
+    const pl = parseFloat(cs.paddingLeft) || 0;
+    const pr = parseFloat(cs.paddingRight) || 0;
+    const gap = parseFloat(cs.columnGap) || 0;
+    const cw = row.clientWidth;
+    // the window starts at the first item wholly in view (the first item at rest, a lane after autoScroll)
+    const sl = row.scrollLeft;
+    let k = 0;
+    if (sl > 0.5) while (k < kids.length - 1 && kids[k].offsetLeft < sl - 1) k++;
+    const isP = kids.map((c) => c.classList.contains('tplate'));
+    const key = `${cw}|${k}|${isP.map((b) => (b ? 'p' : 't')).join('')}`;
+    if (key === fitKey) return;
+    fitKey = key;
+    row.style.removeProperty('--pw');
+    const first = kids.find((_, i) => isP[i]);
+    if (!first) return;
+    const pw = first.offsetWidth;
+    const wOf = kids.map((c, i) => (isP[i] ? pw : c.offsetWidth));
+    // place the window at item k (x0 from the row's left edge); does the rest of the row fill it?
+    const x0 = k === 0 ? pl : 0;
+    let restW = 0;
+    for (let i = k; i < kids.length; i++) restW += wOf[i] + (i > k ? gap : 0);
+    const fromEnd = k > 0 && x0 + restW <= cw - pr + 0.5;
+    if (k === 0 && x0 + restW <= cw - pr + 0.5) return; // everything is in view
+    // walk the items that fit wholly, forwards from k, or backwards from the last one
+    const W = fromEnd ? cw - pr : cw - x0;
+    const order: number[] = [];
+    if (fromEnd) for (let i = kids.length - 1; i >= 0; i--) order.push(i);
+    else for (let i = k; i < kids.length; i++) order.push(i);
+    let used = 0;
+    let n = 0;
+    let tagsW = 0;
+    let cnt = 0;
+    for (const i of order) {
+      if (used + wOf[i] > W + 0.5) break;
+      used += wOf[i] + gap;
+      cnt++;
+      if (isP[i]) n++; else tagsW += wOf[i];
+    }
+    if (n > 0 && cnt < order.length) {
+      // stretch the plates in view so that they end exactly at the edge ...
+      let w2 = (W - tagsW - (cnt - 1) * gap) / n;
+      // ... or shrink them (at most a fifth) to take in one more plate with the lane tags before it
+      let extra = 0;
+      let j = cnt;
+      while (j < order.length && !isP[order[j]]) { extra += wOf[order[j]] + gap; j++; }
+      if (j < order.length) {
+        const shrunk = (W - tagsW - extra - cnt * gap) / (n + 1);
+        if (shrunk >= pw * 0.8 && pw - shrunk < w2 - pw) w2 = shrunk;
+      }
+      row.style.setProperty('--pw', `${Math.floor(w2 * 100) / 100}px`);
+    }
+    if (fromEnd) row.scrollLeft = row.scrollWidth - cw;
+    else if (k > 0) row.scrollLeft = kids[k].offsetLeft - x0;
+  }
+  new ResizeObserver(() => { fitKey = ''; fitRow(); }).observe(row);
+  row.addEventListener('scrollend', () => fitRow());
 
   function autoScroll(neck: string) {
     if (!ctx.showTags() || ctx.reducedMotion() || ctx.shop.lock.active()) return;
@@ -261,7 +329,7 @@ export function createStrip(ctx: StripCtx, jugEl: HTMLElement) {
     if (!tg || !tg.el.isConnected) return;
     const vertical = row.scrollHeight > row.clientHeight + 4 && row.scrollWidth <= row.clientWidth + 4;
     if (vertical) row.scrollTop = Math.max(0, tg.el.offsetTop - row.offsetTop - 4);
-    else row.scrollLeft = Math.max(0, tg.el.offsetLeft - 6);
+    else { row.scrollLeft = Math.max(0, tg.el.offsetLeft - 6); fitRow(); }
   }
 
   return {

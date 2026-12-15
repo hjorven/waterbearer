@@ -53,7 +53,8 @@ export function createCartouche() {
   return {
     el,
     chapter,
-    update(g: Goals) {
+    /** chKey: the chapter line's key when it must agree with the next step (nextstep.chapterKey). */
+    update(g: Goals, chKey: string = g.chapter.key) {
       const gt = townGoalText(g.town.key);
       text(goal, gt);
       // review 2 M5: line 1 always keeps its five chapter marks; a long goal first closes its spacing
@@ -69,7 +70,7 @@ export function createCartouche() {
       mem = ratchet(mem, ch);
       text(no, `${ROMAN[ch.chapter]} · `);
       const vars: Record<string, string | number> = { ...(ch.vars ?? {}) };
-      text(ctext, t(ch.key === 'goal.found' ? 'goal.chFound' : ch.key, vars));
+      text(ctext, t(chKey === 'goal.found' ? 'goal.chFound' : chKey, vars));
       sc.set(mem.p);
       attr(chapter, 'aria-label', t('aria.chapterLine', { r: ROMAN[ch.chapter], goal: ctext.textContent ?? '', p: Math.round(mem.p * 100) }));
     },

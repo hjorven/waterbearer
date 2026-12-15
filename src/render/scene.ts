@@ -11,6 +11,7 @@ import { buildEnding, ENDING_LANDS, type Ending } from './ending';
 import { px, setBatched, type FX } from './fx';
 import { Figures } from './figures';
 import { minIn, skyline } from './framing';
+import { composition } from './composition';
 import { Layers } from './layers';
 import { Moments } from './moments';
 import { drawOverviewStrip } from './overview';
@@ -22,7 +23,7 @@ import { Sky } from './sky';
 import { siteSpecs, type SiteSpec } from './sites';
 import { objBase, objScale, objSpan, drawObj } from './sprites/index';
 import { wheelGeom } from './sprites/source';
-import { groundY as groundYAt, lineCols, rimY } from './sprites/lines';
+import { groundY as groundYAt, lineCols, rimY, troughH } from './sprites/lines';
 import { firstOf, phaseFront, villageSpan, houseIndex, houseObj, laneX, objBox, typeX, upgradeX } from './targets';
 import { renderStill } from './still';
 import { drawCrank } from './ring';
@@ -134,7 +135,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     nw.sig += `|r${river}`;
     if (world && world.seed === nw.seed && world.land === nw.land) {
       const old = new Set(world.objs.map((o) => o.id));
-      const fresh = nw.objs.filter((o) => !old.has(o.id) && !['tree', 'palm', 'dam', 'stairs', 'bridge', 'scaffold', 'square', 'source', 'ruin'].includes(o.k));
+      const fresh = nw.objs.filter((o) => !old.has(o.id) && !(o.k === 'house' && o.p & 2) && !['tree', 'palm', 'dam', 'stairs', 'bridge', 'scaffold', 'square', 'source', 'ruin'].includes(o.k));
       const houses = fresh.filter((o) => o.k === 'house');
       const step = houses.length > 1 ? Math.min(2, 20 / houses.length) : 0;
       let hi = 0;
@@ -146,19 +147,25 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
       // phase 1: the camera keeps the crank well and the first houses in view, new wells go off to the left (M9)
       // the frame stays put after a purchase (review H8: the town keeps its place in the picture); only a
       // piece that would grow outside the frame pulls the camera along
+      world = nw;
+      worldRev++;
       if (last && !moments.playing()) {
         const half = halfView(playZoom(v));
-        const fr = phaseFront(nw, v.phase, half);
+        const fr = v.phase >= 2 ? frontOf(v.phase, cam.z) : phaseFront(nw, v.phase, half, widePlate());
         cam.frontX = v.phase === 1 || Math.abs(last.x - fr) < half * 0.92 ? fr : last.x;
       }
     } else {
       grow.clear();
-      cam.frontX = phaseFront(nw, v.phase, halfView(playZoom(v)));
+      world = nw;
+      worldRev++;
+      // a new world (load, new town): the play zoom is set with it (the zoom chosen before the world
+      // existed could not see the village, review 3: the letter's town showed no well)
+      const z0 = playZoom(v);
+      if (!story && !userZoomed && cam.z !== z0) cam.setZoom(z0, now, false);
+      cam.frontX = frontOf(v.phase, z0);
       if (!story) cam.cx = cam.frontX;
       autoDyInit = false;
     }
-    world = nw;
-    worldRev++;
     cache.setWorld(nw);
     cam.ext = nw.ext;
   }
@@ -229,7 +236,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
   // --- stage from the view (frame insets, ground line) ----------------------------------------------
   function scaleSig(s: Stage): string {
     const sc = scaleFor(0, s);
-    return `${sc.S.toFixed(4)}|${sc.fg}|${sc.far}|${sc.band}`;
+    return `${sc.S.toFixed(4)}|${sc.E.toFixed(4)}|${sc.B.toFixed(4)}|${sc.fg}|${sc.far}|${sc.band}`;
   }
 
   function applyFrame(v: SceneView) {
@@ -244,11 +251,14 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
       const fw = st.cssW - fr.left - fr.right;
       const fh = st.cssH - fr.top - Math.max(fr.bottom, v.uiOccludeBottom);
       gAt = Math.max(0.36, Math.min(gAt, fh > fw * 1.05 ? 0.52 : 0.66) - gLift);
+      // review 3: the composed plate of phases 2-5 has its valley floor low in the frame (groundAt)
+      if (v.phase >= 2 && !ending) gAt = fh > fw * 1.05 && fh < fw * 1.45 ? 0.76 : 0.8;
     }
+    const comp = v.phase >= 2 && !ending;
     const n: Partial<Stage> = fr
-      ? { fT: art(fr.top), fR: art(fr.right), fB: art(fr.bottom), fL: art(fr.left), gAt, occl }
-      : { fT: undefined, fR: undefined, fB: undefined, fL: undefined, gAt, occl };
-    if (n.fT === st.fT && n.fR === st.fR && n.fB === st.fB && n.fL === st.fL && n.gAt === st.gAt && n.occl === st.occl) return;
+      ? { fT: art(fr.top), fR: art(fr.right), fB: art(fr.bottom), fL: art(fr.left), gAt, occl, comp }
+      : { fT: undefined, fR: undefined, fB: undefined, fL: undefined, gAt, occl, comp };
+    if (n.fT === st.fT && n.fR === st.fR && n.fB === st.fB && n.fL === st.fL && n.gAt === st.gAt && n.occl === st.occl && n.comp === st.comp) return;
     const before = scaleSig(st);
     Object.assign(st, n);
     if (scaleSig(st) !== before) {
@@ -264,12 +274,132 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     return framedRect(st)[2] / scaleFor(z, st).S / 2;
   }
 
+  // --- composed plate (review 3): in phases 2-5 the camera picks the zoom and place where the town, its
+  // water works and the goal fill the frame (subject share high, open terraced slope low), the ground
+  // line at GROUND_AT of the frame so the river bank stays in front ----------------------------------
+  let fitMemo: { key: string; zKey: string; z: number; cx: number } | null = null;
+  const SUBJ = new Set(['house', 'alley', 'market', 'bath', 'newtown', 'plaza', 'castellum', 'tower', 'well', 'wheel', 'spring', 'pump', 'cistern', 'filter']);
+  function groundAt(): number {
+    if (!st) return 0.78;
+    const [, , fw, fh] = framedRect(st);
+    return fh > fw * 1.05 && fh < fw * 1.45 ? 0.76 : 0.8;
+  }
+  function goalX(w: World, ph: number): number | null {
+    const ln = (k: string) => w.lines.find((l) => l.k === k);
+    switch (ph) {
+      case 2: return w.wellX;
+      case 3: return ln('channel') ? w.castX : null;
+      case 4: { const p = ln('pipe'); return p ? p.x1 : null; }
+      // phase 5: where the aqueduct comes in over the open valley to the town (its arches stand free there)
+      default: {
+        const a = ln('aqueduct');
+        if (!a) return null;
+        let m = Infinity;
+        for (const o of w.objs) if (o.k === 'house') m = Math.min(m, o.x - o.w / 2);
+        return isFinite(m) ? Math.max(a.x0, m) : a.x1;
+      }
+    }
+  }
+  function fitShot(ph: number): { z: number; cx: number } | null {
+    if (!world || !st || ph < 2) return null;
+    const w = world;
+    const sig = `${st.W}x${st.H}|${st.fT},${st.fR},${st.fB},${st.fL},${st.occl}|${ph}`;
+    const key = `${sig}|${worldRev}`;
+    if (fitMemo && fitMemo.key === key) return fitMemo;
+    const [fx, fy, fw, fh] = framedRect(st);
+    const gy = Math.round(fy + groundAt() * fh);
+    // the camera stays over the town (and, in phase 2, its wells): the aqueduct and the water works
+    // count where they stand in that picture
+    let a = Infinity;
+    let b = -Infinity;
+    let n = 0;
+    for (const o of w.objs) {
+      if (!SUBJ.has(o.k)) continue;
+      if ((o.k === 'well' || o.k === 'wheel' || o.k === 'cistern' || o.k === 'filter') && ph > 2) continue;
+      if ((o.k === 'spring' || o.k === 'pump' || o.k === 'wheel') && ph >= 2) continue;
+      if (o.k === 'house' || o.k === 'alley') n++;
+      a = Math.min(a, o.x - o.w / 2);
+      b = Math.max(b, o.x + o.w / 2);
+    }
+    if (!isFinite(a)) return null;
+    const gx = goalX(w, ph);
+    // the zoom is kept while the town grows a little (no jumps after every purchase)
+    const zKey = `${sig}|${Math.round(Math.log2(1 + n) * 2)}`;
+    const keepZ = fitMemo && fitMemo.zKey === zKey ? fitMemo.z : -9;
+    const cell = Math.max(4, Math.round(8 * cssPx()));
+    let best = { z: maxZoomFor(ph), cx: (a + b) / 2, score: -Infinity };
+    // phase 2 (a village of a few houses at its wells) may come closer than the play zooms: two close-up
+    // levels below z0 (half and a quarter of its width), so the village is the plate, not a strip in it
+    // in phase 2 the village stays in the picture: the crank well and every lived-in house
+    let va = Infinity;
+    let vb = -Infinity;
+    if (ph === 2) {
+      va = w.wellX - 2.5;
+      for (const o of w.objs) if (o.k === 'house' && !(o.p & 2)) { va = Math.min(va, o.x - o.w / 2 - 1); vb = Math.max(vb, o.x + o.w / 2 + 1); }
+      // a narrow plate (phone portrait) that cannot hold it even at z0 keeps the well and the first house
+      const h0 = houseObj(w, 0);
+      // (review 3b: a tall phone plate comes closer and keeps the well and the first house)
+      const zN = fh > fw * 1.6 ? -0.25 : 0;
+      if (h0 && vb - va > (fw / scaleFor(zN, st).S) * 0.97) vb = h0.x + h0.w / 2 + 1;
+    }
+    // the widest house a plate may show, as a share of the frame width (narrow frames come closer)
+    const fwCss = (fw * st.k) / st.dpr;
+    // (phase 2: the village of a dozen houses may come a little closer)
+    const hwMax = (fwCss < 520 ? 0.2 : fwCss < 900 ? 0.13 : 0.095) * (ph === 2 ? 1.5 : 1);
+    const zs: number[] = [];
+    for (let z = ph === 2 ? -1.5 : 0; z <= maxZoomFor(ph); z += z < 1 ? 0.25 : 0.5) zs.push(z);
+    for (const z of zs) {
+      if (keepZ > -9 && z !== keepZ) continue;
+      const sc = scaleFor(z, st);
+      const half = fw / sc.S / 2;
+      if (ph === 2 && vb - va > 2 * half * 0.97 && z < 0) continue;
+      const cands: number[] = [(a + b) / 2];
+      if (gx !== null) for (const x of [gx, gx + half * 0.5, gx - half * 0.5]) if (x >= a - half * 0.3 && x <= b + half * 0.3) cands.push(x);
+      const stp = Math.max(1, half * 0.4);
+      for (let x = a + half * 0.7; x <= b - half * 0.7; x += stp) cands.push(x);
+      if (ph === 2 && isFinite(vb)) { cands.length = 0; const m = (va + vb) / 2; const sl = Math.max(0, half - (vb - va) / 2); for (const t of [-1, -0.5, 0, 0.5, 1]) cands.push(m + t * sl); cands.push(va + half * 0.92, va + half * 0.97); }
+      for (const cx of cands) {
+        const camL = Math.round(cx * sc.S - frameCx(st));
+        const c = composition(w, sc, camL, -gy, fx, fy, fw, fh, cell);
+        const seen = gx !== null && gx * sc.S > camL + fx + fw * 0.08 && gx * sc.S < camL + fx + fw * 0.92;
+        // a plate, not a wall of roofs (review 3b): the subject about half the picture, the whole town
+        // height inside the frame with air and the far hills above it, a bank in front, and houses of an
+        // engraving's size (not a close-up of three gables)
+        const hw = (5.8 * sc.S * sc.B) / fw;
+        const score = Math.min(c.subject, 0.55) - Math.max(0, c.subject - 0.62) * 1.5 - 1.1 * c.filler
+          - Math.max(0, 0.1 - c.top) * 4 - Math.max(0, c.top - 0.3) * 1.2
+          - Math.max(0, 0.1 - c.fore) * 2 - Math.max(0, c.fore - 0.32)
+          - Math.max(0, 0.37 - c.subject) * 2 - Math.max(0, 0.42 - c.subject) * 3 + Math.min(c.town, 0.3) * 0.3 - Math.max(0, (ph === 2 ? 0.12 : 0.22) - c.town) * 3
+          - Math.max(0, hw - hwMax) * 6
+          + (seen ? 0.05 : 0) + 0.2 * Math.min(1, (2 * half) / Math.max(1, b - a)) - z * 0.004;
+        if (score > best.score) best = { z, cx, score };
+      }
+    }
+    fitMemo = { key, zKey, z: best.z, cx: best.cx };
+    return fitMemo;
+  }
+  /** Camera centre of a phase at zoom z: the composed plate in phases 2-5, else the v2 phase front. */
+  function frontOf(ph: number, z: number): number {
+    const f = fitShot(ph);
+    if (f && f.z === z) return f.cx;
+    return phaseFront(world!, ph, halfView(z), widePlate());
+  }
+
+  /** A plate clearly wider than tall (PC, tablet and phone landscape): phase 1 shows the whole village. */
+  function widePlate(): boolean {
+    if (!st) return false;
+    const [, , fw, fh] = framedRect(st);
+    return fw > fh * 1.2;
+  }
+
   function playZoom(v: SceneView, ph = v.phase): number {
+    const fit = ph >= 2 ? fitShot(ph) : null;
+    if (fit) return fit.z;
     let z = Math.min(maxZoomFor(ph), defaultZoom(ph, v.mobile, v.device));
     // phase 1: one step further out once the village no longer fits (review H3: new houses stay in view)
     if (ph <= 1 && world && st) {
-      const [a, b] = villageSpan(world);
-      while (z < maxZoomFor(1) && halfView(z) * 2 < b - a) z++;
+      const [a, b] = villageSpan(world, widePlate());
+      while (z < maxZoomFor(1) && halfView(z) * 2 < b - a) z += 0.25;
     }
     return z;
   }
@@ -283,17 +413,29 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     if (well) objs.push(well);
     for (let i = 0; i < 3; i++) { const o = houseObj(world, i); if (o && !objs.includes(o)) objs.push(o); }
     if (!objs.length) return { cx: 5, z: 0 };
-    const [, , fw] = framedRect(st);
+    const [, fy, fw, fh] = framedRect(st);
+    // review 3b: a wide plate shows the whole village, the empty houses too (a place, not three gables)
+    if (fw > fh * 1.2) for (const o of world.objs) if (o.k === 'house' && o.p & 2) objs.push(o);
     let best = { cx: 5, z: maxZoomFor(1) };
-    for (let z = 0; z <= 4; z++) {
+    let wFit: { cx: number; z: number } | null = null;
+    let found = false;
+    for (let z = 0; z <= 4; z += z < 2 ? 0.25 : 1) {
       const sc = scaleFor(z, st);
       let a = Infinity;
       let b = -Infinity;
       for (const o of objs) { const [x0, x1] = objSpan(o, sc); a = Math.min(a, x0); b = Math.max(b, x1); }
       // the master stands left of the well; keep a little room for her
       a -= Math.round(1.2 * sc.S);
-      if (b - a <= fw * 0.94) { best = { cx: (a + b) / 2 / sc.S, z }; break; }
+      // review 3b: the roofs of the back rows stay below the cartouche (about a sixth of the frame)
+      let top = 0;
+      for (const o of objs) top = Math.min(top, objBox(o, sc)[1]);
+      const fits = groundBase(st) + top >= fy + fh * 0.16;
+      if (wFit && z > wFit.z + 0.5) break; // never much smaller than the width allows
+      if (b - a <= fw * 0.94 && !wFit) wFit = { cx: (a + b) / 2 / sc.S, z };
+      if (b - a <= fw * 0.94 && fits) { best = { cx: (a + b) / 2 / sc.S, z }; found = true; break; }
     }
+    // a low plate (phone landscape) where the roofs cannot keep below the cartouche: the width decides
+    if (!found && wFit) return wFit;
     return best;
   }
 
@@ -378,6 +520,29 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
         const tk = minIn(sk.near, i0, i1);
         if (!isFinite(tk)) continue;
         dyMin = Math.max(dyMin, ry + rh + 3 - (base + userDy + tk));
+      }
+      if (world.phase >= 2 && !userZoomed) {
+        // review 3: the composed plate: the valley floor at groundAt() of the frame (the bank and the
+        // river in front, about a fifth), the town above it; if its top leaves too much sky the picture
+        // moves up by at most 8 % of the frame
+        let d = Math.round(fy + groundAt() * fh - (base + userDy));
+        const dyNear = fy + SKY_AIM * fh - (base + userDy + topNear);
+        // (phase 2: at most 4 %, the small village keeps its bank in front, not a wide river bed)
+        // (never more sky than the sky rule allows, SKY_MAX)
+        const dyCap = fy + (SKY_MAX - 0.012) * fh - (base + userDy + topNear);
+        if (d > dyNear) d = Math.max(dyNear, Math.min(d - Math.round((world.phase === 2 ? 0.04 : 0.08) * fh), dyCap));
+        // tall roofs keep off the cartouche, but the plate moves down by at most 6 % for them
+        if (d < dyMin) d = Math.min(dyMin, d + Math.round(0.06 * fh));
+        // the sky rule wins over the roofs' keep-off (the cartouche sits on its cloud bank)
+        d = Math.min(d, Math.max(dyCap, Math.round(fy + groundAt() * fh - (base + userDy)) - Math.round(0.12 * fh)));
+        want = d;
+        if (!autoDyInit || v.reducedMotion) { autoDy = want; autoDyInit = true; }
+        else autoDy += (want - autoDy) * (1 - Math.exp(-dt * 4));
+        if (Math.abs(want - autoDy) < 0.5) autoDy = want;
+        const groundY = base + Math.round(cam.dy) + Math.round(autoDy);
+        const sky = Math.max(0, Math.min(1, (groundY + topNear - fy) / fh));
+        const town = (groundY + groundYAt(world, Math.round(cam.cx * sc.S), sc) - fy) / fh;
+        return { sky, top, settled: Math.abs(want - autoDy) < 1, town };
       }
       // the town's own ground at the centre of the view sits where the plan wants the ground line
       // (review H8: on a phone in phase 3 the town, not the slope below it, fills the frame)
@@ -607,7 +772,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
         if (o) {
           const s = objScale(o, f.sc);
           let [X, Y] = objBase(o, f.sc);
-          if (o.p === 1) Y -= Math.round(2.2 * s * f.sc.E);
+          if (o.p & 1) Y -= Math.round(2.2 * s * f.sc.E);
           const wpx = o.w * s;
           const hpx = o.h * s;
           const x0 = Math.round(X - wpx / 2);
@@ -764,7 +929,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
       userZoomed = false;
       gLift = 0;
       // the phase moment normally moves the camera; without one (load, debug jump) the zoom follows here
-      if (world && st && !storyActive()) { const z = playZoom(v); pendingZoom = { z, front: phaseFront(world, phase, halfView(z)) }; }
+      if (world && st && !storyActive()) { const z = playZoom(v); pendingZoom = { z, front: frontOf(phase, z) }; }
     }
     updateWorld(v, now);
     updateGrow(now);
@@ -794,10 +959,10 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
         }
       } else if (m.kind === 'phase' && t < 0.05 && !storyActive()) {
         const z = playZoom(v, m.data || phase);
-        if (held()) pendingZoom = { z, front: phaseFront(world, m.data || phase, halfView(z)) };
+        if (held()) pendingZoom = { z, front: frontOf(m.data || phase, z) };
         else {
           cam.setZoom(z, now, !v.reducedMotion);
-          cam.frontX = phaseFront(world, m.data || phase, halfView(z));
+          cam.frontX = frontOf(m.data || phase, z);
           cam.lastInput = -1e9;
           userZoomed = false;
         }
@@ -808,6 +973,14 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
       cam.frontX = pendingZoom.front;
       cam.lastInput = -1e9;
       pendingZoom = null;
+    }
+    // review 3: the composed plate follows the town as it grows (zoom kept within a size bucket)
+    if (phase >= 2 && !userZoomed && !storyActive() && !held() && !m && !pendingZoom && cam.fade(now) >= 1) {
+      const f = fitShot(phase);
+      if (f && f.z !== cam.z) {
+        cam.setZoom(f.z, now, !v.reducedMotion);
+        cam.frontX = f.cx;
+      } else if (f && Math.abs(f.cx - cam.frontX) > halfView(cam.z) * 0.1) cam.frontX = f.cx;
     }
     updateStory(v, now);
     sc = scaleFor(cam.z, st);
@@ -821,11 +994,11 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     // player chose a zoom, not during story shots or a hold)
     // phase 1: never closer than the zoom that holds the crank well and the village (review 2 H3)
     const zMin = phase <= 1 ? playZoom(v) : Math.max(0, playZoom(v) - 3);
-    if (fv.sky > SKY_MAX && fv.settled && !userZoomed && !story && !held() && !m && cam.z > zMin && cam.fade(now) >= 1) {
+    if (phase <= 1 && fv.sky > SKY_MAX && fv.settled && !userZoomed && !story && !held() && !m && cam.z > zMin && cam.fade(now) >= 1) {
       cam.setZoom(cam.z - 1, now, !v.reducedMotion);
       // the frame keeps the phase's subject (well and town) at the new width
-      cam.frontX = phaseFront(world, phase, halfView(cam.z));
-    } else if (phase >= 2 && fv.sky > SKY_MAX && fv.settled && !userZoomed && !story && !held() && !m && cam.fade(now) >= 1 && gLift < 0.26) {
+      cam.frontX = frontOf(phase, cam.z);
+    } else if (phase >= 2 && userZoomed && fv.sky > SKY_MAX && fv.settled && !userZoomed && !story && !held() && !m && cam.fade(now) >= 1 && gLift < 0.26) {
       // the closest zoom is reached: the town moves up and the river bed below it grows instead
       gLift = Math.min(0.26, gLift + fv.sky - SKY_AIM + 0.02);
     }
@@ -1075,7 +1248,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
       if (canvas.height !== H) canvas.height = H;
       const occl = view ? Math.round((view.uiOccludeBottom * dpr) / k) : mobile ? Math.round(H * 0.44) : 0;
       const ns: Stage = { cssW, cssH, dpr, k, W, H, mobile, occl, pitch: stagePitch(mobile, dpr), u: lineUnit(dpr) };
-      if (st) Object.assign(ns, { fT: st.fT, fR: st.fR, fB: st.fB, fL: st.fL, gAt: st.gAt });
+      if (st) Object.assign(ns, { fT: st.fT, fR: st.fR, fB: st.fB, fL: st.fL, gAt: st.gAt, comp: st.comp });
       const changed = !st || st.W !== W || st.H !== H || st.k !== k || st.dpr !== dpr || st.mobile !== mobile;
       const first = !st;
       st = ns;
@@ -1148,8 +1321,8 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
       figures.carry(x, lastNow, cam.z >= 3, onArrive);
     },
     busy: () => figures.busy(),
-    zoomIn() { if (storyActive()) return; if (cam.z > 0) { cam.setZoom(cam.z - 1, lastNow, !view?.reducedMotion); cam.lastInput = lastNow; userZoomed = true; } },
-    zoomOut() { if (storyActive()) return; if (cam.z < maxZoomFor(phase)) { cam.setZoom(cam.z + 1, lastNow, !view?.reducedMotion); cam.lastInput = lastNow; userZoomed = true; } },
+    zoomIn() { if (storyActive()) return; if (cam.z > 0) { cam.setZoom(Math.ceil(cam.z) - 1, lastNow, !view?.reducedMotion); cam.lastInput = lastNow; userZoomed = true; } },
+    zoomOut() { if (storyActive()) return; if (cam.z < maxZoomFor(phase)) { cam.setZoom(Math.min(maxZoomFor(phase), Math.floor(cam.z) + 1), lastNow, !view?.reducedMotion); cam.lastInput = lastNow; userZoomed = true; } },
     zoomLevel: () => cam.z,
     maxZoom: () => maxZoomFor(phase),
     pan(dx, dy) {
@@ -1204,7 +1377,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
       if (cur?.kind === 'phase' && world && view && !userZoomed) {
         const ph = cur.data || view.phase;
         const z = playZoom(view, ph);
-        pendingZoom = { z, front: phaseFront(world, ph, halfView(z)) };
+        pendingZoom = { z, front: frontOf(ph, z) };
       }
       moments.skip();
     },
@@ -1287,7 +1460,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
           if (wasOpening && world && v) {
             const z = playZoom(v);
             cam.setZoom(z, now, !v.reducedMotion);
-            cam.frontX = phaseFront(world, v.phase, halfView(z));
+            cam.frontX = frontOf(v.phase, z);
             if (v.reducedMotion) { cam.tween = null; cam.cx = cam.frontX; } else cam.goTo(cam.frontX, now, 0.3);
             cam.lastInput = now;
           }
@@ -1328,7 +1501,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
   };
   (api as unknown as { _debug: () => unknown })._debug = () => ({
     cache: cache.stats(), z: cam.z, cx: cam.cx, missing: layers.missing, grow: grow.size, moment: moments.cur?.kind ?? null,
-    story: story?.kind ?? null, autoDy, held: held(), userZoomed, spring: springCss, backdrop: backdropUsed, backdropBuilds,
+    story: story?.kind ?? null, autoDy, E: lastFx?.sc.E, B: lastFx?.sc.B, S: lastFx?.sc.S, held: held(), userZoomed, lines: world && lastFx ? world.lines.map((l) => ({ k: l.k, q: !!l.qanat, x0: Math.round(l.x0), x1: Math.round(l.x1), th: troughH(l, lastFx!.sc), y: Math.round(rimY(l, Math.round((l.x0 + l.x1) / 2 * lastFx!.sc.S), lastFx!.sc) - lastFx!.camT) })) : null, spring: springCss, backdrop: backdropUsed, backdropBuilds,
   });
   (api as unknown as { _vignettes: Vignettes })._vignettes = vig;
   (api as unknown as { endingLand: () => string | null }).endingLand = () => (ending ? endingLand : null);
@@ -1365,6 +1538,13 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     }
     solidsMemo = { key, boxes: out };
     return out;
+  };
+  // review 3: composition measure of the current picture (subject and filler share of the framed area)
+  (api as unknown as { _composition: () => unknown })._composition = () => {
+    const f = lastFx;
+    if (!f || !world || !st || ending) return null;
+    const [fx, fy, fw, fh] = framedRect(st);
+    return composition(world, f.sc, f.camL, f.camT, fx, fy, fw, fh, Math.max(4, Math.round(6 * cssPx())));
   };
   // tests and measurements: off = draw without the cached backdrop and the cached or batched water
   // (the reference picture the cached drawing must match pixel for pixel)

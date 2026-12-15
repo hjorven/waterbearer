@@ -81,3 +81,20 @@ describe('numbers (review 06 M2, H7)', () => {
     expect(formatCount(121174, 'de')).toBe('121 Tsd.');
   });
 });
+
+describe('chapter line agrees with the next step (review 3)', () => {
+  it('town start: crank the well in both lines; later the carrier chapter', async () => {
+    const { goalsOf } = await import('../../src/core/phases');
+    const { chapterKey } = await import('../../src/ui/nextstep');
+    const g = newGame(1);
+    g.city.opened = true;
+    const s = nextStep(g, offers(g), false, 0);
+    expect(s.goal?.key).toBe('goal.now.crank');
+    expect(chapterKey(s, goalsOf(g.city, 0).chapter)).toBe('goal.ch1start');
+    const carry = nextStep(g, offers(g), true, 0);
+    expect(chapterKey(carry, goalsOf(g.city, 0).chapter)).toBe('goal.ch1start');
+    const later = early(6, 1);
+    const s2 = nextStep(later, offers(later), false, 0);
+    expect(chapterKey(s2, goalsOf(later.city, 0).chapter)).toBe('goal.ch1');
+  });
+});

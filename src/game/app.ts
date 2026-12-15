@@ -26,7 +26,7 @@ import { place } from '../ui/place';
 import { Coach, type GhostAction } from '../ui/coach';
 import { installInput, stageButtons } from '../ui/input';
 import { bestKey, jugState, offers, type Offer, type OfferLane } from '../ui/offers';
-import { nextStep, type Step } from '../ui/nextstep';
+import { chapterKey, nextStep, type Step } from '../ui/nextstep';
 import { waterColour } from '../ui/colors';
 import { isNight } from '../ui/chronicle';
 import { setWorld } from '../ui/vigfallback';
@@ -293,7 +293,7 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
     const shown = shownOffers();
     step = nextStep(g, shown, hand.holding(), idle);
     stepOk = !!step.key && shown.some((o) => o.key === step.key && o.ok);
-    cart.update(goals);
+    cart.update(goals, chapterKey(step, goals.chapter));
     toggle(cart.chapter, 'can-found', c.complete);
     {
       // the chronicle line never runs under the seal or the bell (fix 2: SE, phase 5)

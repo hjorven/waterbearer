@@ -1,6 +1,13 @@
 // Camera: 9 zoom levels, pan in whole art pixels, follow the water front, crossfade between levels.
 import { EXAG, SYM, VIEW_W, type Scale } from './paint';
 
+/** A per-level table read at a (possibly fractional) zoom: below 0 the first entry, between levels a blend. */
+function lvl(t: readonly number[], z: number) {
+  const q = Math.max(0, Math.min(t.length - 1, z));
+  const i = Math.floor(q);
+  return i >= t.length - 1 ? t[i] : t[i] + (t[i + 1] - t[i]) * (q - i);
+}
+
 export interface Stage {
   cssW: number;
   cssH: number;
@@ -20,6 +27,8 @@ export interface Stage {
   fL?: number;
   /** plan v2: ground line as a fraction of the framed height (SceneView.groundAt), null = v1 rule. */
   gAt?: number | null;
+  /** review 3: the composed plate of phases 2-5 (vertical exaggeration and building scale by aspect). */
+  comp?: boolean;
 }
 
 /** Framed rectangle in art px: x, y, w, h (canvas minus frame insets and the bottom occlusion). */
@@ -88,8 +97,14 @@ export function scaleFor(z: number, st: Stage): Scale {
   const cp = st.dpr / st.k;
   // plan v2: the foreground fills everything below the ground line (no empty band under it, H1)
   const fg = Math.max(Math.round(36 * cp), v2 ? below : Math.min(Math.round(0.22 * st.H), below));
+  // review 3: on tall frames (phone and tablet portrait) the town climbs higher and its buildings are a
+  // little larger, so it fills the plate instead of a thin band (vertical exaggeration by frame aspect)
+  const asp = fh / Math.max(1, fw);
+  // (review 3b: milder, so the rows of a tall town overlap like roofs on a hill, never stacked towers)
+  const kE = st.comp ? Math.max(1, Math.min(1.6, 1 + (asp - 0.75) * 0.9)) : 1;
+  const kB = 1 + (kE - 1) * 0.2;
   return {
-    z, S, E: EXAG[z], B: SYM[z], fg, pitch: st.pitch, cp, u: st.u ?? 1,
+    z, S, E: lvl(EXAG, z) * kE, B: lvl(SYM, z) * kB, fg, pitch: st.pitch, cp, u: st.u ?? 1,
     // plan v2 (groundAt set): a long far range whose usual height reaches up to about 13 % below the
     // frame top, its peaks and gaps evened out (farK), so the sky above the town is never an empty sheet
     // (sky rule, plan v2 e.0)

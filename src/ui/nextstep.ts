@@ -59,3 +59,13 @@ export function nextStep(g: Game, shown: Offer[], holding: boolean, idleSeconds:
   if (cheapest) return next(cheapest);
   return { goal: ph === 1 ? { key: 'goal.now.earn' } : null, key: null };
 }
+
+/**
+ * Chapter line key that agrees with the next step (review 3): at a town's start, while the next step is
+ * to crank the well or carry the bucket, chapter I speaks of that, not of the carrier to come.
+ */
+export function chapterKey(step: Step | null, chapter: { key: string; chapter: number }): string {
+  const k = step?.goal?.key;
+  if (chapter.chapter === 1 && chapter.key === 'goal.ch1' && (k === 'goal.now.crank' || k === 'goal.now.carry')) return 'goal.ch1start';
+  return chapter.key;
+}

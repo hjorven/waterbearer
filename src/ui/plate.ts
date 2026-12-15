@@ -37,6 +37,7 @@ export function createPlate(root: HTMLElement, scene: SceneApi, canvas: HTMLCanv
   let compact = false;
   let size = { w: 0, h: 0 };
   let canvasH = 0;
+  let canvasW = 0;
   let extra = 0;
   let phase = 1;
   const clearEls: HTMLElement[] = [];
@@ -76,8 +77,11 @@ export function createPlate(root: HTMLElement, scene: SceneApi, canvas: HTMLCanv
       extra = Math.max(0, Math.round((ph * want) / gf) - ph);
     }
     const H = ph + extra;
-    if (H !== canvasH || pw !== Math.round(canvas.getBoundingClientRect().width)) {
+    // review 3: the canvas stretches to the plate in CSS, so a width change (the ledger opening beside the
+    // plate) must be checked against the size given to the scene, not the canvas box (it squashed the plate)
+    if (H !== canvasH || pw !== canvasW) {
       canvasH = H;
+      canvasW = pw;
       canvas.style.setProperty('height', `${H}px`);
       scene.resize(pw, H, window.devicePixelRatio || 1);
     }

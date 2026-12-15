@@ -3,7 +3,7 @@
 // Geometry helpers are shared with water.ts so the water drawn per frame fits the troughs exactly.
 import { elev, riverNotch } from '../terrain';
 import { hasUp, lineElev, type Line, type World } from '../world';
-import { BS, INK, LW, PAPER, SL, V, archPath, detail, mat, rect, type Ctx, type Scale, ey } from '../paint';
+import { BS, H, INK, LW, PAPER, SL, V, archPath, detail, mat, rect, type Ctx, type Scale, ey } from '../paint';
 
 export function spanPx(l: Line, sc: Scale): number {
   const m = l.k === 'aqueduct' ? 22 : 15;
@@ -28,6 +28,11 @@ export function lineCols(l: Line, sc: Scale): [number, number] {
   const a = Math.round(l.x0 * sc.S);
   const b = Math.round(l.x1 * sc.S);
   return [a, a + Math.round((b - a) * l.built)];
+}
+
+/** Depth of the running water in a full trough (art px): the lower part, under the inner wall. */
+export function waterDepth(th: number): number {
+  return Math.max(1, Math.min(th - 1, Math.round(th * 0.4)));
 }
 
 /** Second (lower) trough of the double aqueduct: offset below the upper one. */
@@ -104,7 +109,9 @@ function drawArches(g: Ctx, w: World, l: Line, sc: Scale, X0: number, X1: number
         const spring = Math.min(yBot - 1, yTop + Math.max(1, Math.round(sh * 0.08)) + r);
         archPath(g, a, b, spring, yBot - (s === n - 1 ? 0 : Math.max(1, lw)));
       }
-      g.fillStyle = PAPER;
+      // review 3b: the openings show the far land as a light hatch (a void in the engraving, not a cut-out
+      // of blank paper)
+      g.fillStyle = mat(H, 0.05);
       g.fill();
       g.strokeStyle = INK;
       g.lineWidth = 1;
@@ -130,7 +137,8 @@ function drawArches(g: Ctx, w: World, l: Line, sc: Scale, X0: number, X1: number
     const par = Math.max(2, Math.round(th * 0.6));
     g.fillStyle = INK;
     g.fillRect(X, y - lw, 1, lw);
-    g.fillStyle = PAPER;
+    // the far inner wall of the trough, hatched; the water runs in its lower part (water.ts)
+    g.fillStyle = mat(BS, 0.45);
     g.fillRect(X, y, 1, th);
     g.fillStyle = INK;
     g.fillRect(X, y + th, 1, lw);
@@ -142,7 +150,7 @@ function drawArches(g: Ctx, w: World, l: Line, sc: Scale, X0: number, X1: number
       const y2 = y + aqLowerOff(l, sc);
       g.fillStyle = INK;
       g.fillRect(X, y2 - lw, 1, lw);
-      g.fillStyle = PAPER;
+      g.fillStyle = mat(BS, 0.45);
       g.fillRect(X, y2, 1, th);
       g.fillStyle = INK;
       g.fillRect(X, y2 + th, 1, lw);

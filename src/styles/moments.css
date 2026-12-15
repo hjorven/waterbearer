@@ -38,6 +38,12 @@
 
 /* review 2 M7: nothing of the strip shows under an open sheet */
 #game.veiled .strip, #game.veiled .jugbtn, #game.veiled .meter { visibility: hidden; }
+/* review 3: where the strip has its own band below the plate (phone and tablet portrait), the sheet stays
+   over the plate and the strip stays in its band, quiet and not pressable, so no empty quarter of paper
+   lies under the letter */
+#game[data-device="phone"].has-strip .moment-veil, #game[data-device="tablet"].has-strip .moment-veil { bottom: calc(var(--sab) + var(--strip-h)); }
+#game[data-device="phone"].veiled.has-strip .strip, #game[data-device="tablet"].veiled.has-strip .strip { visibility: visible; pointer-events: none; opacity: 0.55; }
+#game[data-device="phone"].veiled.has-strip .strip *, #game[data-device="tablet"].veiled.has-strip .strip * { visibility: inherit; }
 
 /* review 2 M6: the end is a clean plate: the ride through the seven landscapes, their names, the caption */
 #game.ending .strip, #game.ending .meter, #game.ending .over, #game.ending .chapter, #game.ending .chronicle,

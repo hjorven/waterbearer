@@ -7,9 +7,11 @@ import { hash01 } from '../core/rng';
 import { elev } from './terrain';
 import { makeCanvas } from './cache';
 import { isBatched, px, rectBatch, visibleX, waterArc, dottedRing, type FX } from './fx';
-import { aqLowerOff, groundY, lineCols, pipeCount, pipeTube, pipeY, rimY, spanPx, troughH } from './sprites/lines';
+import { aqLowerOff, groundY, lineCols, pipeCount, pipeTube, pipeY, rimY, spanPx, troughH, waterDepth } from './sprites/lines';
 import { objBase, objScale } from './sprites/index';
-import type { Line } from './world';
+import { objBox } from './targets';
+import { LINE_ROW } from './tiles';
+import type { Line, World } from './world';
 
 /** Water level in the channels (3.7): the source too small leaves them half full (a thin film,
  *  2 instead of 4 art px); otherwise they run full (and spill at the source or overflow in town). */
@@ -68,6 +70,53 @@ function drawChunks(f: FX, l: Line, key: string, color: string, x0: number, x1: 
 
 const scaleKey = (sc: { S: number; E: number; B: number }) => `${sc.S}|${sc.E}|${sc.B}`;
 
+// review 3: the water lies in its trough or tube, so whatever stands in front of the line in the
+// engraving (a house of the lower town before the aqueduct) hides it too. Per line and scale: the art
+// px rows [top, bottom) covered by objects in front, per column; and a short signature for the caches.
+interface Cover { a: number; top: Float32Array; bot: Float32Array; sig: string }
+const covers = new WeakMap<World, Map<string, Cover>>();
+function coverOf(w: World, l: Line, sc: FX['sc']): Cover {
+  let m = covers.get(w);
+  if (!m) { m = new Map(); covers.set(w, m); }
+  const [ca, cb] = lineCols(l, sc);
+  const key = `${w.lines.indexOf(l)}|${scaleKey(sc)}|${ca}|${cb}`;
+  let c = m.get(key);
+  if (c) return c;
+  const n = Math.max(0, cb - ca);
+  const top = new Float32Array(n).fill(Infinity);
+  const bot = new Float32Array(n).fill(-Infinity);
+  let hits = 0;
+  let sum = 0;
+  const row = LINE_ROW[l.k];
+  for (const o of w.objs) {
+    if (o.row >= row) continue;
+    const [bx, by, bw, bh] = objBox(o, sc);
+    const x0 = Math.max(ca, Math.ceil(bx));
+    const x1 = Math.min(cb, Math.floor(bx + bw));
+    for (let X = x0; X < x1; X++) {
+      const i = X - ca;
+      top[i] = Math.min(top[i], by);
+      bot[i] = Math.max(bot[i], by + bh);
+    }
+    if (x1 > x0) { hits++; sum += x0 * 7 + x1 * 13 + Math.round(by); }
+  }
+  c = { a: ca, top, bot, sig: `${hits}:${sum}` };
+  m.set(key, c);
+  return c;
+}
+/** Is the art px span [y, y+h) at column X wholly in front of the water (hidden)? Partly hidden spans
+ *  are cut by the caller through `clip`. */
+function clip(c: Cover, X: number, y: number, h: number): [number, number] {
+  const i = X - c.a;
+  if (i < 0 || i >= c.top.length) return [y, h];
+  const t = c.top[i];
+  const b = c.bot[i];
+  if (b <= y || t >= y + h) return [y, h];
+  if (t <= y && b >= y + h) return [y, 0];
+  if (t <= y) return [b, y + h - b];
+  return [y, t - y];
+}
+
 function channelWater(f: FX, l: Line, fill: number) {
   const sc = f.sc;
   const [ca, cb] = lineCols(l, sc);
@@ -77,37 +126,42 @@ function channelWater(f: FX, l: Line, fill: number) {
   if (f.front !== null) xe = Math.min(xe, Math.round(f.front));
   if (xe <= xs) return;
   const th = troughH(l, sc);
-  const h = Math.max(1, fill >= 1 ? th : Math.min(th - 1, Math.round(fill * th)));
+  // review 3: engraved channel: the water lies low in the trough (under the hatched inner wall), never a
+  // full-height coloured bar
+  const hMax = waterDepth(th);
+  const h = Math.max(1, fill >= 1 ? hMax : Math.min(hMax, Math.round(fill * hMax)));
   const sp = glintSpeed(f);
   const off = Math.round(glintT(f) * sp);
   const period = 26;
   const levels = l.k === 'aqueduct' ? [0, aqLowerOff(l, sc)] : [0];
+  const cov = coverOf(f.w, l, sc);
   for (const dyl of levels) {
     if (isBatched() && f.front === null) {
       // runs of equal rim height (cached, see drawChunks)
-      drawChunks(f, l, `c|${scaleKey(sc)}|${h}|${dyl}`, f.water, ca, cb, xs, xe, (rect, a, b) => {
+      drawChunks(f, l, `c|${scaleKey(sc)}|${h}|${dyl}|${cov.sig}`, f.water, ca, cb, xs, xe, (rect, a, b) => {
+        // runs of equal (visible) rows
         let runX = a;
-        let runY = rimY(l, a, sc);
+        let run = clip(cov, a, rimY(l, a, sc) + dyl + th - h, h);
         for (let X = a + 1; X <= b; X++) {
-          const y = X < b ? rimY(l, X, sc) : NaN;
-          if (y !== runY) {
-            rect(Math.round(runX), Math.round(runY + dyl + th - h), Math.max(1, Math.round(X - runX)), Math.max(1, Math.round(h)));
+          const r = X < b ? clip(cov, X, rimY(l, X, sc) + dyl + th - h, h) : ([NaN, 0] as [number, number]);
+          if (r[0] !== run[0] || r[1] !== run[1]) {
+            if (run[1] > 0) rect(Math.round(runX), Math.round(run[0]), Math.max(1, Math.round(X - runX)), Math.max(1, Math.round(run[1])));
             runX = X;
-            runY = y;
+            run = r;
           }
         }
       });
     } else {
-      // runs of equal rim height
+      // runs of equal (visible) rows
       const wat = rectBatch(f.g, f.water);
       let runX = xs;
-      let runY = rimY(l, xs, sc);
+      let run = clip(cov, xs, rimY(l, xs, sc) + dyl + th - h, h);
       for (let X = xs + 1; X <= xe; X++) {
-        const y = X < xe ? rimY(l, X, sc) : NaN;
-        if (y !== runY) {
-          wat.px(runX, runY + dyl + th - h, X - runX, h);
+        const r = X < xe ? clip(cov, X, rimY(l, X, sc) + dyl + th - h, h) : ([NaN, 0] as [number, number]);
+        if (r[0] !== run[0] || r[1] !== run[1]) {
+          if (run[1] > 0) wat.px(runX, run[0], X - runX, run[1]);
           runX = X;
-          runY = y;
+          run = r;
         }
       }
       wat.done();
@@ -118,6 +172,7 @@ function channelWater(f: FX, l: Line, fill: number) {
     for (let X = g0; X < xe - 3; X += period) {
       if (X < xs) continue;
       const y = rimY(l, X, sc) + dyl + th - h;
+      if (clip(cov, X, y, h)[1] < h || clip(cov, X + 2, y, h)[1] < h) continue;
       gli.px(X, y + (h > 2 ? 1 : 0), 3, 1);
     }
     gli.done();
@@ -138,12 +193,18 @@ function pipeWater(f: FX, l: Line, fill: number) {
     const b = pipeY(f.w, l, X + 1, sc, k);
     const lo = Math.min(a, b) - (tp >> 1);
     const hi = Math.max(a, b) + tp - (tp >> 1);
-    return [fill <= 0.5 ? lo + Math.floor((hi - lo) / 2) : lo, hi];
+    // review 3: the water shows as a narrow core inside the inked tube, not a full coloured band
+    const core = Math.max(1, Math.round((hi - lo) * 0.4));
+    const mid = lo + Math.floor((hi - lo - core) / 2);
+    const t0 = fill <= 0.5 ? mid + Math.floor(core / 2) : mid;
+    const [y, hh] = clip(cov, X, t0, mid + core - t0);
+    return [y, y + hh];
   };
+  const cov = coverOf(f.w, l, sc);
   for (let k = 0; k < pipeCount(l, sc); k++) {
     if (isBatched()) {
       // every column in water colour (cached, see drawChunks), then the moving glint columns over it
-      drawChunks(f, l, `p|${scaleKey(sc)}|${fill}|${k}`, f.water, ca, cb, xs, xe, (rect, a, b) => {
+      drawChunks(f, l, `p|${scaleKey(sc)}|${fill}|${k}|${cov.sig}`, f.water, ca, cb, xs, xe, (rect, a, b) => {
         for (let X = a; X < b; X++) { const [top, hi] = column(k, X); rect(X, top, 1, hi - top); }
       });
       const gli = rectBatch(f.g, f.glint);
@@ -156,11 +217,7 @@ function pipeWater(f: FX, l: Line, fill: number) {
     const wat = rectBatch(f.g, f.water);
     const gli = rectBatch(f.g, f.glint);
     for (let X = xs; X < xe; X++) {
-      const a = pipeY(f.w, l, X, sc, k);
-      const b = pipeY(f.w, l, X + 1, sc, k);
-      const lo = Math.min(a, b) - (tp >> 1);
-      const hi = Math.max(a, b) + tp - (tp >> 1);
-      const top = fill <= 0.5 ? lo + Math.floor((hi - lo) / 2) : lo;
+      const [top, hi] = column(k, X);
       ((X - off) % 31 === 0 ? gli : wat).add(X, top, 1, hi - top);
     }
     wat.done();
@@ -294,9 +351,12 @@ export function drawWater(f: FX) {
       const d = Math.max(16, Math.round(26 * f.cssPx), Math.round(4 * s));
       for (const [sgn, dx] of [[1, d], [-1, Math.round(d * 0.7)]] as const) {
         const x1 = X + sgn * dx;
-        const g1 = Math.max(y + Math.round(22 * f.cssPx), groundY(w, x1, sc));
+        const gr = Math.max(y + Math.round(22 * f.cssPx), groundY(w, x1, sc));
+        // review 3: a short spill over the trough's sides, never a long thread across the town below
+        // (the source end can stand high above the ground on tall plates)
+        const g1 = Math.min(gr, y + Math.max(Math.round(22 * f.cssPx), 2 * d));
         waterArc(f, X + (sgn > 0 ? 2 : -1), y + 1, x1, g1, sgn * Math.round(dx * 0.6), 3, lw);
-        px(f, x1 - Math.round(d * 0.4), g1, Math.round(d * 0.8), lw, f.water);
+        if (g1 === gr) px(f, x1 - Math.round(d * 0.4), g1, Math.round(d * 0.8), lw, f.water);
       }
     } else {
       const well = w.objs.find((o) => o.k === 'well');

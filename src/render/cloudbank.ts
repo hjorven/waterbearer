@@ -14,10 +14,11 @@ function bankShape(g: Ctx, w: number, h: number, lw: number) {
   const circles: [number, number, number][] = [];
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5) / n;
-    const r = h * (0.34 + 0.12 * hsh(i * 17 + n) + 0.08 * Math.sin(t * Math.PI));
+    // (the puffs stay inside the sprite: a puff cut by its top edge lost the whole bank, review 3b)
+    const r = Math.min(h * (0.34 + 0.12 * hsh(i * 17 + n) + 0.08 * Math.sin(t * Math.PI)), (h * 0.62 - 3 * lw - 2) / 1.55);
     circles.push([w * (0.06 + 0.88 * t), h * 0.62 - r * 0.55, r]);
   }
-  const base = (fill: boolean) => {
+  const base = (fill: boolean | 'clip') => {
     g.beginPath();
     for (const [x, y, r] of circles) {
       g.moveTo(x + r, y);
@@ -29,7 +30,8 @@ function bankShape(g: Ctx, w: number, h: number, lw: number) {
     g.lineTo(w - r0, h * 0.46);
     g.arc(w - r0, h * 0.66, r0, -Math.PI / 2, Math.PI / 2);
     g.closePath();
-    if (fill) g.fill();
+    if (fill === 'clip') g.clip();
+    else if (fill) g.fill();
     else g.stroke();
   };
   // outline: stroke every part, then fill them all with paper, so only the outer contour stays
@@ -39,11 +41,9 @@ function bankShape(g: Ctx, w: number, h: number, lw: number) {
   g.fillStyle = PAPER;
   base(true);
   // a few light lines in the lower part, the flat base inked
+  // (review 3b: clipped to the bank's own shape, not its box, so no ruled band sticks out at the sides)
   g.save();
-  base(true);
-  g.beginPath();
-  g.rect(0, h * 0.7, w, h * 0.2);
-  g.clip();
+  base('clip');
   g.fillStyle = mat(H, 0.12);
   g.fillRect(0, h * 0.7, w, h * 0.2);
   g.restore();
@@ -52,8 +52,31 @@ function bankShape(g: Ctx, w: number, h: number, lw: number) {
 /** Cloud banks behind the keep-clear rectangles (CSS px) whose bottom lies above maxY (art px). */
 export function drawCloudBanks(f: FX, rects: readonly Rect[], maxY: number) {
   const c = f.cssPx;
-  const lw = Math.max(1, Math.round((f.sc.u ?? 1) * 0.8));
-  for (const r of rects) {
+  // (review 3b: the outline keeps at least about half a CSS px after the engraving on dense screens)
+  const lw = Math.max(1, Math.round((f.sc.u ?? 1) * 0.8), Math.round(c * 0.8));
+  // review 3b: lines stacked under each other (cartouche, chapter, chronicle) share one bank: their
+  // boxes merge when they overlap side by side and lie less than 14 CSS px apart, so no notches or loose
+  // end caps of one bank show between the lines
+  const boxes = rects.filter((r) => !((r.y + r.h) * c > maxY || r.w < 8 || r.h < 8)).map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h }));
+  for (let again = true; again; ) {
+    again = false;
+    for (let i = 0; i < boxes.length && !again; i++) {
+      for (let j = i + 1; j < boxes.length && !again; j++) {
+        const a = boxes[i];
+        const b = boxes[j];
+        const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+        const gy = Math.max(a.y, b.y) - Math.min(a.y + a.h, b.y + b.h);
+        if (ox > 0 && gy < 14) {
+          const x = Math.min(a.x, b.x);
+          const y = Math.min(a.y, b.y);
+          boxes[i] = { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+          boxes.splice(j, 1);
+          again = true;
+        }
+      }
+    }
+  }
+  for (const r of boxes) {
     if ((r.y + r.h) * c > maxY || r.w < 8 || r.h < 8) continue;
     const q = Math.max(4, Math.round(4 * c));
     const padX = Math.round(Math.min(26, r.w * 0.12) * c);

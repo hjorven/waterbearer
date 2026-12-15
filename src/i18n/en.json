@@ -294,6 +294,7 @@
     },
     "families": "{n} families are home",
     "townStayed": "{n} families stayed",
+    "ch1start": "Crank the well, carry the water home",
     "ch1": "Hire a carrier",
     "ch2": "Ten carriers, then the miller helps",
     "ch2cart": "Save for a donkey cart",

@@ -32,6 +32,17 @@ async function stripProblems(page: Page): Promise<string[]> {
       const r = parts[i].r;
       if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5 || r.left < -0.5) out.push(`outside window ${parts[i].e.className}`);
     }
+    // review 3: at rest no plate is cut by the edge of its row (under the amount column or the jug):
+    // a plate is wholly in view or wholly scrolled away
+    const rows = strip.querySelector<HTMLElement>('.plates')!;
+    if (getComputedStyle(rows).display === 'flex') {
+      for (const p of strip.querySelectorAll<HTMLElement>('.tplate')) {
+        if (!vis(p)) continue;
+        const r = p.getBoundingClientRect();
+        const inside = Math.min(r.right, row.right) - Math.max(r.left, row.left);
+        if (inside > 1 && inside < r.width - 1.5) out.push(`plate cut by the row: ${p.dataset.key} ${Math.round(inside)} of ${Math.round(r.width)} px sl=${rows.scrollLeft} cw=${rows.clientWidth} pw=${rows.style.getPropertyValue("--pw")} l=${Math.round(r.left-row.left)}`);
+      }
+    }
     for (const box of strip.querySelectorAll<HTMLElement>('.tplate, .jugbtn')) {
       if (!vis(box)) continue;
       const bb = box.getBoundingClientRect();

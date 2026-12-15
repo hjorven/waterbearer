@@ -23,7 +23,7 @@ export function houseIndex(w: World, o: Obj): number {
 export function jugRect(o: Obj, sc: Scale): [number, number, number, number] {
   const s = objScale(o, sc);
   let [X, Y] = objBase(o, sc);
-  if (o.p === 1) Y -= Math.round(2.2 * s * sc.E);
+  if (o.p & 1) Y -= Math.round(2.2 * s * sc.E);
   const wpx = o.w * s;
   const x0 = Math.round(X - wpx / 2);
   const dw = Math.max(1, Math.round(wpx * 0.16));
@@ -111,11 +111,12 @@ export function townRight(w: World): number {
 }
 
 /** Span of the old village in phase 1 (world m): the master left of the well up to the next house plot. */
-export function villageSpan(w: World): [number, number] {
+export function villageSpan(w: World, all = false): [number, number] {
   let r = 20;
   let l = w.wellX;
   for (const o of w.objs) {
-    if (o.k === 'house' && o.row === 0) r = Math.max(r, o.x + o.w / 2);
+    // all: the empty houses of the old village count too (wide plates show the whole village, review 3b)
+    if (o.k === 'house' && (all ? o.row <= 4 : o.row === 0 && !(o.p & 2))) r = Math.max(r, o.x + o.w / 2);
     if (o.k === 'well') l = Math.min(l, o.x);
   }
   return [l - 6, r + 9];
@@ -124,7 +125,7 @@ export function villageSpan(w: World): [number, number] {
 /** Default camera centre (world m) for a phase. With the half width of the framed view (m), the frame
  *  shows where the water comes from and, always, the town it reaches (review H8): if both do not fit,
  *  the town wins and the view ends a little right of its last house. */
-export function phaseFront(w: World, phase: number, half = 0): number {
+export function phaseFront(w: World, phase: number, half = 0, wide = false): number {
   const ch = w.lines.find((l) => l.k === 'channel');
   const fit = (left: number, right: number, def: number) => {
     if (half <= 0) return def;
@@ -134,7 +135,7 @@ export function phaseFront(w: World, phase: number, half = 0): number {
   };
   switch (phase) {
     case 1: {
-      const [a, b] = villageSpan(w);
+      const [a, b] = villageSpan(w, wide);
       // review 2 H3: if the village is wider than the view, the crank well (the first goal of every
       // town) stays in the frame and the houses run off to the right
       return half > 0 ? (half * 2 >= b - a ? (a + b) / 2 : Math.max(a, w.wellX - 7) + half) : 5;
