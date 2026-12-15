@@ -28,6 +28,14 @@ const STEPS: Record<number, (r: Raw) => Raw> = {
     r.v = 1;
     return r;
   },
+  // v1 -> v2: big moments waiting to play are kept in the save (meta.momentsPending).
+  1: (r) => {
+    const meta = (r.meta ?? {}) as Raw;
+    if (!Array.isArray(meta.momentsPending)) meta.momentsPending = [];
+    r.meta = meta;
+    r.v = 2;
+    return r;
+  },
 };
 
 export function migrate(r: Raw): Raw {

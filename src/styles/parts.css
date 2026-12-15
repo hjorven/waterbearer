@@ -14,7 +14,7 @@
 .odo .dg > span { display: flex; flex-direction: column; transform: translateY(calc(var(--d, 0) * -1em)); transition: transform .25s ease-out; }
 .odo .dg.fast > span { transition: none; }
 .odo .dg > span > span { height: 1em; line-height: 1em; text-align: center; }
-.odo .sp { display: inline-block; line-height: 1em; }
+.odo .sp { display: inline-block; line-height: 1em; white-space: pre; }
 
 /* Goal line (4.5.2) */
 .goal { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; max-width: 520px; margin-left: auto; padding: 2px 4px; border-radius: 2px; min-height: 44px; justify-content: center; }
@@ -27,8 +27,8 @@
 .goal .segs span.on { background: var(--water); }
 .goal .gbar { height: 7px; border: 1.2px solid var(--ink); position: relative; width: 100%; }
 .goal .gbar i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 0) * 100%); background: var(--water); }
-.goal .fbtn { flex: none; min-height: 36px; }
-#app[data-layout="phone"] .goal { flex-direction: row; align-items: center; gap: 8px; min-height: 36px; }
+.goal .fbtn { flex: none; min-height: 44px; }
+#app[data-layout="phone"] .goal { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; }
 #app[data-layout="phone"] .goal .lbl { display: none; }
 #app[data-layout="phone"] .goal .row, #app[data-layout="phonel"] .goal .row { flex: 1; }
 #app[data-layout="phone"] .goal .txt, #app[data-layout="phonel"] .goal .txt { font-size: 1rem; }
@@ -46,40 +46,42 @@
 .ovw canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-action: none; }
 .chron { position: absolute; left: 14px; bottom: 12px; right: 76px; max-width: 640px; font-family: var(--serif); font-style: italic; font-size: 1.125rem; background: var(--paper); border: var(--line); padding: 6px 12px; display: flex; gap: 10px; align-items: baseline; pointer-events: none; overflow: hidden; min-height: 40px; }
 .chron b { font-family: var(--mono); font-style: normal; font-weight: 400; font-size: .75rem; color: var(--ink-soft); flex: none; white-space: nowrap; }
-.chron .lines { position: relative; flex: 1; min-width: 0; }
-.chron .ln { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: transform .3s, opacity .3s; }
-.chron .ln.out { position: absolute; left: 0; right: 0; top: 0; transform: translateY(-100%); opacity: 0; }
+.chron .lines { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+.chron .ln { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: transform .3s; }
+.chron .ln.out { position: absolute; left: 0; right: 0; top: 0; transform: translateY(-120%); }
 .chron .ln.new { animation: chronIn .3s ease-out; }
 .chron.notice { pointer-events: auto; cursor: pointer; }
-@keyframes chronIn { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes chronIn { from { transform: translateY(100%); } to { transform: none; } }
 #app[data-layout="phone"] .chron { top: 6px; bottom: auto; left: 10px; right: 10px; border: 0; background: none; padding: 2px 0; font-size: .9375rem; transition: opacity .6s; min-height: 0; }
 #app[data-layout="phone"] .chron.faded { opacity: 0; }
+#app[data-layout="phone"] .chron .lines { background: var(--paper); padding: 0 4px; }
+#app[data-layout="phone"] .chron b { background: var(--paper); padding: 0 4px; }
 
 .chips { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 3; }
 #app[data-layout="phone"] .chips { top: 34px; right: 10px; }
 .chip { position: relative; display: flex; align-items: center; gap: 8px; background: var(--paper); border: var(--line); padding: 0 12px 0 8px; height: 44px; font-size: .875rem; font-weight: 500; white-space: nowrap; overflow: hidden; }
 .chip:hover { background: var(--paper-2); }
 .chip .ico.chev { width: 14px; height: 14px; }
+.chip.more { width: 44px; padding: 0; justify-content: center; font-family: var(--mono); font-size: .875rem; }
+.chips.fold { flex-direction: row-reverse; align-items: flex-start; }
 .chip .tbar { position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--p, 1) * 100%); background: var(--ink); }
 
 .zoom { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
-#app[data-layout="phone"] .zoom { right: 10px; bottom: calc(var(--drawer-h) + 10px); flex-direction: row; }
-/* Short stage (small phone, medium drawer): the chip stack would reach the zoom buttons, so they move left. */
-@media (max-height: 780px) { #app[data-layout="phone"] .zoom { right: auto; left: 10px; } }
-#app[data-layout="phone"].d-start .zoom { bottom: calc(10px + var(--sab)); }
+/* Phone: the zoom buttons stand in the sky at the top left, never on the well or the houses (M8). */
+#app[data-layout="phone"] .zoom { left: 10px; right: auto; top: 34px; bottom: auto; flex-direction: column; }
 #app[data-layout="phone"].drawer-large .zoom, #app[data-layout="phone"].drawer-large .chips { visibility: hidden; }
 
 .handbtns { position: absolute; left: 12px; top: 12px; display: flex; gap: 8px; z-index: 4; }
 .handbtns .btn { background: var(--paper); }
 
-.moment { position: absolute; left: 0; right: 0; top: 18%; display: flex; flex-direction: column; align-items: center; gap: 12px; pointer-events: none; z-index: 4; }
-.moment .mt { font-family: var(--serif); font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.05; text-align: center; background: var(--paper); padding: 4px 18px; border: var(--line); animation: momentIn .5s ease-out; }
-.moment .ms { font-family: var(--mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper); padding: 2px 8px; }
-.moment .skip { pointer-events: auto; }
+.stage > .moment { position: absolute; left: 0; right: 0; top: 18%; display: flex; flex-direction: column; align-items: center; gap: 12px; pointer-events: none; z-index: 4; }
+.stage > .moment .mt { font-family: var(--serif); font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.05; text-align: center; background: var(--paper); padding: 4px 18px; border: var(--line); animation: momentIn .5s ease-out; }
+.stage > .moment .ms { font-family: var(--mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper); padding: 2px 8px; }
+.stage > .moment .skip { pointer-events: auto; }
 @keyframes momentIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 .notice { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); max-width: min(560px, calc(100% - 24px)); background: var(--paper); border: var(--line); padding: 8px 12px; font-size: .875rem; display: flex; gap: 10px; align-items: center; z-index: 6; }
-.notice .btn { min-height: 36px; padding: 0 10px; font-size: .8125rem; flex: none; }
+.notice .btn { min-height: 44px; padding: 0 10px; font-size: .8125rem; flex: none; }
 #app[data-layout="phone"] .notice { top: 56px; }
 
 /* ---------- Gauges (4.5.3) ---------- */
@@ -94,7 +96,10 @@
 .g .dline { position: absolute; left: -2px; right: -2px; bottom: calc(var(--d, 0) * 100%); border-top: 2px dashed var(--ink); }
 .g .num { font-family: var(--mono); font-size: .75rem; color: var(--ink-soft); display: flex; flex-wrap: wrap; column-gap: 0; min-width: 0; }
 .g .num > span { white-space: nowrap; }
-.g .num > span:first-child { white-space: normal; }
+.g .num > span:first-child { letter-spacing: -.02em; }
+/* narrow gauge: the number stays on one line, the unit goes (the full value is in the label) */
+.g { container-type: inline-size; }
+@container (max-width: 96px) { .g .num .u { display: none; } }
 .g .num .nw { font-family: var(--sans); font-weight: 600; color: var(--ink); letter-spacing: .02em; }
 .g.neck .bar { border-width: 3px; }
 #app .gauges.n0 { grid-template-columns: 1.7fr 1fr 1fr; }
@@ -158,7 +163,8 @@
 @keyframes pop { from { transform: translateY(6px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-10px); opacity: 0; } }
 #app[data-layout="phone"] .lane { padding: 0 12px; }
 #app[data-layout="phone"] .item { min-height: 56px; padding: 4px 0; grid-template-columns: 40px minmax(0, 1fr); }
-#app[data-layout="phone"] .item .icob { width: 40px; height: 40px; padding: 5px; }
+#app[data-layout="phone"] .item .icob { width: 40px; height: 40px; padding: 5px; position: relative; }
+#app[data-layout="phone"] .item .icob::after { content: ""; position: absolute; inset: -3px; }
 #app[data-layout="phone"] .item .buyb { min-height: 48px; }
 #app[data-layout="phone"] .item .mile { display: none; }
 #app[data-layout="phone"] .item .price { padding: 4px 8px; min-width: 0; }
@@ -186,7 +192,10 @@
 .best .l1, .best .l2, .best .l3 { position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .best .l1 { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
 .best .l2 { font-family: var(--serif); font-size: 1.25rem; line-height: 1.15; white-space: normal; text-overflow: clip; }
-.best .l3 { font-family: var(--mono); font-size: .8125rem; }
+.best .l3 { font-family: var(--mono); font-size: .8125rem; display: flex; flex-wrap: wrap; column-gap: 10px; align-items: baseline; text-overflow: clip; }
+.best .l3 .n3 { flex: none; }
+.best .l3 .w3 { font-family: var(--sans); font-style: italic; min-width: 0; }
+.best.buyup { border-width: 3px; padding: 5px 11px; background: var(--paper-2); }
 .best kbd { position: absolute; right: 8px; top: 6px; font-family: var(--mono); font-size: .6875rem; border: 1.2px solid var(--ink); padding: 0 5px; background: var(--paper); }
 .best.wobble { animation: wobble .4s; }
 .best:disabled { border-style: dashed; }
@@ -198,7 +207,11 @@
 #app[data-layout="phone"] .best .l1 { flex: 0 1 auto; min-width: 0; }
 #app[data-layout="phone"] .best .l2 { flex: 1 0 auto; max-width: 100%; }
 #app[data-layout="phone"] .best .l3 { flex-basis: 100%; }
+#app[data-layout="phone"] .best.buyup { padding: 3px 9px; }
 #app[data-layout="phone"] .best .l2 { font-size: 1.0625rem; }
 #app[data-layout="phone"] .best kbd, #app[data-layout="tabp"] .best kbd, #app[data-layout="phonel"] .best kbd { display: none; }
 #app[data-layout="phonel"] .best { min-height: 54px; }
 #app[data-layout="phonel"] .best .l1 { display: none; }
+/* One-time bottleneck hint under the gauges */
+.nhint { position: absolute; left: 12px; right: 12px; top: calc(100% + 6px); z-index: 6; background: var(--paper); border: var(--line); box-shadow: 3px 3px 0 var(--ink); padding: 8px 10px; font-size: .875rem; text-align: left; min-height: 44px; }
+#app[data-layout="phone"] .nhint { top: auto; bottom: calc(100% + 30px); }

@@ -7,6 +7,7 @@ import type { GameEvent } from '../core/events';
 import { applyAway } from '../core/offline';
 import { phaseOf } from '../core/phases';
 import { found } from '../core/prestige';
+import { savingTarget } from '../core/buy';
 import type { AudioApi } from '../audio/api';
 import type { HitTarget, SceneApi } from '../render/api';
 import { duration, t } from '../i18n';
@@ -53,6 +54,19 @@ export class Controller {
     this.chronicle.onLine = (e) => app.chron.show(e);
     const last = this.game.meta.chronicle[this.game.meta.chronicle.length - 1];
     if (last) app.chron.show(last, false);
+    // big moments that were queued or playing when the page closed play again (M2)
+    const pending = this.game.meta.momentsPending ?? [];
+    this.game.meta.momentsPending = [];
+    const v = app.view(performance.now() / 1000);
+    for (const p of pending) {
+      if (p.kind !== 'phase' && p.kind !== 'firstWater' && p.kind !== 'complete') continue;
+      if (p.kind === 'complete' && !this.city.complete) continue;
+      const before = this.queue.length;
+      this.push(p.kind, p.data);
+      if (this.queue.length === before) continue;
+      this.scene.onEvent(p.kind === 'phase' ? { type: 'phase', phase: p.data } : { type: p.kind }, v);
+      if (p.kind === 'complete') this.foundPending = true;
+    }
   }
 
   private onEvents(evs: GameEvent[]) {
@@ -82,6 +96,8 @@ export class Controller {
   private push(kind: MomentKind, data: number) {
     if (this.queue.some((q) => q.kind === kind) || this.cur?.kind === kind) return;
     this.queue.push({ kind, data });
+    const pend = this.game.meta.momentsPending;
+    if (!pend.some((q) => q.kind === kind)) pend.push({ kind, data });
   }
 
   /** Drawer snaps to medium once; iOS hint once. */
@@ -141,7 +157,26 @@ export class Controller {
     this.chronicle.add('chronicle.welcome', { time: duration(seconds) });
     if (this.welcomeOpen) return;
     this.welcomeOpen = true;
-    showWelcome(r, { foremenHidden: hidden }, () => { this.welcomeOpen = false; });
+    const target = savingTarget(c);
+    showWelcome(r, {
+      foremenHidden: hidden,
+      target: target ? { name: t(`upgrade.${target}.name`), run: () => this.goToSaving() } : undefined,
+    }, () => { this.welcomeOpen = false; });
+  }
+
+  /** Welcome card: show the saving target and put the focus on the jug, which buys it. */
+  private goToSaving() {
+    const id = savingTarget(this.city);
+    if (!id) return;
+    this.scene.focus({ kind: 'upgrade', id });
+    const app = this.app;
+    if (app.layout() === 'phone' && app.drawer.snap() === 'small') app.drawer.set('medium', false);
+    app.refresh(true);
+    const best = app.jug.el.querySelector<HTMLElement>('.best');
+    best?.focus();
+    best?.classList.remove('wobble');
+    void best?.offsetWidth;
+    best?.classList.add('wobble');
   }
 
   /** requestAnimationFrame loop with frame cap (30/60 fps) and idle mode (5.5). */
@@ -181,6 +216,11 @@ export class Controller {
     if (!playing && this.wasPlaying) {
       if (this.cur && !seen.includes(this.cur.kind)) seen.push(this.cur.kind);
       const k = this.cur;
+      if (k) {
+        const pend = this.game.meta.momentsPending;
+        const i = pend.findIndex((q) => q.kind === k.kind);
+        if (i >= 0) pend.splice(i, 1);
+      }
       this.cur = null;
       this.app.stage.showMoment(null, '', false);
       this.persist.save();

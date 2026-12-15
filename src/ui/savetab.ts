@@ -1,5 +1,5 @@
 // Save tab (8.5): export as text and file, import with preview, protect save, new game.
-import { t } from '../i18n';
+import { duration, t } from '../i18n';
 import { h } from './dom';
 
 export type ImportCheck = { ok: true; preview: string; apply(): void } | { ok: false; msg: string };
@@ -12,10 +12,26 @@ export interface SaveCtx {
   protect(): Promise<boolean>;
   newGame(): void;
   backupDot(): boolean;
+  /** Time of the last successful save (ms) or null. */
+  lastSaved(): number | null;
+  /** Save right away; true if it worked. */
+  saveNow(): boolean;
 }
 
 export function saveTab(ctx: SaveCtx) {
   const box = h('div');
+  // last save and "Save now" (trust: the player sees that the game keeps their progress)
+  const when = h('p', { class: 'saved', role: 'status' });
+  const now = h('button', { class: 'btn', type: 'button', text: t('save.saveNow') });
+  const showWhen = () => {
+    const at = ctx.lastSaved();
+    const s = at === null ? -1 : Math.max(0, (Date.now() - at) / 1000);
+    when.textContent = s < 0 ? t('save.notSaved') : s < 2 ? t('save.justSaved') : t('save.lastSaved', { t: duration(s) });
+  };
+  now.addEventListener('click', () => { ctx.saveNow(); showWhen(); });
+  showWhen();
+  const timer = window.setInterval(() => { if (!box.isConnected) { window.clearInterval(timer); return; } showWhen(); }, 1000);
+  box.append(h('div', { class: 'acts savenow' }, now, when), h('p', { class: 'soft', text: t('save.autosave') }));
   if (ctx.backupDot()) box.append(h('p', { text: t('save.backupHint') }));
   const code = h('textarea', { readonly: true, 'aria-label': t('save.code'), rows: '4' }) as HTMLTextAreaElement;
   code.value = ctx.exportText();

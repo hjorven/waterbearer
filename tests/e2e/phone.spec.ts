@@ -52,6 +52,9 @@ for (const lang of LANGS) {
       w.ctl.session.emit([{ type: 'leak', slot: c.leaks.length - 1 }]);
     });
     await hideDebug(page);
+    // the phone folds several chips into one and a "+n" (M8)
+    const more = page.locator('.chips .chip.more');
+    if (await page.locator('.chips .chip[data-chip="leak"]').count() === 0) await more.tap();
     const chip = page.locator('.chips .chip[data-chip="leak"]').first();
     await expect(chip).toBeVisible();
     await shot(page, info, `${lang}-chip`);

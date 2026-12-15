@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { newGame } from '../../src/core/state';
+import { newGame, SAVE_VERSION } from '../../src/core/state';
 import { buyOne } from '../../src/core/buy';
-import { KEY, KEY_DEBUG, KEY_PREV, load, parse, serialize, write, type KV } from '../../src/save/storage';
+import { KEY, KEY_CORRUPT, KEY_DEBUG, KEY_PREV, keepCorrupt, load, parse, serialize, sign, toRecord, write, type KV } from '../../src/save/storage';
 import { exportFileName, exportText, importText, preview } from '../../src/save/exportimport';
 import { canonical, fnv1a } from '../../src/save/checksum';
 
@@ -85,7 +85,8 @@ describe('save', () => {
     const r = parse(JSON.stringify(v0));
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.game.v).toBe(1);
+      expect(r.game.v).toBe(SAVE_VERSION);
+      expect(r.game.meta.momentsPending).toEqual([]);
       expect(r.game.city.coins).toBe(77);
       expect(r.game.city.count.well).toBe(3);
       expect(r.game.city.cistern).toBe(0);
@@ -93,6 +94,46 @@ describe('save', () => {
       expect(r.game.meta.achievements).toEqual([]);
       expect(r.game.settings.fps).toBe(60);
     }
+  });
+});
+
+describe('save v2 and broken saves', () => {
+  it('migrates a v1 save: pending moments start empty', () => {
+    const g = played();
+    const rec = toRecord(g) as unknown as Record<string, unknown>;
+    rec.v = 1;
+    delete (rec.meta as Record<string, unknown>).momentsPending;
+    const signed = sign(rec as never);
+    const r = parse(canonical(signed));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.game.v).toBe(2);
+      expect(r.game.meta.momentsPending).toEqual([]);
+      expect(r.game.city.coins).toBe(g.city.coins);
+    }
+  });
+  it('keeps pending moments through a save', () => {
+    const g = played();
+    g.meta.momentsPending.push({ kind: 'firstWater', data: 0 });
+    const r = parse(serialize(g));
+    expect(r.ok && r.game.meta.momentsPending).toEqual([{ kind: 'firstWater', data: 0 }]);
+  });
+  it('reports two broken saves with their raw text and keeps it', () => {
+    const kv = mem();
+    kv.setItem(KEY, '{"v":2,"broken');
+    kv.setItem(KEY_PREV, 'garbage');
+    const r = load(kv);
+    expect(r.status).toBe('corrupt');
+    if (r.status !== 'corrupt') return;
+    expect(r.raw).toEqual(['{"v":2,"broken', 'garbage']);
+    const key = keepCorrupt(kv, r.raw, 1234);
+    expect(key).toBe(KEY_CORRUPT + '1234');
+    expect(kv.getItem(key!)).toContain('broken');
+    write(kv, played());
+    expect(kv.getItem(KEY_CORRUPT + '1234')).toContain('garbage');
+  });
+  it('an empty store is new, not broken', () => {
+    expect(load(mem()).status).toBe('none');
   });
 });
 

@@ -7,7 +7,7 @@ import { createScene } from './render/scene';
 import { createAudio } from './audio/engine';
 import { newGame, type Game, type Settings } from './core/state';
 import { detectLang, setFullNumbers, setLang, t, type Lang } from './i18n';
-import { load, KEY, KEY_DEBUG, KEY_PREV, write, type LoadResult } from './save/storage';
+import { keepCorrupt, load, KEY, KEY_DEBUG, KEY_PREV, write, type LoadResult } from './save/storage';
 import { exportFile, exportFileName, exportText, importText, preview } from './save/exportimport';
 import { applyPalette } from './ui/colors';
 import { h, toggle } from './ui/dom';
@@ -65,6 +65,11 @@ async function boot() {
     persist.stopped = true;
     blocker(t('hint.newerSave'), '', [{ label: t('hint.newVersion'), primary: true, run: () => location.reload() }]);
     return;
+  }
+  if (res.status === 'corrupt') {
+    // both saves unreadable: keep the raw text first, show it, then start new (M3)
+    keepCorrupt(persist.kv, res.raw);
+    await corruptStart(res.raw.join('\n'));
   }
   const loaded = res.status === 'ok' || res.status === 'prev';
   if (!loaded && standalone() && !debug) {
@@ -157,6 +162,8 @@ async function boot() {
         location.reload();
       },
       backupDot: () => !!game.meta.hints.backupDot,
+      lastSaved: () => persist.lastOk,
+      saveNow: () => persist.save(),
     }, start);
   };
 
@@ -239,6 +246,23 @@ async function boot() {
   registerSW((s, run) => app.chron.notice(s, run));
   if (debug) installDebug(ctl, app, () => persist.save());
   void closeMenu;
+}
+
+/** Both saves are damaged: show the raw text with copy and download, then start a new game. */
+function corruptStart(raw: string): Promise<void> {
+  return new Promise((resolve) => {
+    const ta = h('textarea', { readonly: true, 'aria-label': t('hint.corruptCode'), rows: '4' }) as HTMLTextAreaElement;
+    ta.value = raw;
+    const msg = h('p', { class: 'msg', role: 'status' });
+    const box = h('div', { class: 'corrupt' }, ta, msg);
+    const el = blocker(t('hint.corruptTitle'), t('hint.corruptText'), [
+      { label: t('hint.corruptCopy'), run: () => {
+        navigator.clipboard.writeText(raw).then(() => { msg.textContent = t('save.copied'); }, () => { ta.select(); msg.textContent = t('save.copyFailed'); });
+      } },
+      { label: t('hint.corruptFile'), run: () => download(new Blob([raw], { type: 'text/plain' }), `waterbearer-damaged-save-${new Date().toISOString().slice(0, 10)}.txt`) },
+      { label: t('hint.corruptNew'), primary: true, run: () => { el.remove(); resolve(); } },
+    ], box);
+  });
 }
 
 /** Home-screen app started without a save: new game or paste the code from Safari (8.5). */

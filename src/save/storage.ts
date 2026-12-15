@@ -92,6 +92,8 @@ export type LoadResult =
   | { status: 'ok'; game: Game }
   | { status: 'prev'; game: Game }
   | { status: 'none' }
+  /** Both saves exist but neither can be read: the raw texts, to be kept before anything is overwritten. */
+  | { status: 'corrupt'; raw: string[] }
   | { status: 'newer' }
   | { status: 'blocked' };
 
@@ -111,7 +113,23 @@ export function load(kv: KV | null, key = KEY): LoadResult {
   const b = parse(prev);
   if (b.ok) return { status: 'prev', game: b.game };
   if (!b.ok && b.reason === 'newer') return { status: 'newer' };
+  const raw = [main, prev].filter((x): x is string => !!x);
+  if (raw.length) return { status: 'corrupt', raw };
   return { status: 'none' };
+}
+
+export const KEY_CORRUPT = 'waterbearer:save:corrupt-';
+
+/** Keep unreadable save texts under their own key, so the next write cannot destroy them (M3). */
+export function keepCorrupt(kv: KV | null, raw: string[], now = Date.now()): string | null {
+  if (!kv || !raw.length) return null;
+  const key = KEY_CORRUPT + now;
+  try {
+    kv.setItem(key, raw.join('\n'));
+    return key;
+  } catch {
+    return null;
+  }
 }
 
 export type WriteResult = 'ok' | 'quota' | 'blocked';

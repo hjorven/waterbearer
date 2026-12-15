@@ -12,7 +12,7 @@ async function open(w, h, phase) {
   await p.waitForFunction(() => !!window.__wb);
   await p.evaluate((n) => window.__wb.jump(n), phase);
   for (let i = 0; i < 20; i++) { await p.evaluate(() => window.__wb.skipAll()); await p.waitForTimeout(200); }
-  await p.addStyleTag({ content: '.dbg, .chips, .zoom, .chron { display: none !important; }' });
+  await p.addStyleTag({ content: '.dbg, .chips, .zoom, .chron, .nhint { display: none !important; }' });
   await p.waitForTimeout(2500);
   return p;
 }

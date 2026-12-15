@@ -70,7 +70,7 @@ export class Layers {
       for (let tx = Math.floor(fL / TILE); tx * TILE < fL + vw; tx++) {
         const key = `f:${sc.far}:${sc.band}:${st.pitch}:${tx}:${ty}`;
         const e = cache.get(key);
-        if (a.request) cache.want(key, `${w.land}|${flat}`, { layer: 'f', tx, ty, sc, flat }, Math.abs(tx - centerTx) + 1);
+        if (a.request) cache.want(key, `${w.land}|${w.league.join('+')}|${flat}`, { layer: 'f', tx, ty, sc, flat }, Math.abs(tx - centerTx) + 1);
         if (e) { const im = a.mode ? e.night : e.day; if (im) g.drawImage(im, tx * TILE, ty * TILE); }
         else missing++;
       }

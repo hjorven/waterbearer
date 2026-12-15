@@ -103,10 +103,10 @@ export async function overlaps(page: Page): Promise<string[]> {
 /** Names of buildings, lanes, upgrades, tabs and chips are never cut off. */
 export async function clipped(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const sel = '.g .num, .item .nm, .item .s, .up .un, .g .name .nm, .lane h3 .exp > span, .up .unm, .tabs [role="tab"] span, .chip span, .goal .row > span, .best .l2';
+    const sel = '.g .num, .item .nm, .item .s, .up .un, .g .name .nm, .lane h3 .exp > span, .up .unm, .tabs [role="tab"] span, .chip span, .goal .row > span, .best .l2, .best .l3 > span, .g .num > span';
     const out: string[] = [];
     for (const e of document.querySelectorAll<HTMLElement>(sel)) {
-      if (e.closest('.dbg, [hidden]') || !e.offsetParent || !e.textContent?.trim()) continue;
+      if (e.closest('.dbg, [hidden], .sr') || !e.offsetParent || !e.textContent?.trim()) continue;
       if (e.scrollWidth > e.clientWidth + 1) out.push(`${e.className}: "${e.textContent.trim()}" ${e.scrollWidth}>${e.clientWidth}`);
     }
     return out;

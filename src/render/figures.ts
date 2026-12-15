@@ -141,7 +141,9 @@ export class Figures {
     const gY = (x: number) => -ey(elev(land, x), sc);
     const h = hp(f);
     const anim = v.reducedMotion ? 0 : now;
-    const pathY = Math.round(sc.fg * 0.63);
+    // the path runs along the ground between the wells and the houses, just in front of the ground line (M10)
+    const pathOff = Math.max(1, Math.round(sc.fg * 0.06));
+    const pathY = (x: number) => gY(x) + pathOff;
     // carriers on the path
     const nC = visN(c.count.carrier, 20, 40);
     if (nC > 0) {
@@ -156,9 +158,10 @@ export class Figures {
           const x = xa + (len * (i + 0.5)) / n;
           const X = Math.round(x * sc.S);
           if (X < f.camL - 20 || X > f.camL + f.W + 20) continue;
-          drawPerson(f, X, pathY, h, 4, { bucket: (i + Math.floor(anim * 1.2)) % 2 }, false);
-          const nx = Math.round((xa + (len * (i + 0.5 + ph)) / n) * sc.S);
-          if (h >= 7 && i < n - 1) px(f, nx, pathY - Math.round(h * 0.5), Math.max(2, Math.round(h * 0.18)), Math.max(2, Math.round(h * 0.16)), f.water);
+          drawPerson(f, X, pathY(x), h, 4, { bucket: (i + Math.floor(anim * 1.2)) % 2 }, false);
+          const nxm = xa + (len * (i + 0.5 + ph)) / n;
+          const nx = Math.round(nxm * sc.S);
+          if (h >= 7 && i < n - 1) px(f, nx, pathY(nxm) - Math.round(h * 0.5), Math.max(2, Math.round(h * 0.18)), Math.max(2, Math.round(h * 0.16)), f.water);
         }
       } else {
         const speed = 1.3;
@@ -170,7 +173,7 @@ export class Figures {
           const X = Math.round(x * sc.S);
           if (X < f.camL - 20 || X > f.camL + f.W + 20) continue;
           const frame = Math.floor(anim * 6 + i) % 4;
-          drawPerson(f, X, pathY + (i % 3), h, frame, { yoke: going ? 1 : 0 }, !going);
+          drawPerson(f, X, pathY(x) + (i % 3), h, frame, { yoke: going ? 1 : 0 }, !going);
         }
       }
     }
@@ -188,7 +191,7 @@ export class Figures {
         const x = going ? xa + len * u * 2 : xb - len * (u - 0.5) * 2;
         const X = Math.round(x * sc.S);
         if (X < f.camL - 40 || X > f.camL + f.W + 40) continue;
-        drawDonkey(f, X, Math.round(sc.fg * 0.66) + 1, dh, going, Math.floor(anim * 4 + i), !going);
+        drawDonkey(f, X, pathY(x) + pathOff + 1, dh, going, Math.floor(anim * 4 + i), !going);
       }
     }
     // people at the plaza

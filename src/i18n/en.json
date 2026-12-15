@@ -296,7 +296,7 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "bottleneck": "bottleneck",
-    "ls": "{n} L/s",
+    "ls": "{n} L/s",
     "preview": "preview",
     "owned": "×{n}",
     "sections": "{n} of {of} sections",
@@ -336,7 +336,11 @@
     "crankFirst": "Crank the well first",
     "night": "Night",
     "day": "Day {n}",
-    "dayShort": "Day {n}"
+    "dayShort": "Day {n}",
+    "buyUpgrade": "Buy",
+    "price": "for {n}",
+    "moreEvents": "More events: {n}, show all",
+    "fewerEvents": "Show fewer events"
   },
   "aria": {
     "entry": "{name}, {n} owned, plus {gain} per second, costs {cost}",
@@ -387,7 +391,8 @@
     "limit": "Your cisterns keep {pct} % for the first {h} h.",
     "foremenLeave": "Your foremen leave this to you.",
     "foremenHidden": "Foremen don't build while the game is hidden.",
-    "tap": "Tap anywhere to continue"
+    "tap": "Tap anywhere to continue",
+    "toTarget": "Go to {name}"
   },
   "found": {
     "title": "Town complete",
@@ -405,7 +410,9 @@
     "keep": "Keep building",
     "share": "Save image",
     "league": "League of Towns",
-    "town": "Town {n}"
+    "town": "Town {n}",
+    "leagueTitle": "The League of Towns",
+    "leagueText": "All six landscapes joined in one panorama. Each new town of the league adds a piece on the right."
   },
   "menu": {
     "title": "Menu",
@@ -424,7 +431,8 @@
     "talentAt": "at {n}",
     "locked": "not yet",
     "achieved": "achieved",
-    "town": "Town {n} · {land}"
+    "town": "Town {n} · {land}",
+    "milestones": "Milestones"
   },
   "settings": {
     "language": "Language",
@@ -480,7 +488,12 @@
     "newGameConfirm": "Start over? All progress is lost.",
     "newGameConfirm2": "Yes, delete everything",
     "cancel": "Cancel",
-    "backupHint": "Back up your save: copy the code or download the file."
+    "backupHint": "Back up your save: copy the code or download the file.",
+    "lastSaved": "Saved {t} ago",
+    "justSaved": "Saved just now",
+    "notSaved": "Not saved yet",
+    "saveNow": "Save now",
+    "autosave": "The game saves itself every few seconds."
   },
   "about": {
     "text": "Waterbearer is a calm idle game about carrying water: first by hand, then with helpers, arches and pipes, until a whole town drinks.",
@@ -504,7 +517,14 @@
     "continueSafari": "Continue from Safari (paste code)",
     "newVersion": "New version available, reload",
     "dismiss": "Dismiss",
-    "update": "Please update your browser"
+    "update": "Please update your browser",
+    "corruptTitle": "Your save could not be read",
+    "corruptText": "The save and its backup copy are both damaged. The damaged text is kept in this browser and below. Copy or download it before you start new: it may still be repairable.",
+    "corruptCode": "Damaged save text",
+    "corruptCopy": "Copy text",
+    "corruptFile": "Download text",
+    "corruptNew": "Start a new game",
+    "bottleneck": "Water flows only as fast as the weakest lane. Build where the dam sign is."
   },
   "share": {
     "title": "Waterbearer",

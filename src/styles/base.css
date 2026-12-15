@@ -66,7 +66,7 @@ a { color: inherit; }
 
 /* Stage and lists never show the iOS magnifier or text selection on long press (4.5.4). */
 .stage, .side, .top { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.side textarea, .menu textarea { -webkit-user-select: text; user-select: text; }
+.side textarea, .menu textarea, .block textarea { -webkit-user-select: text; user-select: text; }
 
 #update { display: none; }
 @supports not (height: 1dvh) {

@@ -113,8 +113,8 @@
       "desc": "Die Förderung bringt die Hälfte mehr."
     },
     "pavedPaths": {
-      "name": "Pflasterwege",
-      "short": "Pflasterwege",
+      "name": "Pflaster­wege",
+      "short": "Pflaster­wege",
       "desc": "Die Leitung trägt die Hälfte mehr."
     },
     "foremanS": {
@@ -128,8 +128,8 @@
       "desc": "Kauft in der Stadt, wenn sie der Engpass ist."
     },
     "repairCrew": {
-      "name": "Wartungstrupp",
-      "short": "Wartungstrupp",
+      "name": "Wartungs­trupp",
+      "short": "Wartungs­trupp",
       "desc": "Repariert jedes Leck nach 20 Sekunden."
     },
     "cistern2": {
@@ -168,7 +168,7 @@
       "desc": "Wasser bis ins Haus: Der Preis verdoppelt sich."
     },
     "masterBuilder": {
-      "name": "Stadtbaumeister",
+      "name": "Stadt­bau­meister",
       "short": "Baumeister",
       "desc": "Kauft Bauten und Upgrades selbst."
     },
@@ -183,8 +183,8 @@
       "desc": "Das Recht zu verkaufen: Der Preis verdoppelt sich."
     },
     "sewers": {
-      "name": "Kanalisation",
-      "short": "Kanalisation",
+      "name": "Kanali­sation",
+      "short": "Kanali­sation",
       "desc": "Abwasser verlässt die Stadt: Der Preis steigt um die Hälfte."
     },
     "treatment": {
@@ -296,7 +296,7 @@
     "zoomIn": "Näher",
     "zoomOut": "Weiter weg",
     "bottleneck": "Engpass",
-    "ls": "{n} L/s",
+    "ls": "{n} L/s",
     "preview": "Vorschau",
     "owned": "×{n}",
     "sections": "{n} von {of} Abschnitten",
@@ -336,7 +336,11 @@
     "crankFirst": "Erst am Brunnen kurbeln",
     "night": "Nacht",
     "day": "Tag {n}",
-    "dayShort": "Tag {n}"
+    "dayShort": "Tag {n}",
+    "buyUpgrade": "Kaufen",
+    "price": "für {n}",
+    "moreEvents": "Weitere Ereignisse: {n}, alle zeigen",
+    "fewerEvents": "Weniger Ereignisse zeigen"
   },
   "aria": {
     "entry": "{name}, {n} Stück, plus {gain} pro Sekunde, kostet {cost}",
@@ -387,7 +391,8 @@
     "limit": "Deine Zisternen behalten {pct} % für die ersten {h} h.",
     "foremenLeave": "Diesen Betrag geben deine Vorarbeiter nicht aus.",
     "foremenHidden": "Solange das Spiel verdeckt ist, bauen die Vorarbeiter nicht.",
-    "tap": "Tippen, um weiterzuspielen"
+    "tap": "Tippen, um weiterzuspielen",
+    "toTarget": "Zum Sparziel: {name}"
   },
   "found": {
     "title": "Stadt fertig",
@@ -405,7 +410,9 @@
     "keep": "Weiterbauen",
     "share": "Bild speichern",
     "league": "Bund der Städte",
-    "town": "Stadt {n}"
+    "town": "Stadt {n}",
+    "leagueTitle": "Der Bund der Städte",
+    "leagueText": "Alle sechs Landschaften in einem Panorama verbunden. Jede neue Stadt des Bundes hängt rechts ein Stück an."
   },
   "menu": {
     "title": "Menü",
@@ -424,7 +431,8 @@
     "talentAt": "ab {n}",
     "locked": "noch nicht",
     "achieved": "erreicht",
-    "town": "Stadt {n} · {land}"
+    "town": "Stadt {n} · {land}",
+    "milestones": "Meilensteine"
   },
   "settings": {
     "language": "Sprache",
@@ -480,7 +488,12 @@
     "newGameConfirm": "Neu anfangen? Aller Fortschritt geht verloren.",
     "newGameConfirm2": "Ja, alles löschen",
     "cancel": "Abbrechen",
-    "backupHint": "Sichere deinen Spielstand: Code kopieren oder Datei herunterladen."
+    "backupHint": "Sichere deinen Spielstand: Code kopieren oder Datei herunterladen.",
+    "lastSaved": "Gespeichert vor {t}",
+    "justSaved": "Gerade gespeichert",
+    "notSaved": "Noch nicht gespeichert",
+    "saveNow": "Jetzt speichern",
+    "autosave": "Das Spiel speichert sich alle paar Sekunden selbst."
   },
   "about": {
     "text": "Waterbearer ist ein ruhiges Idle-Spiel über das Wassertragen: erst von Hand, dann mit Helfern, Bögen und Rohren, bis eine ganze Stadt trinkt.",
@@ -504,7 +517,14 @@
     "continueSafari": "Weiter mit Safari-Spielstand (Code einfügen)",
     "newVersion": "Neue Version verfügbar, neu laden",
     "dismiss": "Ausblenden",
-    "update": "Bitte aktualisiere deinen Browser"
+    "update": "Bitte aktualisiere deinen Browser",
+    "corruptTitle": "Dein Spielstand ließ sich nicht lesen",
+    "corruptText": "Der Spielstand und seine Sicherungskopie sind beide beschädigt. Der beschädigte Text bleibt in diesem Browser und steht unten. Kopiere ihn oder lade ihn herunter, bevor du neu anfängst: Vielleicht lässt er sich noch reparieren.",
+    "corruptCode": "Beschädigter Spielstand-Text",
+    "corruptCopy": "Text kopieren",
+    "corruptFile": "Text herunterladen",
+    "corruptNew": "Neues Spiel beginnen",
+    "bottleneck": "Das Wasser fließt nur so schnell wie die schwächste Spur. Bau dort, wo die Staumauer steht."
   },
   "share": {
     "title": "Waterbearer",

@@ -51,3 +51,39 @@ test('export and import', async ({ page }, info) => {
   await expect.poll(() => page.evaluate(() => (window.__wb as any).ctl.city.count.well)).toBe(count);
   noErrors(errors);
 });
+
+test('both saves broken: the text is kept and shown, then a new game starts', async ({ page }, info) => {
+  test.skip(info.project.name !== 'pc-1440x900' && info.project.name !== 'phone-390x844', 'two sizes are enough');
+  // a page of the same origin that does not run the game (the game saves on pagehide)
+  await page.goto('/404.html');
+  await page.evaluate(() => {
+    localStorage.setItem('waterbearer:save', '{"v":2,"city":{"coins":12345 BROKEN');
+    localStorage.setItem('waterbearer:save:prev', 'also broken');
+  });
+  await page.goto('/?lang=en');
+  const card = page.locator('.block .card');
+  await expect(card).toBeVisible();
+  await expect(page.locator('.block textarea')).toHaveValue(/12345 BROKEN/);
+  await shot(page, info, 'en-corrupt');
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('waterbearer:save:corrupt-')).map((k) => localStorage.getItem(k)));
+  expect(kept.length).toBe(1);
+  expect(kept[0]).toContain('12345 BROKEN');
+  await page.locator('.block button.primary').click();
+  await expect(card).toBeHidden();
+  await page.locator('#app[data-layout]').waitFor();
+  // the new game saves over the broken one, the kept copy stays
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  const still = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('waterbearer:save:corrupt-')).length);
+  expect(still).toBe(1);
+});
+
+test('save tab shows the last save and saves on demand', async ({ page }, info) => {
+  test.skip(info.project.name !== 'pc-1440x900', 'PC only');
+  await open(page, 'en');
+  await page.locator('.menubtn').click();
+  await page.locator('.menu [role="tab"]', { hasText: /Save/ }).click();
+  await page.locator('.menu button', { hasText: /^Save now$/ }).click();
+  await expect(page.locator('.menu .saved')).toHaveText(/Saved just now/);
+  await expect(page.locator('.menu .saved')).toHaveText(/Saved \d+ s ago/, { timeout: 6000 });
+});

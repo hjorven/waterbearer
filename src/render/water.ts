@@ -9,10 +9,12 @@ import { aqLowerOff, groundY, lineCols, pipeCount, pipeTube, pipeY, rimY, spanPx
 import { objBase, objScale } from './sprites/index';
 import type { Line } from './world';
 
+/** Water level in the channels (3.7): the source too small leaves them half full (a thin film,
+ *  2 instead of 4 art px); otherwise they run full (and spill at the source or overflow in town). */
 export function fillLevel(f: FX): number {
   const fl = f.view.flow;
   if (fl.D <= 0) return 0;
-  return Math.max(0, Math.min(1, fl.D / Math.max(fl.C, 1e-9)));
+  return fl.bottleneck === 'S' ? 0.5 : 1;
 }
 
 function glintSpeed(f: FX): number {
@@ -34,7 +36,7 @@ function channelWater(f: FX, l: Line, fill: number) {
   if (f.front !== null) xe = Math.min(xe, Math.round(f.front));
   if (xe <= xs) return;
   const th = troughH(l, sc);
-  const h = Math.max(1, Math.round(fill * th));
+  const h = Math.max(1, fill >= 1 ? th : Math.min(th - 1, Math.round(fill * th)));
   const sp = glintSpeed(f);
   const off = Math.round(glintT(f) * sp);
   const period = 26;
@@ -76,7 +78,7 @@ function pipeWater(f: FX, l: Line, fill: number) {
       const b = pipeY(f.w, l, X + 1, sc, k);
       const lo = Math.min(a, b) - (tp >> 1);
       const hi = Math.max(a, b) + tp - (tp >> 1);
-      const top = fill < 0.5 ? lo + Math.floor((hi - lo) / 2) : lo;
+      const top = fill <= 0.5 ? lo + Math.floor((hi - lo) / 2) : lo;
       f.g.fillStyle = (X - off) % 31 === 0 ? f.glint : f.water;
       f.g.fillRect(X, top, 1, hi - top);
     }
@@ -152,6 +154,25 @@ export function drawWater(f: FX) {
     const Y = -ey(fo.e, sc);
     fountain(f, X, Y, s, fo.size, stateOf(i === 0), i);
   });
+  // the town is the bottleneck: puddles on the path in front of the houses
+  if (running && v.phase >= 2 && bn === 'T') {
+    let n = 0;
+    for (const i of w.houses) {
+      if (i === undefined || n >= 16) continue;
+      const o = w.objs[i];
+      if (o.row !== 0) continue;
+      n++;
+      const [X, Y] = objBase(o, sc);
+      const os = objScale(o, sc);
+      const pw = Math.max(4, Math.round(o.w * os * 0.45));
+      if (!visibleX(f, X - pw, X + pw)) continue;
+      const ph = Math.max(1, Math.min(3, Math.round(os * 0.18)));
+      const off = Math.max(2, Math.round(sc.fg * 0.05));
+      const dx = Math.round((o.v - 0.5) * pw);
+      px(f, X + dx - pw / 2, Y + off, pw, ph, f.water);
+      px(f, X + dx + pw / 2 + 2, Y + off + 1, Math.max(2, Math.round(pw / 3)), ph, f.water);
+    }
+  }
   // source-side animations
   for (const o of w.objs) {
     const [X, Y] = objBase(o, sc);
@@ -180,11 +201,18 @@ export function drawWater(f: FX) {
   if (running && v.phase >= 2 && bn === 'C') {
     const ch = w.lines.find((l) => l.k === 'channel' && l.built >= 1);
     if (ch && !ch.qanat) {
+      // water backs up in the first trough and runs over both sides of the source house, down to
+      // the ground, with a small pool where it lands
       const X = Math.round(ch.x0 * sc.S);
       const y = rimY(ch, X, sc);
-      const gy = groundY(w, X - 20, sc);
-      waterArc(f, X, y + 1, X - Math.max(8, 6 * s), Math.min(gy, y + 40 * f.cssPx), -6, 2, 1);
-      waterArc(f, X + 2, y + 1, X + Math.max(6, 4 * s), Math.min(groundY(w, X + 20, sc), y + 34 * f.cssPx), 4, 1, 1);
+      const lw = f.cssPx >= 2 ? 2 : 1;
+      const d = Math.max(16, Math.round(26 * f.cssPx), Math.round(4 * s));
+      for (const [sgn, dx] of [[1, d], [-1, Math.round(d * 0.7)]] as const) {
+        const x1 = X + sgn * dx;
+        const g1 = Math.max(y + Math.round(22 * f.cssPx), groundY(w, x1, sc));
+        waterArc(f, X + (sgn > 0 ? 2 : -1), y + 1, x1, g1, sgn * Math.round(dx * 0.6), 3, lw);
+        px(f, x1 - Math.round(d * 0.4), g1, Math.round(d * 0.8), lw, f.water);
+      }
     } else {
       const well = w.objs.find((o) => o.k === 'well');
       if (well) {

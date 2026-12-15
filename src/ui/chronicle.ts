@@ -15,6 +15,24 @@ const VARIANTS: Record<string, number> = {
 };
 const FLOWS: [number, string][] = [[1, 'f1'], [20, 'f20'], [150, 'f150'], [400, 'f400'], [1157, 'f1157'], [2500, 'f2500'], [11600, 'f11600']];
 const MAX = 400;
+/** Everyday lines (day counter, night, small events). They make room first, milestones stay (N3). */
+const ROUTINE = /^chronicle\.(day|night|thirst|thirstServed|thirstMissed|leak|leakFixed|leakAuto|rain|welcome)(\.|$)/;
+const MAX_ROUTINE = 120;
+
+export function isRoutine(e: Entry): boolean {
+  return ROUTINE.test(e.key);
+}
+
+/** Cap the diary: drop the oldest everyday lines first, keep milestones. */
+export function trimChronicle(list: Entry[]) {
+  let routine = list.reduce((n, e) => n + (isRoutine(e) ? 1 : 0), 0);
+  while (list.length > MAX || routine > MAX_ROUTINE) {
+    const i = list.findIndex(isRoutine);
+    if (i < 0) { list.splice(0, list.length - MAX); break; }
+    list.splice(i, 1);
+    routine--;
+  }
+}
 
 /** Text of an entry; variables starting with @ are keys themselves. */
 export function entryText(e: Entry): string {
@@ -53,7 +71,7 @@ export class Chronicle {
     if (variants) key = `${key}.${(m.chronicle.length % variants) + 1}`;
     const e: Entry = { day: dayOf(this.game.city.t), town: this.game.city.nr, key, ...(vars ? { vars } : {}) };
     m.chronicle.push(e);
-    if (m.chronicle.length > MAX) m.chronicle.splice(0, m.chronicle.length - MAX);
+    trimChronicle(m.chronicle);
     this.onLine(e);
   }
 

@@ -14,6 +14,8 @@ export class Moments {
   private queue: { kind: MomentKind; data: number }[] = [];
   cur: Moment | null = null;
   ended: MomentKind[] = [];
+  /** One frame without a moment between two, so the UI sees each end (skips included). */
+  private gap = false;
 
   push(kind: MomentKind, data = 0) {
     if (this.queue.some((q) => q.kind === kind) || this.cur?.kind === kind) return;
@@ -22,6 +24,7 @@ export class Moments {
 
   update(now: number, reduced: boolean) {
     if (this.cur && now - this.cur.t0 >= this.cur.dur) this.end();
+    if (this.gap) { this.gap = false; return; }
     if (!this.cur && this.queue.length) {
       const q = this.queue.shift()!;
       // reduced motion: a still with a short hold instead of a camera ride
@@ -31,7 +34,7 @@ export class Moments {
   }
 
   private end() {
-    if (this.cur) this.ended.push(this.cur.kind);
+    if (this.cur) { this.ended.push(this.cur.kind); this.gap = true; }
     this.cur = null;
   }
 

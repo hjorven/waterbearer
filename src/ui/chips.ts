@@ -5,7 +5,7 @@ import { has } from '../core/economy';
 import type { City } from '../core/state';
 import type { HitTarget } from '../render/api';
 import { t } from '../i18n';
-import { attr, clear, h, setVar } from './dom';
+import { attr, clear, h, setVar, srLabel } from './dom';
 import { icon } from './icons';
 
 interface ChipData { key: string; target: HitTarget; label: string; ico: string; p: number }
@@ -28,18 +28,26 @@ export function chipList(c: City, gameTime: number): ChipData[] {
   return out.slice(0, 3);
 }
 
-export function createChips(onTap: (target: HitTarget) => void) {
+export function createChips(onTap: (target: HitTarget) => void, compact: () => boolean = () => false) {
   const el = h('div', { class: 'chips', role: 'group', 'aria-label': t('ui.events') });
   let key = '';
+  let open = false;
   const bars = new Map<string, HTMLElement>();
+  // phone: one chip and a small "+2" that opens the rest, so the stack never covers the town (M8)
+  const more = h('button', { class: 'chip more', type: 'button' });
+  more.addEventListener('click', () => { open = !open; key = ''; });
   return {
     el,
     frame(c: City, gameTime: number) {
-      const list = chipList(c, gameTime);
-      const k = list.map((x) => x.key).join();
+      const all = chipList(c, gameTime);
+      if (all.length <= 1) open = false;
+      const fold = compact() && all.length > 1 && !open;
+      const list = fold ? all.slice(0, 1) : all;
+      const k = `${list.map((x) => x.key).join()}|${fold ? all.length : open && compact() ? 'o' : ''}`;
       if (k !== key) {
         key = k;
         clear(el);
+        el.classList.toggle('fold', fold);
         bars.clear();
         for (const d of list) {
           const bar = h('span', { class: 'tbar', 'aria-hidden': 'true' });
@@ -50,6 +58,13 @@ export function createChips(onTap: (target: HitTarget) => void) {
           b.addEventListener('click', () => onTap(d.target));
           el.append(b);
           bars.set(d.key, bar);
+        }
+        if (fold || (open && compact() && all.length > 1)) {
+          clear(more);
+          more.append(h('span', { text: fold ? `+${all.length - 1}` : '−' }));
+          srLabel(more, fold ? t('ui.moreEvents', { n: all.length - 1 }) : t('ui.fewerEvents'));
+          attr(more, 'aria-expanded', fold ? 'false' : 'true');
+          el.append(more);
         }
       }
       for (const d of list) {

@@ -1,6 +1,6 @@
 // Top bar (4.5.1): coins with a rolling counter, income, cistern, goal line (4.5.2), sound and menu.
 import type { TypeId, UpgradeId } from '../core/config';
-import { nextCost, upgradeCost } from '../core/economy';
+import { income, nextCost, upgradeCost } from '../core/economy';
 import { goalOf, type Goal } from '../core/phases';
 import type { City } from '../core/state';
 import { coins as fmtCoins, num, rate, t } from '../i18n';
@@ -117,21 +117,23 @@ export function createTopbar(hooks: TopbarHooks) {
       const g = goalOf(c);
       goal = g;
       text(gtxt, goalText(g));
-      attr(goalBtn, 'aria-label', `${t('goal.label')}: ${goalText(g)}`);
-      if (g.segments) {
-        if (segN !== g.segments) {
-          segN = g.segments;
+      // counted goals (ten carriers) get one segment per piece, like the channel sections
+      const nSeg = g.segments ?? (g.key === 'goal.tenCarriers' ? 10 : 0);
+      if (nSeg) {
+        if (segN !== nSeg) {
+          segN = nSeg;
           clear(segs);
-          for (let i = 0; i < g.segments; i++) segs.append(h('span'));
+          for (let i = 0; i < nSeg; i++) segs.append(h('span'));
         }
-        const on = Math.round((g.progress ?? 0) * g.segments);
+        const on = Math.round((g.progress ?? 0) * nSeg);
         [...segs.children].forEach((s, i) => toggle(s, 'on', i < on));
       }
-      segs.hidden = !g.segments;
-      gbar.hidden = !!g.segments;
+      segs.hidden = !nSeg;
+      gbar.hidden = !!nSeg;
       setVar(gbar, '--p', goalProgress(c, g).toFixed(3));
       foundBtn.hidden = !(c.complete && !foundOpen);
-      cis.hidden = c.cistern < 0.5;
+      // small leftovers (a reload, a language switch) are not worth a label: from one minute of income on (N2)
+      cis.hidden = c.cistern < Math.max(0.5, income(c) * 60);
       if (!cis.hidden) {
         text(cis, t('ui.cistern', { n: num(c.cistern) }));
         attr(cis, 'title', t('ui.cisternLabel', { n: num(c.cistern) }));

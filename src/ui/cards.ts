@@ -3,7 +3,7 @@ import { LANDS, type LandId } from '../core/config';
 import type { AwayResult } from '../core/offline';
 import { knowledgeGain, newTalents } from '../core/prestige';
 import { landFor, type Game } from '../core/state';
-import { coins as fmtCoins, duration, num, t } from '../i18n';
+import { duration, num, t } from '../i18n';
 import { h } from './dom';
 import { icon } from './icons';
 
@@ -29,23 +29,31 @@ function veil(card: HTMLElement, onClose: (() => void) | null, label: string) {
   return { v, close };
 }
 
-export function showWelcome(r: AwayResult, opts: { foremenHidden: boolean }, onClose: () => void) {
+export function showWelcome(r: AwayResult, opts: { foremenHidden: boolean; target?: { name: string; run: () => void } }, onClose: () => void) {
   const rows = h('div', { class: 'rows' });
-  rows.append(h('span', { text: t('welcome.bandFull', { c: fmtCoins(r.full) }) }));
-  if (r.band1 > 0) rows.append(h('span', { text: t('welcome.band1', { pct: Math.round(r.rate1 * 100), h: r.hours1, c: fmtCoins(r.band1) }) }));
-  if (r.band2 > 0) rows.append(h('span', { text: t('welcome.band2', { c: fmtCoins(r.band2) }) }));
-  if (r.band3 > 0) rows.append(h('span', { text: t('welcome.band3', { c: fmtCoins(r.band3) }) }));
+  // one short number format on the whole card (N1)
+  rows.append(h('span', { text: t('welcome.bandFull', { c: num(r.full) }) }));
+  if (r.band1 > 0) rows.append(h('span', { text: t('welcome.band1', { pct: Math.round(r.rate1 * 100), h: r.hours1, c: num(r.band1) }) }));
+  if (r.band2 > 0) rows.append(h('span', { text: t('welcome.band2', { c: num(r.band2) }) }));
+  if (r.band3 > 0) rows.append(h('span', { text: t('welcome.band3', { c: num(r.band3) }) }));
   const card = h('div', { class: 'card welcome' },
     h('div', { class: 'wave', 'aria-hidden': 'true' }),
     h('h2', { text: t('welcome.title') }),
-    h('p', { text: t('welcome.away', { time: duration(r.seconds), coins: num(r.total) }) }),
-    h('div', { class: 'big', text: `+${fmtCoins(r.total)}` }),
+    h('p', { text: t('welcome.away', { time: r.seconds >= 86400 ? t('time.overDay') : duration(r.seconds), coins: num(r.total) }) }),
+    h('div', { class: 'big', text: `+${num(r.total)}` }),
     rows,
     h('p', { class: 'soft', text: `${t('welcome.fullRate')} ${t('welcome.limit', { pct: Math.round(r.rate1 * 100), h: r.hours1 })}` }),
     h('p', { text: t('welcome.foremenLeave') }),
     opts.foremenHidden ? h('p', { text: t('welcome.foremenHidden') }) : null,
     h('p', { class: 'kicker', text: t('welcome.tap') }));
   const { v, close } = veil(card, onClose, t('welcome.title'));
+  if (opts.target) {
+    // straight to the saving target: the jug turns into its buy button when the coins suffice
+    const tg = opts.target;
+    const go = h('button', { class: 'btn primary', type: 'button', text: t('welcome.toTarget', { name: tg.name }) });
+    go.addEventListener('click', (e) => { e.stopPropagation(); close(); tg.run(); });
+    card.insertBefore(h('div', { class: 'acts' }, go), card.lastElementChild);
+  }
   v.addEventListener('click', close);
   card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } });
   return close;
@@ -72,6 +80,30 @@ function landSvg(l: LandId): SVGSVGElement {
     s.append(p);
   }
   return s;
+}
+
+/** The end picture (11.5): the last six towns joined into one panorama, the newest on the right. */
+export function leaguePanorama(nr: number): HTMLElement {
+  const s = document.createElementNS(NS, 'svg');
+  s.setAttribute('viewBox', '0 0 360 44');
+  s.setAttribute('aria-hidden', 'true');
+  const path = (d: string, cls: string, tx: number) => {
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', d);
+    if (cls) p.setAttribute('class', cls);
+    p.setAttribute('transform', `translate(${tx} 2)`);
+    s.append(p);
+  };
+  for (let i = 0; i < 6; i++) {
+    const l = landFor(nr - 5 + i);
+    path(LAND_ART[l].ink, '', i * 60);
+    path(LAND_ART[l].water, 'w', i * 60);
+    // a marker at each join
+    if (i > 0) path('M0 34v-30 M0 4l7 3-7 3', 'm', i * 60);
+  }
+  path('M0 40h360', 'w', 0);
+  return h('figure', { class: 'league' }, s, h('figcaption', {},
+    h('b', { text: t('found.leagueTitle') }), ` · ${t('found.leagueText')}`));
 }
 
 export interface FoundHooks { found(): void; keep(): void; share(): void }
@@ -102,7 +134,7 @@ export function showFound(g: Game, hooks: FoundHooks) {
   const card = h('div', { class: 'card found' },
     h('p', { class: 'kicker', text: t('found.title') }),
     h('h2', { text: t('found.heading') }),
-    lands,
+    league ? leaguePanorama(c.nr) : lands,
     h('div', { class: 'gain', text: t('found.knowledge', { n: gain }) }),
     h('p', { class: 'soft', text: t('found.total', { n: after }) }),
     h('p', { text: t('found.next', { land: landName }) }),

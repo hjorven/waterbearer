@@ -3,7 +3,7 @@
 // and the far silhouette, shared by all zoom levels (parallax 0.3).
 import type { LandId } from '../core/config';
 import { engrave, type EngraveResult } from './engrave';
-import { BS, H, INK, PAPER, SL, V, WATER, ey, mat, rect, type Ctx, type Scale } from './paint';
+import { BS, H, INK, PAPER, SL, V, WATER, box, ey, line, mat, poly, rect, type Ctx, type Scale } from './paint';
 import { drawLine, groundY } from './sprites/lines';
 import { drawObj, objSpan } from './sprites/index';
 import { elev, farProfile, riverNotch, townBack } from './terrain';
@@ -165,13 +165,39 @@ export function paintNear(g: Ctx, w: World, sc: Scale, X0: number, Y0: number, W
   for (const p of items) if (p.row < 0) p.draw();
 }
 
-export function paintFar(g: Ctx, land: LandId, sc: Scale, X0: number, Y0: number, Wd: number, Ht: number) {
+/** League: which landscape the horizon shows at far X (segments to the left of the current town). */
+export function farLand(land: LandId, league: readonly LandId[], X: number, seg: number): { land: LandId; j: number } {
+  if (!league.length || X >= 0) return { land, j: 0 };
+  const j = Math.min(league.length, Math.floor(-X / seg) + 1);
+  return { land: league[j - 1], j };
+}
+
+export function paintFar(g: Ctx, land: LandId, sc: Scale, X0: number, Y0: number, Wd: number, Ht: number, league: readonly LandId[] = []) {
   g.setTransform(1, 0, 0, 1, -X0, -Y0);
   g.fillStyle = PAPER;
   g.fillRect(X0, Y0, Wd, Ht);
   const far = sc.far;
   const band = sc.band;
-  const ridge = (X: number) => -Math.round(far * farProfile(land, X, Math.max(1, sc.pitch / 5)));
+  const scale = Math.max(1, sc.pitch / 5);
+  const seg = Math.round(900 * scale);
+  const blend = Math.round(90 * scale);
+  const prof = (X: number) => {
+    const a = farLand(land, league, X, seg);
+    let v = farProfile(a.land, X, scale);
+    // soft joins between two landscapes
+    const edge = -a.j * seg; // left edge of this segment
+    if (league.length && a.j > 0 && a.j < league.length && X - edge < blend) {
+      const b = farProfile(league[a.j], X, scale);
+      const t = (X - edge) / blend;
+      v = b + (v - b) * (t * t * (3 - 2 * t));
+    } else if (league.length && X >= 0 && X < blend) {
+      const b = farProfile(league[0], X, scale);
+      const t = X / blend;
+      v = b + (v - b) * (t * t * (3 - 2 * t));
+    }
+    return v;
+  };
+  const ridge = (X: number) => -Math.round(far * prof(X));
   // horizon band: thin horizontal lines, denser towards the horizon
   // the band sits right above the lowest parts of the far ridge (at most ~12 % of the stage)
   const top = -Math.round(far * 0.45) - band;
@@ -180,11 +206,17 @@ export function paintFar(g: Ctx, land: LandId, sc: Scale, X0: number, Y0: number
     const y = top + Math.round((band * i) / steps);
     rect(g, X0, y, Wd, Math.round(band / steps) + 1, mat(H, 0.05 + 0.03 * i));
   }
-  if (land === 'lagoon') {
-    // the sea at the horizon: hatched natural water with a water-coloured surface line
-    const sy = -Math.round(far * 0.05);
-    rect(g, X0, sy, Wd, -sy, mat(H, 0.3));
-    rect(g, X0, sy, Wd, 3, WATER);
+  // the sea at the horizon (lagoon, also its piece of the league panorama):
+  // hatched natural water with a water-coloured surface line
+  const sy = -Math.round(far * 0.05);
+  for (let X = X0; X < X0 + Wd; ) {
+    const a = farLand(land, league, X, seg);
+    const end = a.j === 0 ? X0 + Wd : Math.min(X0 + Wd, -(a.j - 1) * seg);
+    if (a.land === 'lagoon') {
+      rect(g, X, sy, end - X, -sy, mat(H, 0.3));
+      rect(g, X, sy, end - X, 3, WATER);
+    }
+    X = Math.max(end, X + 1);
   }
   // far silhouette: paper with a hatched ridge band and an ink outline
   g.beginPath();
@@ -206,6 +238,17 @@ export function paintFar(g: Ctx, land: LandId, sc: Scale, X0: number, Y0: number
   g.strokeStyle = INK;
   g.lineWidth = 1;
   g.stroke();
+  // league: a tall marker on the horizon at every join (a tower with a pennant and a water line)
+  for (let j = 0; j < league.length; j++) {
+    const X = -j * seg;
+    if (X < X0 - 40 || X > X0 + Wd + 40) continue;
+    const base = ridge(X) + 2;
+    const hT = Math.max(10, Math.round(far * 0.13));
+    const wT = Math.max(4, Math.round(hT * 0.22));
+    box(g, X - wT / 2, base - hT, wT, hT, mat(V, 0.55), 1);
+    line(g, X, base - hT, X, base - hT - Math.round(hT * 0.45), 1);
+    poly(g, [X, base - hT - Math.round(hT * 0.45), X + Math.round(hT * 0.5), base - hT - Math.round(hT * 0.36), X, base - hT - Math.round(hT * 0.27)], mat(H, 0.7), 1);
+  }
 }
 
 export function renderTile(g: Ctx, w: World, r: TileReq): EngraveResult {
@@ -214,7 +257,7 @@ export function renderTile(g: Ctx, w: World, r: TileReq): EngraveResult {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, TILE, TILE);
   if (r.layer === 'n') paintNear(g, w, r.sc, X0, Y0, TILE, TILE, r.skip ? new Set(r.skip) : undefined);
-  else paintFar(g, w.land, r.sc, X0, Y0, TILE, TILE);
+  else paintFar(g, w.land, r.sc, X0, Y0, TILE, TILE, w.league);
   g.setTransform(1, 0, 0, 1, 0, 0);
   const data = g.getImageData(0, 0, TILE, TILE).data;
   return engrave(data, TILE, TILE, { pitch: r.sc.pitch, ox: X0, oy: Y0, transparent: r.layer === 'n', flat: r.flat });

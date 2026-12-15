@@ -6,7 +6,7 @@ import { maxAffordable } from '../core/buy';
 import type { City } from '../core/state';
 import type { Qty, Session } from '../game/session';
 import { inTime, num, rate, t } from '../i18n';
-import { attr, h, setVar, text, toggle } from './dom';
+import { attr, h, setVar, text, toggle, srLabel } from './dom';
 import { buildIcon, icon } from './icons';
 import { hideInfo, infoLines, infoOpenFor, showInfo } from './info';
 
@@ -167,7 +167,7 @@ export function createBuildList(session: Session, hooks: ListHooks) {
             text(e.plus, '');
             text(e.when, '');
             attr(e.buy, 'aria-disabled', 'true');
-            attr(e.buy, 'aria-label', t('aria.entryPreview', { name, cost: num(cost) }));
+            srLabel(e.buy, t('aria.entryPreview', { name, cost: num(cost) }));
             toggle(e.el, 'can', false);
             continue;
           }
@@ -188,7 +188,7 @@ export function createBuildList(session: Session, hooks: ListHooks) {
           const label = project
             ? t('aria.section', { n: c.sections, of: EV.greatChannelSections, cost: num(cost) })
             : t(can ? 'aria.entry' : 'aria.entryWhen', { name, n: count, gain: rate(gain), cost: num(cost), t: inTime(secs) });
-          attr(e.buy, 'aria-label', label);
+          srLabel(e.buy, label);
         }
       }
       for (const l of LANES) toggle(laneEls[l].sec, 'only', shownLanes === 1);

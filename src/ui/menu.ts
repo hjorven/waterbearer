@@ -1,11 +1,11 @@
 // Menu (4.5.11): Chronicle, Achievements, Workshop book, Settings, Save, About.
 import { TALENTS, UPGRADES } from '../core/config';
 import { ACHIEVEMENTS } from '../core/achievements';
-import { talentsFor, type Game } from '../core/state';
+import { landFor, talentsFor, type Game } from '../core/state';
 import { num, t } from '../i18n';
 import { attr, clear, h } from './dom';
 import { icon } from './icons';
-import { entryText } from './chronicle';
+import { entryText, isRoutine } from './chronicle';
 import { settingsTab, type SettingsCtx } from './settings';
 import { saveTab, type SaveCtx } from './savetab';
 
@@ -26,16 +26,16 @@ function chronicleTab(ctx: MenuCtx) {
   share.addEventListener('click', () => ctx.share());
   box.append(h('div', { class: 'acts' }, share));
   if (!g.meta.chronicle.length) box.append(h('p', { text: t('menu.emptyChronicle') }));
-  const ul = h('ul', { class: 'chr' });
-  let town = -1;
-  for (const e of [...g.meta.chronicle].reverse()) {
-    if (e.town !== town) {
-      town = e.town;
-      ul.append(h('li', {}, h('b', { text: t('found.town', { n: e.town }) }), ''));
+  // grouped by town, newest town first; milestones in plain text, everyday lines softer
+  const towns = [...new Set(g.meta.chronicle.map((e) => e.town))].sort((a, b) => b - a);
+  for (const nr of towns) {
+    box.append(h('h3', { text: t('menu.town', { n: nr, land: t(`land.${landFor(nr)}.name`) }) }));
+    const ul = h('ul', { class: 'chr' });
+    for (const e of g.meta.chronicle.filter((x) => x.town === nr).reverse()) {
+      ul.append(h('li', { class: isRoutine(e) ? 'rt' : '' }, h('b', { text: t('ui.dayShort', { n: e.day }) }), entryText(e)));
     }
-    ul.append(h('li', {}, h('b', { text: t('ui.dayShort', { n: e.day }) }), entryText(e)));
+    box.append(ul);
   }
-  box.append(ul);
   return box;
 }
 
@@ -89,7 +89,7 @@ function aboutTab(ctx: MenuCtx) {
 export function openMenu(ctx: MenuCtx, start: MenuTab = 'chronicle') {
   const back = document.activeElement;
   const tabs: MenuTab[] = ['chronicle', 'achievements', ...(ctx.workshop() ? ['workshop' as MenuTab] : []), 'settings', 'save', 'about'];
-  const body = h('div', { class: 'mbody', role: 'tabpanel' });
+  const body = h('div', { class: 'mbody', role: 'tabpanel', tabindex: '0' });
   const bar = h('div', { class: 'mtabs', role: 'tablist' });
   const close = h('button', { class: 'ib', type: 'button', 'aria-label': t('ui.close') }, icon('close'));
   const el = h('div', { class: 'menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('menu.title') },

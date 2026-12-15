@@ -4,7 +4,7 @@ export type Lang = 'en' | 'de';
 
 const SUFFIX: Record<Lang, string[]> = {
   en: ['', 'K', 'M', 'B', 'T'],
-  de: ['', ' Tsd.', ' Mio.', ' Mrd.', ' Bio.'],
+  de: ['', '\u00a0Tsd.', '\u00a0Mio.', '\u00a0Mrd.', '\u00a0Bio.'], // no-break space: "1,05 Mio." never splits
 };
 
 function sep(lang: Lang) {

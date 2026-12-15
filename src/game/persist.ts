@@ -7,18 +7,21 @@ export class Persist {
   kv: KV | null = browserStore();
   stopped = false;
   private warned = false;
+  /** Time of the last successful write (ms), for "Saved 12 s ago". */
+  lastOk: number | null = null;
   onProblem: (kind: 'quota' | 'blocked') => void = () => undefined;
 
   constructor(private game: () => Game) {}
 
-  save() {
-    if (this.stopped) return;
+  save(): boolean {
+    if (this.stopped) return false;
     const r = write(this.kv, this.game());
     if (r !== 'ok' && !this.warned) {
       this.warned = true;
       this.onProblem(r);
     }
-    if (r === 'ok') this.warned = false;
+    if (r === 'ok') { this.warned = false; this.lastOk = Date.now(); }
+    return r === 'ok';
   }
 
   start() {

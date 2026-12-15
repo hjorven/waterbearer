@@ -53,7 +53,7 @@ export function renderStill(v: SceneView, o: StillOpts): Still {
   const flat = v.clearSurfaces;
   const scratch = ctx2d(makeCanvas(W, H), true);
   const par = v.reducedMotion ? 1 : 0.3;
-  paintFar(scratch, w.land, sc, Math.round(camL * par), camT, W, H);
+  paintFar(scratch, w.land, sc, Math.round(camL * par), camT, W, H, w.league);
   scratch.setTransform(1, 0, 0, 1, 0, 0);
   const far = engrave(scratch.getImageData(0, 0, W, H).data, W, H, { pitch: st.pitch, ox: Math.round(camL * par), oy: camT, flat, markHatch: true });
   scratch.setTransform(1, 0, 0, 1, 0, 0);

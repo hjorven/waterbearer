@@ -4,7 +4,7 @@ import { lanes, income } from '../core/economy';
 import { phaseOf } from '../core/phases';
 import type { AudioApi } from '../audio/api';
 import type { SceneApi, SceneView } from '../render/api';
-import { t } from '../i18n';
+import { rate, t } from '../i18n';
 import { h, toggle } from '../ui/dom';
 import { createTopbar } from '../ui/topbar';
 import { createGauges } from '../ui/gauges';
@@ -69,7 +69,7 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
     skipMoment: hooks.skipMoment,
     input: hooks.input,
   });
-  const chips = createChips(hooks.chip);
+  const chips = createChips(hooks.chip, () => layout === 'phone' || layout === 'phonel');
   const chron = createChronicleLine(() => layout === 'phone');
   stage.el.append(chron.el, chips.el);
   const side = h('aside', { class: 'side', 'aria-label': t('ui.upgrades') });
@@ -144,6 +144,15 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
 
   let lastRev = -1;
   let lastRefresh = 0;
+  let lastNeck: Lane | null = null;
+  let lastTitle = '';
+  const baseTitle = document.title;
+
+  /** Tab title with the income, so a background tab shows how the town does (+1.14K/s · Waterbearer). */
+  function setTitle(inc: number) {
+    const s = inc > 0 ? `${t('ui.perSecond', { n: rate(inc) })} · ${t('game.title')}` : baseTitle;
+    if (s !== lastTitle) { lastTitle = s; document.title = s; }
+  }
   function refresh(force = false) {
     const nowMs = performance.now();
     if (!force && session.rev === lastRev && nowMs - lastRefresh < 1000) return;
@@ -161,6 +170,14 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
     jug.update();
     top.update(c, foundOpen);
     const neck = flags.gauges ? f.bottleneck : null;
+    // first change of the bottleneck after the first carrier: say once what it means
+    const hints = game().meta.hints;
+    if (neck && lastNeck && neck !== lastNeck && !hints.bottleneck) {
+      hints.bottleneck = 1;
+      gauges.hint(t('hint.bottleneck'));
+    }
+    lastNeck = neck;
+    setTitle(income(c));
     if (tab !== 'up') tab = list.tab();
     drawer.showTab(flags.gauges ? tab : 'S', neck, (l) => list.laneVisible(l));
     toggle(side, 'pre', !flags.gauges);
@@ -184,7 +201,7 @@ export function createApp(root: HTMLElement, canvas: HTMLCanvasElement, session:
       if (flags.chips) chips.frame(session.city, v.gameTime);
       if (layout === 'phone') overview.frame(v, nowMs);
       stage.frame(hand.state === 'holding');
-      toggle(root, 'moment', scene.momentPlaying());
+      toggle(root, 'is-moment', scene.momentPlaying());
     },
     laneOf: (id: keyof typeof TYPE) => TYPE[id].lane,
   };

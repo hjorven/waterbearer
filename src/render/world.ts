@@ -2,6 +2,7 @@
 // Positions in metres. Everything here is plain data so it can be posted to the tile worker.
 import type { LandId, TypeId, UpgradeId } from '../core/config';
 import { hash01 } from '../core/rng';
+import { LANDS } from '../core/config';
 import type { City } from '../core/state';
 import { LAND_SHAPE, DAM_X, elev } from './terrain';
 
@@ -45,6 +46,8 @@ export const UP_BITS: UpgradeId[] = [
 
 export interface World {
   land: LandId;
+  /** League of Towns (city.nr > 6): the earlier landscapes, nearest first, drawn joined to the left. */
+  league: LandId[];
   seed: number;
   phase: number;
   up: number; // upgrade bitmask (UP_BITS)
@@ -237,6 +240,14 @@ export function layout(c: City, phase: number): World {
   if (has('townPlan')) add('planboard', 0, plazaX + 4, ground(plazaX + 4), 2, 2, 1);
   if (has('sewers') || has('treatment')) add('treatment', 0, 170, 0, 34, 2, -2, has('treatment') ? 1 : 0);
 
+  // --- League of Towns (3.10, 11.5): the earlier towns stand joined to the left on the horizon,
+  // a league banner at the edge of the town marks the join ---
+  const league: LandId[] = [];
+  if (c.nr > 6) {
+    for (let j = 1; j <= 5; j++) league.push(LANDS[(((c.nr - 1 - j) % 6) + 6) % 6]);
+    add('banner', 1, 1.5, ground(1.5), 1.2, 7, 1, 1);
+  }
+
   // --- landscape features (3.10) ---
   if (land === 'river') add('bridge', 0, -130, 0, 64, 9, 1);
   if (land === 'hill') { add('stairs', 0, 60, 0, 8, 16, 0); add('stairs', 1, 300, 16, 8, 18, 0); add('stairs', 2, 1200, 34, 8, 20, 0); }
@@ -269,9 +280,9 @@ export function layout(c: City, phase: number): World {
   const houseIdx: number[] = [];
   objs.forEach((o, i) => { if (o.k === 'house') houseIdx[o.id % 10000] = i; });
   void houses;
-  const sig = [land, seed, up, lines.map((l) => `${l.k}${l.storeys}${l.built}${l.n}${l.size.toFixed(2)}`).join(',')].join('|');
+  const sig = [land, league.join('+'), seed, up, lines.map((l) => `${l.k}${l.storeys}${l.built}${l.n}${l.size.toFixed(2)}`).join(',')].join('|');
   return {
-    land, seed, phase, up, objs, lines, ext: [lo, hi], plazaX, wellX, castX, fountains,
+    land, league, seed, phase, up, objs, lines, ext: [lo, hi], plazaX, wellX, castX, fountains,
     houses: houseIdx, houseCount: cnt.house, firstWater: cnt.channel > 0, sig,
   };
 }
@@ -291,7 +302,7 @@ export const TYPE_KIND: Partial<Record<TypeId, Kind>> = {
 /** Key that changes whenever the layout may change. */
 export function layoutKey(c: City, phase: number): string {
   const cn = c.count;
-  return [c.land, c.seed, phase, c.sections, c.upgrades.length, c.upgrades.join(','),
+  return [c.land, c.nr > 6 ? 'L' : '', c.seed, phase, c.sections, c.upgrades.length, c.upgrades.join(','),
     visN(cn.well, 6, 14), visN(cn.wheel, 4, 9), visN(cn.spring, 3, 7), visN(cn.pump, 2, 5), cn.dam > 0 ? 1 + (cn.dam >= 10 ? 1 : 0) + (cn.dam >= 50 ? 1 : 0) : 0,
     cn.channel > 0 ? 1 : 0, cn.channel >= 10 ? 1 : 0, Math.round(Math.log10(1 + cn.channel) * 20), cn.pipe > 0 ? 1 + (cn.pipe >= 10 ? 1 : 0) + (cn.pipe >= 25 ? 1 : 0) + (cn.pipe >= 50 ? 1 : 0) : 0,
     cn.aqueduct > 0 ? Math.round(Math.log10(1 + cn.aqueduct) * 20) + 1 : 0,

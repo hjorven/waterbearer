@@ -3,8 +3,8 @@ import { UPGRADE, TYPE } from '../core/config';
 import { bestBuy } from '../core/buy';
 import { has, income, upgradeCost } from '../core/economy';
 import type { Qty, Session } from '../game/session';
-import { duration, inTime, rate, t } from '../i18n';
-import { attr, h, setVar, text, toggle } from './dom';
+import { duration, inTime, num, rate, t } from '../i18n';
+import { attr, h, setVar, text, toggle, srLabel } from './dom';
 import { icon } from './icons';
 
 export interface JugHooks {
@@ -27,8 +27,9 @@ export function createJug(session: Session, hooks: JugHooks) {
   const wv = h('span', { class: 'wv', 'aria-hidden': 'true' });
   const l1 = h('span', { class: 'l1' });
   const l2 = h('span', { class: 'l2' });
-  const l3 = h('span', { class: 'l3' });
-  const best = h('button', { class: 'best', type: 'button' }, wv, l1, l2, l3, h('kbd', { text: 'B', 'aria-hidden': 'true' }));
+  const l3 = h('span', { class: 'n3' });
+  const l4 = h('span', { class: 'w3' });
+  const best = h('button', { class: 'best', type: 'button' }, wv, l1, l2, h('span', { class: 'l3' }, l3, l4), h('kbd', { text: 'B', 'aria-hidden': 'true' }));
   const x = h('button', { class: 'xsave', type: 'button', hidden: true }, icon('close'));
   const hint = h('div', { class: 'shint', hidden: true, role: 'status' });
   const el = h('div', { class: 'buy' }, hint, qtyEl, best, x);
@@ -69,33 +70,40 @@ export function createJug(session: Session, hooks: JugHooks) {
         text(l1, t('ui.bestBuy'));
         text(l2, t('ui.nothing'));
         text(l3, '');
+        text(l4, '');
         setVar(best, '--fill', 0);
-        attr(best, 'aria-label', `${t('ui.bestBuy')}: ${t('ui.nothing')}`);
+        srLabel(best, `${t('ui.bestBuy')}: ${t('ui.nothing')}`);
         return;
       }
       if (b.kind === 'upgrade') {
         const name = t(`upgrade.${b.id}.short`);
+        const full = t(`upgrade.${b.id}.name`);
         const cost = upgradeCost(c, UPGRADE[b.id]);
-        text(l1, t('ui.savingFor'));
+        // affordable: the jug turns into the buy button for the upgrade (4.5.6)
+        text(l1, b.ready ? t('ui.buyUpgrade') : t('ui.savingFor'));
         text(l2, name);
-        const when = b.ready ? t('ui.buyNow') : inTime((cost - c.coins) / inc);
+        const when = b.ready ? t('ui.price', { n: num(cost) }) : inTime((cost - c.coins) / inc);
         text(l3, when);
-        setVar(best, '--fill', Math.min(1, c.coins / cost).toFixed(3));
+        text(l4, '');
+        setVar(best, '--fill', b.ready ? 0 : Math.min(1, c.coins / cost).toFixed(3));
         toggle(best, 'ready', b.ready);
-        attr(best, 'aria-label', `${t('ui.savingFor')}: ${t(`upgrade.${b.id}.name`)}, ${when}`);
-        attr(x, 'aria-label', t('ui.stopSaving', { name: t(`upgrade.${b.id}.name`) }));
+        toggle(best, 'buyup', b.ready);
+        srLabel(best, b.ready ? `${t('ui.buyUpgrade')}: ${full}, ${when}` : `${t('ui.savingFor')}: ${full}, ${when}`);
+        attr(x, 'aria-label', t('ui.stopSaving', { name: full }));
         return;
       }
+      toggle(best, 'buyup', false);
       const name = t(`build.${b.id}.short`);
       const lane = TYPE[b.id].lane;
       const fore = hooks.foremanOn(lane) && has(c, lane === 'S' ? 'foremanS' : lane === 'C' ? 'foremanC' : 'foremanT');
       const when = b.ready ? '' : fore ? t('ui.foremanBuys') : inTime((b.cost - c.coins) / inc);
       text(l1, t('ui.bestBuy'));
       text(l2, name);
-      text(l3, `+${rate(b.gain)}/s${when ? ' · ' + when : ''}`);
+      text(l3, `+${rate(b.gain)}/s`);
+      text(l4, when);
       setVar(best, '--fill', 0);
       toggle(best, 'ready', b.ready);
-      attr(best, 'aria-label', `${t('ui.bestBuy')}: ${t(`build.${b.id}.name`)}, +${rate(b.gain)}/s${when ? ', ' + when : ''}`);
+      srLabel(best, `${t('ui.bestBuy')}: ${t(`build.${b.id}.name`)}, +${rate(b.gain)}/s${when ? ', ' + when : ''}`);
     },
   };
 }

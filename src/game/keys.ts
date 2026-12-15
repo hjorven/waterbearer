@@ -18,6 +18,7 @@ export function installKeys(app: App, ctl: Controller, toggleSound: () => void) 
   window.addEventListener('keydown', (e) => {
     ctl.input();
     if (blocked()) return;
+    if (e.key === 'Escape' && ctl.scene.momentPlaying()) { ctl.skipMoment(); return; }
     const a = document.activeElement;
     if (e.key === ' ' && neutral(app, a)) {
       e.preventDefault();

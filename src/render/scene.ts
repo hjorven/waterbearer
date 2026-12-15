@@ -70,7 +70,8 @@ export function createScene(canvas: HTMLCanvasElement): SceneApi {
         grow.set(o.id, { t0: now + delay, dur: o.k === 'house' ? 0.4 : 0.3, settle: 0 });
       }
       const last = fresh.filter((o) => o.k !== 'house').pop() ?? houses[0];
-      if (last && !moments.playing()) cam.frontX = last.x;
+      // phase 1: the camera keeps the crank well and the first houses in view, new wells go off to the left (M9)
+      if (last && !moments.playing()) cam.frontX = v.phase === 1 ? phaseFront(nw, 1) : last.x;
     } else {
       grow.clear();
       cam.frontX = phaseFront(nw, v.phase);

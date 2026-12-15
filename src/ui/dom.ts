@@ -36,3 +36,20 @@ export function toggle(e: Element, cls: string, on: boolean) {
 export function clear(e: Element) {
   while (e.firstChild) e.removeChild(e.firstChild);
 }
+
+/**
+ * Accessible name of a control whose visible text is short-hand (×4, +0.3/s): a visually hidden
+ * first child carries the full sentence, the visible parts are hidden from screen readers.
+ * Unlike aria-label this keeps WCAG 2.5.3 (label in name) intact.
+ */
+export function srLabel(e: Element, s: string) {
+  let sr = e.firstElementChild as HTMLElement | null;
+  if (!sr || !sr.hasAttribute('data-srl')) {
+    sr = h('span', { class: 'sr', 'data-srl': '1' });
+    e.prepend(sr);
+  }
+  for (const c of [...e.children]) if (c !== sr && !c.hasAttribute('aria-hidden')) c.setAttribute('aria-hidden', 'true');
+  for (const n of [...e.childNodes]) if (n.nodeType === 3 && n.textContent?.trim()) e.replaceChild(h('span', { 'aria-hidden': 'true', text: n.textContent }), n);
+  if (e.hasAttribute('aria-label')) e.removeAttribute('aria-label');
+  text(sr, s);
+}

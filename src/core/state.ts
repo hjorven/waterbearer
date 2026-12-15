@@ -72,6 +72,8 @@ export interface Meta {
   league: number; // towns in the league
   backupHintAt: number | null;
   momentsSeen: string[];
+  /** Big moments queued or playing, so a reload plays them again (save v2). */
+  momentsPending: { kind: 'phase' | 'firstWater' | 'complete'; data: number }[];
 }
 
 export interface Game {
@@ -84,7 +86,7 @@ export interface Game {
   debug?: boolean;
 }
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export function talentsFor(knowledge: number): Set<TalentId> {
   return new Set(TALENTS.filter((t) => knowledge >= t.at).map((t) => t.id));
@@ -183,6 +185,7 @@ export function newGame(seed = (Math.random() * 2 ** 31) | 0): Game {
       league: 0,
       backupHintAt: null,
       momentsSeen: [],
+      momentsPending: [],
     },
     settings: defaultSettings(),
   };
