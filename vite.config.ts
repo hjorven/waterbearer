@@ -39,7 +39,7 @@ function serviceWorker(): Plugin {
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   build: {
-    target: 'es2022',
+    target: ['es2022', 'safari15.4', 'chrome108', 'firefox101', 'edge108'],
     modulePreload: { polyfill: false },
     cssCodeSplit: false,
     assetsInlineLimit: 0,

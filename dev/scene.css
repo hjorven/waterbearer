@@ -20,3 +20,14 @@ body.phone #drawer { display: block; height: 44%; }
 body.contact { overflow: auto; }
 body.contact #app { position: static; }
 body.contact #side, body.contact #ov, body.contact #drawer { display: none; }
+/* plan v2 "Blatt" layout: canvas covers the window, frame insets are opaque paper bands */
+body.full #head, body.full #ov, body.full #side, body.full #drawer { display: none; }
+body.full #main { position: absolute; inset: 0; }
+body.full { background: #F6F1E6; color: #1E1A15; }
+.band { position: absolute; background: #F6F1E6; box-shadow: inset 0 0 0 2px #1E1A15; pointer-events: none; }
+.kc { position: absolute; outline: 1.5px dashed rgba(30, 26, 21, 0.55); background: rgba(246, 241, 230, 0.35); pointer-events: none; }
+html:has(body.vig), body.vig { background: #F6F1E6; color: #1E1A15; overflow: auto; height: auto; }
+.vgrid { padding: 8px; }
+.vrow { display: flex; align-items: flex-end; gap: 10px; margin: 0 0 6px; }
+.vrow span { width: 96px; font: 11px "IBM Plex Mono", monospace; }
+.vrow canvas { display: block; box-shadow: 0 0 0 1px #1E1A15; }

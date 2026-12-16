@@ -1,0 +1,57 @@
+/* Letters, title sheet with wax seal, blockers (plan v2 a.6, a.7, e.7). The veil is transparent:
+   the sheet itself is opaque paper. */
+.moment-veil, .block {
+  position: absolute; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  padding: calc(var(--m) + max(var(--sat), 10px)) var(--m) calc(var(--m) + var(--sab));
+}
+.block { position: fixed; }
+.letter-card, .title-card {
+  position: relative; width: min(460px, 100%); max-height: 100%; overflow-y: auto; background: var(--paper);
+  border: 2px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 5px; margin: 7px;
+  padding: 18px 22px 16px; text-align: center; animation: slidein 0.24s steps(6) both;
+}
+.letter-card .rule, .title-card .rule { display: block; width: 160px; height: 10px; margin: 8px auto; }
+.l-seal svg { width: 52px; height: 52px; }
+.l-from { font-family: var(--sc); font-size: 15px; letter-spacing: 0.08em; margin: 6px 0 0; }
+.l-title { font-family: var(--title); font-weight: 400; font-size: 30px; margin: 4px 0 0; line-height: 1.1; }
+.l-text { font-style: italic; font-size: 21px; line-height: 1.25; margin: 6px 0 10px; }
+.l-big { font-family: var(--title); font-size: 38px; margin: 4px 0; }
+.letter-card p { margin: 6px 0; }
+.letter-card .acts, .title-card .acts { justify-content: center; }
+.w-rows { list-style: none; padding: 0; margin: 6px 0; font-size: 15px; }
+.w-rows li { padding: 1px 0; }
+.kicker { font-family: var(--sc); letter-spacing: 0.08em; }
+.corrupt textarea { margin-top: 6px; }
+
+.title-card { width: min(520px, 100%); }
+.tc-kicker { font-family: var(--sc); font-size: 15px; letter-spacing: 0.14em; margin: 0; }
+.tc-title { font-family: var(--title); font-weight: 400; font-size: 34px; line-height: 1.1; margin: 6px 0 0; }
+.tc-gain { font-size: 18px; margin: 4px 0; }
+.tc-moral p { margin: 2px 0; font-style: italic; }
+.tc-moral .tc-cap { font-size: 21px; margin-bottom: 8px; }
+.wax-btn { display: flex; flex-direction: column; align-items: center; margin: 8px auto 4px; min-width: 120px; min-height: 44px; }
+.wax-btn .wax { width: 86px; height: 86px; }
+.wax-btn .crack { display: none; }
+.wax-btn.broken .crack { display: inline; }
+.wax-btn.broken .wax { rotate: -4deg; }
+.wax-l { font-family: var(--sc); font-size: 15px; letter-spacing: 0.06em; margin-top: 4px; }
+
+/* review 2 M7: nothing of the strip shows under an open sheet */
+#game.veiled .strip, #game.veiled .jugbtn, #game.veiled .meter { visibility: hidden; }
+/* review 3: where the strip has its own band below the plate (phone and tablet portrait), the sheet stays
+   over the plate and the strip stays in its band, quiet and not pressable, so no empty quarter of paper
+   lies under the letter */
+#game[data-device="phone"].has-strip .moment-veil, #game[data-device="tablet"].has-strip .moment-veil { bottom: calc(var(--sab) + var(--strip-h)); }
+#game[data-device="phone"].veiled.has-strip .strip, #game[data-device="tablet"].veiled.has-strip .strip { visibility: visible; pointer-events: none; opacity: 0.55; }
+#game[data-device="phone"].veiled.has-strip .strip *, #game[data-device="tablet"].veiled.has-strip .strip * { visibility: inherit; }
+
+/* review 2 M6: the end is a clean plate: the ride through the seven landscapes, their names, the caption */
+#game.ending .strip, #game.ending .meter, #game.ending .over, #game.ending .chapter, #game.ending .chronicle,
+#game.ending .nowline, #game.ending .jugbtn { visibility: hidden; }
+.end-land {
+  position: absolute; top: 52px; left: 50%; translate: -50% 0; z-index: 4; margin: 0; white-space: nowrap;
+  font-family: var(--sc); font-size: 16px; letter-spacing: 0.12em; background: var(--paper); padding: 2px 10px;
+  border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink);
+}
+.end-land:empty { display: none; }
+.cap-line.small { font-size: 17px; margin-bottom: 2px; }

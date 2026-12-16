@@ -3,7 +3,7 @@
 import { elev } from '../terrain';
 import type { Obj } from '../world';
 import {
-  BS, H, INK, LW, PAPER, SL, V, WATER, box, circle, line, mat, poly, rect, roof, archPath, type Ctx, ey } from '../paint';
+  BS, FG, H, INK, LW, PAPER, SL, V, WATER, box, circle, line, mat, poly, rect, roof, archPath, trickleY, type Ctx, ey } from '../paint';
 import type { DC } from './town';
 
 export function drawWell(g: Ctx, o: Obj, X: number, Y: number, s: number, d: number) {
@@ -33,13 +33,53 @@ export function drawWell(g: Ctx, o: Obj, X: number, Y: number, s: number, d: num
   }
 }
 
+/** Geometry of a water wheel at the trickle (review H2): axle, radius and the top of its lifting frame,
+ *  in art px relative to the valley floor. Shared by the sprite, the water animation and the footprint. */
+export function wheelGeom(o: Obj, sc: { S: number; B: number; fg: number; cp?: number }, X: number): { r: number; cy: number; bed: number; top: number; tw: number } {
+  const s = sc.S * sc.B;
+  const c = sc.cp ?? 1;
+  if (sc.cp === undefined) {
+    // vignette (no landscape): the wheel on its own, the frame as tall as the wheel
+    const r0 = (o.w / 2) * s;
+    const bed0 = Math.round(sc.fg * 0.42 + r0 * 0.28);
+    const cy0 = bed0 - Math.round(r0 * 0.72);
+    return { r: r0, cy: cy0, bed: bed0, top: Math.round(cy0 - r0 - Math.max(2, 0.3 * s)), tw: Math.max(3, Math.round(0.9 * s)) };
+  }
+  const bed = trickleY(X, sc);
+  const r = Math.max(4 * c, Math.min((o.w / 2) * s, bed * 0.42));
+  const cy = bed - Math.round(r * 0.72);
+  const top = -Math.max(Math.round(3 * c), Math.round(0.6 * s));
+  return { r, cy, bed, top, tw: Math.max(Math.round(4 * c), Math.round(0.9 * s)) };
+}
+
+/** Water wheel standing at the trickle deep in the bed, with a timber frame and a chain of buckets that
+ *  lifts the water up the bank to a trough at the level of the town (Ramelli). */
 export function drawWheel(g: Ctx, o: Obj, X: number, Y: number, s: number, d: number, c: DC) {
   const lw = LW[d];
-  const r = (o.w / 2) * s;
-  const cy = Y + Math.round(c.sc.fg * 0.42) - r;
-  // supports
-  rect(g, X - r * 0.15, cy, Math.max(1, lw), Y - cy + c.sc.fg * 0.3, INK);
-  circle(g, X, cy, r, null, lw);
+  const { r, cy: cy0, bed: bed0, top: top0, tw } = wheelGeom(o, c.sc, X);
+  const cy = Y + cy0;
+  const bed = Y + bed0;
+  const top = Y + top0;
+  const thin = Math.max(1, Math.round(lw / 2));
+  // A-frame legs from the axle down to the bed (they end on the gravel, nothing below)
+  for (const sgn of [-1, 1]) line(g, X, cy, X + sgn * r * 0.55, bed + 1, Math.max(1, lw));
+  rect(g, X - r * 0.7, bed, r * 1.4, Math.max(1, thin), INK);
+  // lifting frame: two posts from the bed up to the trough, braced
+  const fx = Math.round(X + r * 0.9);
+  rect(g, fx, top, Math.max(1, lw), bed - top, INK);
+  rect(g, fx + tw, top, Math.max(1, lw), bed - top, INK);
+  const br = Math.max(tw * 2, Math.round(12 * (c.sc.cp ?? 1)));
+  for (let y = top + br; y < bed - 2; y += br) {
+    rect(g, fx, y, tw + lw, thin, INK);
+    if (d <= 2) line(g, fx, y, fx + tw, y - br, thin);
+  }
+  // chain of buckets on the rising side
+  if (d <= 2) {
+    const bs = Math.max(2, Math.round(tw * 0.5));
+    for (let y = top + bs; y < cy; y += bs * 2) rect(g, fx + tw - bs, y, bs, bs, y < cy - r ? WATER : INK);
+  }
+  // the wheel
+  circle(g, X, cy, r, PAPER, lw);
   if (d <= 2) {
     circle(g, X, cy, r * 0.82, null, 1);
     const n = d === 0 ? 12 : 8;
@@ -56,11 +96,11 @@ export function drawWheel(g: Ctx, o: Obj, X: number, Y: number, s: number, d: nu
     line(g, X - r, cy, X + r, cy, 1);
     line(g, X, cy - r, X, cy + r, 1);
   }
-  // trough from the top of the wheel towards the village
-  const ty = cy - r - Math.max(2, 0.3 * s);
-  const tl = r * 1.8;
-  box(g, X, ty - Math.max(2, 0.5 * s), tl, Math.max(3, 0.7 * s), WATER, 1);
-  rect(g, X + tl - lw, ty, Math.max(1, lw), cy + r - ty, INK);
+  // drive from the wheel to the chain
+  line(g, X, cy, fx + tw, cy - r * 0.2, thin);
+  // trough at the top, towards the village
+  const th = Math.max(3, Math.round(0.7 * s));
+  box(g, fx - Math.round(tw * 0.5), top - th, Math.max(tw * 3, r * 1.6), th, WATER, 1);
 }
 
 export function drawSpring(g: Ctx, o: Obj, X: number, Y: number, s: number, d: number) {
@@ -211,7 +251,7 @@ export function drawCistern(g: Ctx, o: Obj, X: number, Y: number, s: number, d: 
 }
 
 export function drawStone(g: Ctx, o: Obj, X: number, Y: number, s: number, d: number, c: DC) {
-  const yy = Y + Math.round(c.sc.fg * 0.56);
+  const yy = Y + Math.round(c.sc.fg * FG.path) + 1;
   const w = Math.max(2, o.w * s);
   const h = Math.max(3, o.h * s);
   box(g, X - w / 2, yy - h, w, h, mat(V, 0.3), d >= 2 ? 1 : LW[d]);

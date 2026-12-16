@@ -1,0 +1,88 @@
+/* "Das Blatt" (plan v2 d): paper, ink, water as the only colour. No rounded cards (circles only), no
+   gradients, no shadows. Fonts self-hosted (d.3), 171 KB in five files. */
+@font-face { font-family: "EB Garamond"; src: url("/fonts/eb-garamond-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "EB Garamond"; src: url("/fonts/eb-garamond-500.woff2") format("woff2"); font-weight: 500 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "EB Garamond"; src: url("/fonts/eb-garamond-italic-400.woff2") format("woff2"); font-weight: 400 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "IM Fell French Canon"; src: url("/fonts/im-fell-french-canon-400.woff2") format("woff2"); font-style: normal; font-display: swap; }
+@font-face { font-family: "IM Fell DW Pica SC"; src: url("/fonts/im-fell-dw-pica-sc-400.woff2") format("woff2"); font-display: swap; }
+/* Fallback with matched metrics so the swap does not move the layout (measured against Georgia). */
+@font-face { font-family: "EB Garamond Fallback"; src: local("Georgia"); size-adjust: 88%; ascent-override: 104%; descent-override: 31%; line-gap-override: 0%; }
+@font-face { font-family: "IM Fell Fallback"; src: local("Georgia"); size-adjust: 92%; ascent-override: 98%; descent-override: 30%; line-gap-override: 0%; }
+
+:root {
+  --paper: #F6F1E6;
+  --ink: #1E1A15;
+  --ink-soft: #6B5E4C;
+  --water: #0092c4;
+  --water-text: #006F94;
+  --body: "EB Garamond", "EB Garamond Fallback", Georgia, "Noto Serif", serif;
+  --title: "IM Fell French Canon", "IM Fell Fallback", Georgia, serif;
+  --sc: "IM Fell DW Pica SC", "EB Garamond", "EB Garamond Fallback", Georgia, serif;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --m: 6px;
+  /* rhythm 6 / 10 / 16 / 28 */
+  --r1: 6px;
+  --r2: 10px;
+  --r3: 16px;
+  --r4: 28px;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); }
+body {
+  font-family: var(--body);
+  font-size: 17px;
+  line-height: 1.3;
+  font-variant-numeric: lining-nums tabular-nums;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; border-radius: 0; }
+button:disabled { cursor: default; color: var(--ink-soft); }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+input, textarea, select { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--ink); border-radius: 0; accent-color: var(--ink); }
+textarea { font-size: 16px; width: 100%; padding: 6px 8px; -webkit-user-select: text; user-select: text; resize: vertical; }
+input[type="range"] { border: 0; background: transparent; accent-color: var(--ink); }
+input[type="checkbox"] { width: 20px; height: 20px; margin: 0 8px 0 0; flex: none; }
+.sr, .sr-focus:not(:focus) {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0; margin: -1px;
+}
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+[hidden] { display: none !important; }
+.orn .w { fill: var(--water); }
+.soft { color: var(--ink-soft); }
+
+/* words as buttons: small caps, at least 44 x 44 (plan v2 e.10) */
+.word {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 10px;
+  font-family: var(--sc); font-size: 15px; letter-spacing: 0.06em; line-height: 1.1;
+}
+.word.big, .btn { border: 1.4px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 2px; margin: 3px; background: var(--paper); }
+.word.big:focus-visible, .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.word.primary { background: var(--ink); color: var(--paper); }
+.word.on { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 12px; font-family: var(--sc); font-size: 15px; letter-spacing: 0.05em; }
+.btn.primary { background: var(--ink); color: var(--paper); }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+
+/* unsupported browser and no script */
+.static { max-width: 560px; margin: 18vh auto 0; padding: 24px; line-height: 1.5; display: none; }
+#update.show { display: block; }
+noscript .static { display: block; }
+.static h1 { font-family: var(--title); font-weight: 400; font-size: 3rem; margin: 0 0 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+.no-motion *, .no-motion *::before, .no-motion *::after { animation: none !important; transition: none !important; }

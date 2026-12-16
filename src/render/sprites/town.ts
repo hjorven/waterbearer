@@ -82,13 +82,36 @@ export function drawHouse(g: Ctx, o: Obj, X: number, Y: number, s: number, d: nu
   let wpx = o.w * s;
   let hpx = o.h * s;
   if (d === 3) { wpx = Math.max(3, Math.round(wpx)); hpx = Math.max(2, Math.round(hpx)); }
-  if (o.p === 1) {
+  if (o.p & 1) {
     // stilts over the lagoon
     const st = Math.round(2.2 * s * c.sc.E);
     for (let i = 0; i < 3; i++) rect(g, X - wpx / 2 + 1 + (i * (wpx - 3)) / 2, Y - st, Math.max(1, LW[d]), st, INK);
     Y -= st;
   }
-  houseBody(g, X, Y, wpx, hpx, o.v, d, { jug: true, pipes: hasUp(c.w, 'clayPipes') && o.v < 0.4 });
+  const empty = (o.p & 2) !== 0;
+  houseBody(g, X, Y, wpx, hpx, o.v, d, { jug: !empty, pipes: !empty && hasUp(c.w, 'clayPipes') && o.v < 0.4 });
+  if (empty && d <= 2) {
+    // review 3: a house the family left (the village of the opening): shutters closed, the door boarded
+    // up, tiles missing from the roof; it fills again when a house is bought
+    const lw = LW[d];
+    const x0 = Math.round(X - wpx / 2);
+    const yt = Math.round(Y - hpx);
+    const dw = Math.max(1, Math.round(wpx * 0.16));
+    const dh = Math.max(2, Math.round(hpx * 0.42));
+    const dx = Math.round(x0 + wpx * (0.22 + 0.1 * o.v));
+    rect(g, dx, Y - dh, dw, dh, mat(V, 0.5));
+    line(g, dx, Y - dh + 1, dx + dw, Y - 1, Math.max(1, lw));
+    line(g, dx, Y - 1, dx + dw, Y - dh + 1, Math.max(1, lw));
+    if (d <= 1) {
+      const ww = Math.max(2, Math.round(wpx * 0.12));
+      const wh = Math.max(2, Math.round(hpx * 0.2));
+      for (const [fx, fy] of [[0.52, 0.24], [0.2, 0.22]]) box(g, Math.round(x0 + wpx * fx) - 1, Math.round(yt + hpx * fy) - 1, ww + 2, wh + 2, mat(BS, 0.55), 1);
+    }
+    const rh = Math.max(2, wpx * (0.32 + 0.22 * o.v));
+    const gx = x0 + wpx * (0.58 + 0.12 * o.v);
+    const gw = Math.max(2, wpx * 0.12);
+    poly(g, [gx, yt - rh * 0.1, gx + gw, yt - rh * 0.25, gx + gw * 0.6, yt - rh * 0.55], PAPER, 1);
+  }
 }
 
 export function drawAlley(g: Ctx, o: Obj, X: number, Y: number, s: number, d: number) {
@@ -318,7 +341,7 @@ export function drawPipestack(g: Ctx, _o: Obj, X: number, Y: number, s: number, 
 export function drawTreatment(g: Ctx, o: Obj, X: number, Y: number, s: number, d: number, c: DC) {
   const W = o.w * s;
   const fg = c.sc.fg;
-  const yb = Y + Math.round(fg * 0.22);
+  const yb = Y + Math.round(fg * 0.2);
   const n = o.p ? 3 : 1;
   for (let i = 0; i < n; i++) {
     const bx = X - W / 2 + (W / 3) * i;

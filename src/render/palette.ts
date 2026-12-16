@@ -39,13 +39,20 @@ export interface StageColors {
 
 export function stageColors(p: Palette): StageColors {
   const h = p.hue;
-  const paper = hslToRgb(h, 45, 94);
-  const ink = hslToRgb(h, 48, 11);
-  const nPaper = hslToRgb(h, 55, 12);
-  const nInk = hslToRgb(h, 62, 89);
+  // plan v2 d.2: fixed paper and ink; night swaps the roles (night paper = ink, night ink = paper)
+  const fixed = !!(p.paper && p.ink);
+  const paper = fixed ? parseColor(p.paper!) : hslToRgb(h, 45, 94);
+  const ink = fixed ? parseColor(p.ink!) : hslToRgb(h, 48, 11);
+  const nPaper = fixed ? ink : hslToRgb(h, 55, 12);
+  const nInk = fixed ? paper : hslToRgb(h, 62, 89);
   const water = parseColor(p.water);
   const pk = (c: RGB) => packRGBA(c[0], c[1], c[2]);
   const day = new Uint32Array([pk(paper), pk(ink), pk(water), pk(paper), 0]);
   const night = new Uint32Array([pk(nPaper), pk(nInk), pk(water), pk(nInk), 0]);
-  return { key: `${h}|${p.water}`, paper, ink, water, nPaper, nInk, day, night };
+  return { key: paletteKey(p), paper, ink, water, nPaper, nInk, day, night };
+}
+
+/** Cache key of a palette (all fields that change the colours). */
+export function paletteKey(p: Palette): string {
+  return `${p.hue}|${p.water}|${p.paper ?? ''}|${p.ink ?? ''}`;
 }

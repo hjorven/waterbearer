@@ -30,6 +30,17 @@ export function rasterPitch(mobile: boolean): number {
   return mobile ? 4 : 5;
 }
 
+/** Device-pixel raster (plan v2 M1): the art pixel is the device pixel, so line art is as crisp as
+ *  the type around it. The hatch pitch grows with the pixel ratio (about 2.4 CSS px on phones). */
+export function stagePitch(mobile: boolean, dpr: number): number {
+  return Math.max(rasterPitch(mobile), Math.round(rasterPitch(mobile) * dpr * 0.62));
+}
+
+/** Line unit of the device-pixel raster: outlines about 1.2 CSS px, never below 1 device px. */
+export function lineUnit(dpr: number): number {
+  return Math.max(1, dpr * 0.62);
+}
+
 export interface ToneTable {
   pitch: number;
   n1: Uint8Array; // ink pixels per period, first direction

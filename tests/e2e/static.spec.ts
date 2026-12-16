@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 
 test('static files and meta', async ({ page, request }, info) => {
-  test.skip(info.project.name !== 'pc-1440x900', 'once is enough');
+  test.skip(info.project.name !== 'pc-1440', 'once is enough');
   const res = await request.get('/');
   const html = await res.text();
   expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/);
@@ -23,7 +23,7 @@ test('static files and meta', async ({ page, request }, info) => {
 });
 
 test('runs under the production Content Security Policy', async ({ page }, info) => {
-  test.skip(info.project.name !== 'pc-1440x900' && info.project.name !== 'phone-390x844', 'two sizes are enough');
+  test.skip(info.project.name !== 'pc-1440' && info.project.name !== 'iphone12-safari', 'two sizes are enough');
   const { readFileSync } = await import('node:fs');
   const csp = /Content-Security-Policy: (.*)/.exec(readFileSync('public/_headers', 'utf8'))![1].trim();
   await page.route('**/*', async (route) => {

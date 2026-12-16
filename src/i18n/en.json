@@ -30,7 +30,7 @@
     },
     "spring": {
       "name": "Spring house",
-      "short": "Spring house"
+      "short": "Spring"
     },
     "pump": {
       "name": "Pumping station",
@@ -84,7 +84,7 @@
   "upgrade": {
     "bucket": {
       "name": "Leather bucket",
-      "short": "Leather bucket",
+      "short": "Bucket",
       "desc": "Your bucket holds 15 litres."
     },
     "yoke": {
@@ -135,7 +135,7 @@
     "cistern2": {
       "name": "Cistern II",
       "short": "Cistern II",
-      "desc": "The first band of absence lasts 4 hours."
+      "desc": "Away for longer? The good share lasts 4 hours."
     },
     "gravelFilter": {
       "name": "Gravel filter",
@@ -169,13 +169,13 @@
     },
     "masterBuilder": {
       "name": "Master builder",
-      "short": "Master builder",
+      "short": "Builder",
       "desc": "Buys buildings and upgrades on his own."
     },
     "cistern3": {
       "name": "Cistern III",
       "short": "Cistern III",
-      "desc": "The first band of absence lasts 6 hours."
+      "desc": "Away for longer? The good share lasts 6 hours."
     },
     "waterRights": {
       "name": "Water rights",
@@ -204,7 +204,7 @@
     },
     "clearWater": {
       "name": "Clear water",
-      "desc": "Absence yields 80 % instead of 60 % in the first band."
+      "desc": "Away for a while? You keep 80 % instead of 60 %."
     },
     "repairStart": {
       "name": "Repair crew",
@@ -232,12 +232,13 @@
     },
     "offline100": {
       "name": "Full cisterns",
-      "desc": "Absence yields 100 % in the first band."
+      "desc": "Away for a while? You keep it all."
     }
   },
   "land": {
+    "leagueTown": "League town {n}",
     "river": {
-      "name": "River Valley",
+      "name": "The River Valley",
       "rule": "No special rule. The town to learn in."
     },
     "hill": {
@@ -281,7 +282,40 @@
       "lagoon": "Brackish water: source halved until gravel filter",
       "cliff": "The upper town waits for a bathhouse"
     },
-    "tenCarriers": "Hire 10 water carriers · the miller lends a donkey ({n} of 10)"
+    "tenCarriers": "Hire 10 water carriers · the miller lends a donkey ({n} of 10)",
+    "town": "Bring the river back",
+    "townLand": {
+      "hill": "Bring water up the hill",
+      "steppe": "Bring the far spring home",
+      "lagoon": "Fresh water for the lagoon",
+      "cliff": "A bath for the upper town",
+      "oasis": "Keep water in the oasis",
+      "league": "Join the league"
+    },
+    "families": "{n} families are home",
+    "townStayed": "{n} families stayed",
+    "ch1start": "Crank the well, carry the water home",
+    "ch1": "Hire a carrier",
+    "ch2": "Ten carriers, then the miller helps",
+    "ch2cart": "Save for a donkey cart",
+    "ch2channel": "The great channel · {n} of 10",
+    "ch3": "Lift water to the upper town",
+    "ch4": "Two channels on one bridge",
+    "ch5": "Close the cycle · {n} of {m} done",
+    "ch5treatment": "Build the treatment works",
+    "chFound": "Found a new town",
+    "now": {
+      "crank": "Next: crank the well",
+      "carry": "Next: carry the bucket to a house",
+      "bucket": "Next: a leather bucket",
+      "yoke": "Next: a yoke for two buckets",
+      "next": "Next: {name}",
+      "saving1": "Saving for",
+      "saving2": "{name} · {s} s",
+      "earn": "Next: keep carrying water"
+    },
+    "familiesShort": "{n} families home",
+    "townStayedShort": "{n} families stayed"
   },
   "ui": {
     "coins": "Coins",
@@ -340,7 +374,57 @@
     "buyUpgrade": "Buy",
     "price": "for {n}",
     "moreEvents": "More events: {n}, show all",
-    "fewerEvents": "Show fewer events"
+    "fewerEvents": "Show fewer events",
+    "book": "Book",
+    "crankWell": "Crank the well",
+    "carryHouse": "Carry to the house",
+    "carryThirsty": "Carry to the thirsty house",
+    "carryTo": "Carry to {name}",
+    "closer": "Closer",
+    "wider": "Wider",
+    "nowInTown": "Now in town",
+    "nothingNow": "All is quiet in town.",
+    "ledger": "Ledger",
+    "built": "Built",
+    "buy": "Buy",
+    "build10": "Build 10",
+    "x1": "×1",
+    "x10": "×10",
+    "savingLeft": "Saving for {name} · {s} s left.",
+    "dontSave": "Don't save for this",
+    "greatRest": "Great channel · rest",
+    "sectionN": "Section {n} of 10",
+    "inT": "in {t}",
+    "hintsOff": "Hints off",
+    "turnPhone": "Turn your phone for a bigger view",
+    "liveCrank": "Press Crank the well, then Carry to the house.",
+    "liveCarry": "Press Carry to the house.",
+    "liveBuy": "The Leather bucket is ready in the ledger.",
+    "liveThirst": "Press Carry to the thirsty house.",
+    "ownedN": "{n} owned",
+    "best": "Best buy",
+    "helpers": "Helpers",
+    "builderSaves": "The master builder saves for upgrades and leaves the cistern yield to you.",
+    "landDay": "{land} · Day {n}",
+    "share": "Share the town",
+    "lanes": "Lanes",
+    "workshop": "Workshop",
+    "plates": "Plates",
+    "plateInfo": "{name}: {n} owned, {each}, {gain} more with the next one.",
+    "foundSeal": "Break the seal",
+    "foundConfirm": "Break it again to found {land}",
+    "sealNote": "Coins, buildings and upgrades of this town stay behind. Knowledge goes with you.",
+    "read": "Read on",
+    "legend": "Legend {l}: {name}",
+    "flowScale": "Lane scale",
+    "debugFunnel": "First crank {a} s · first coin {b} s · first buy {c} s · first carrier {d} s",
+    "stampBuilt": "Built",
+    "saving": "Saving",
+    "dismissed": "Not saving for {name}.",
+    "site": "{name} {cost}, build here",
+    "siteSection": "{sec} {cost}, {name}",
+    "qtyWord": "amount",
+    "unlockAt": "at {n} earned"
   },
   "aria": {
     "entry": "{name}, {n} owned, plus {gain} per second, costs {cost}",
@@ -351,7 +435,19 @@
     "gauge": "{lane}: {n} litres per second",
     "gaugeNeck": "{lane}: {n} litres per second, bottleneck",
     "stage": "The panorama: {phase}. {houses} houses, {arches} arches.",
-    "coins": "{n} coins, plus {r} per second"
+    "coins": "{n} coins, plus {r} per second",
+    "cartouche": "Bring the river back. Chapter {n} of 5. {fam}",
+    "chapterLine": "Chapter {r}: {goal}, {p} percent",
+    "meter": "{n} coins",
+    "meterRate": "{n} coins, plus {r} per second",
+    "jug": "Best buy: {name}, costs {cost}",
+    "jugSaving": "Saving for {name}, {s} seconds left",
+    "jugReady": "Buy {name} now, costs {cost}",
+    "qty": "Buy amount",
+    "bell": "Sound",
+    "book": "Book: ledger, chronicle, settings",
+    "eventsN": "{n} events in town",
+    "entryUpcoming": "{name}, comes once {n} coins are earned, costs {cost}"
   },
   "chip": {
     "thirst": "Thirsty house",
@@ -397,7 +493,7 @@
   "found": {
     "title": "Town complete",
     "heading": "Found a new town",
-    "knowledge": "+{n} engineering knowledge",
+    "knowledge": "What you learned here: water fetches {pct} % more from now on.",
     "total": "{n} knowledge in all, each point +10 % on the water price",
     "talents": "New talents",
     "noTalents": "No new talent this time.",
@@ -432,7 +528,8 @@
     "locked": "not yet",
     "achieved": "achieved",
     "town": "Town {n} · {land}",
-    "milestones": "Milestones"
+    "milestones": "Milestones",
+    "ledger": "Ledger"
   },
   "settings": {
     "language": "Language",
@@ -463,7 +560,7 @@
     "fps30": "Save battery (30 fps)",
     "fps60": "Smooth (60 fps)",
     "singleKeys": "Single-key shortcuts",
-    "keysHelp": "Space crank · Enter carry · B best buy · 1 2 3 lanes · M sound · Z X zoom · arrows move",
+    "keysHelp": "Space crank · Enter carry · 1 2 3 4 lanes · Q amount · B jug · D stop saving · M sound · L ledger · Z X + − zoom · arrows move",
     "slowHint": "The game runs slowly here. Fewer effects may help."
   },
   "save": {
@@ -501,7 +598,7 @@
     "portfolio": "Portfolio",
     "version": "Version {v}",
     "privacy": "No ads, no tracking, saves stay on this device.",
-    "fonts": "Fonts: Instrument Serif, Inter Tight, IBM Plex Mono (SIL Open Font License)."
+    "fonts": "Fonts: EB Garamond, IM Fell French Canon, IM Fell DW Pica (SIL Open Font License)."
   },
   "hint": {
     "storageBlocked": "Progress can't be saved in this browser mode.",
@@ -609,7 +706,7 @@
       "channel": "The first arched channel stands.",
       "pipe": "A pressure pipe climbs to the upper town.",
       "aqueduct": "The double aqueduct carries two channels at once.",
-      "house": "A new house stands at the edge of town.",
+      "house": "A new house. A family moves in.",
       "alley": "Houses close ranks. The first alley has a fountain.",
       "market": "A market quarter opens around a fountain.",
       "bath": "Steam rises over the first bathhouse.",
@@ -745,5 +842,90 @@
     "found": "Found",
     "state": "State",
     "marked": "debug save"
+  },
+  "story": {
+    "open1": "The river fell to a trickle, far below. Most families left.",
+    "open2": "You stay. Carry water, and they will come home.",
+    "spring": "In the hills, a spring still runs. Too far to carry.",
+    "neck": {
+      "S": "The well can't keep up.",
+      "C": "The carriers can't keep up.",
+      "T": "Water waits. The town needs homes."
+    },
+    "giftAlley": "A new alley: four more families move in.",
+    "plan": "A plan for the great channel: ten sections to the spring.",
+    "away": "While you were away, the carriers kept walking.",
+    "firstHouse": "A new house. A family moves in.",
+    "firstWater": "Water runs across the arches. Everyone comes out.",
+    "leak": "A crack in the channel.",
+    "cloud": "A storm cloud: a minute of rain.",
+    "inaug": "{name} waits for its first bucket.",
+    "complete": "Clean water returns to the river. Downstream, it runs full again.",
+    "title": {
+      "river": "The River Valley drinks again.",
+      "hill": "The Hill Town drinks again.",
+      "steppe": "The Steppe drinks again.",
+      "lagoon": "The Lagoon drinks again.",
+      "cliff": "The Cliff Town drinks again.",
+      "oasis": "The Oasis drinks again.",
+      "league": "{land} drinks again."
+    },
+    "letter": {
+      "hill": "Our town sits on a hill. Water will not climb to us.",
+      "steppe": "The nearest spring is a day's walk away.",
+      "lagoon": "Our wells taste of salt.",
+      "cliff": "The upper town has waited long for a bath.",
+      "oasis": "The heat drinks half of every jug.",
+      "league": "Six towns, one river. Will you join them?"
+    },
+    "end": {
+      "river": "Clean water returns to the river. Downstream, it runs full again.",
+      "hill": "Water climbs the hill. The town above drinks.",
+      "steppe": "The long channel holds. The steppe turns green along it.",
+      "lagoon": "Gravel and sand: the lagoon drinks fresh water.",
+      "cliff": "Steam over the cliffs. The upper town comes down to celebrate.",
+      "oasis": "Shade over the channels. The oasis keeps its water.",
+      "league": "One more town in the league. The river runs a little further."
+    },
+    "ending": {
+      "caption": "The river runs full again, from the hills to the sea.",
+      "l1": "No one took the river.",
+      "l2": "Everyone drank a little.",
+      "l3": "Give back what you take."
+    },
+    "finis": "Finis",
+    "letterFrom": "A letter from {land}",
+    "letterLeague": "A letter from the League of Towns"
+  },
+  "banner": {
+    "oldWoman": "The first full jug in weeks.",
+    "child": "Let me carry too.",
+    "miller": "Ten carriers? Take my donkey.",
+    "mason": "Stone remembers the old arches.",
+    "hillFamily": "Can water climb?",
+    "townBuilder": "Now we give the water back.",
+    "thirsty": "Our jug is empty.",
+    "thanks": "Thank you."
+  },
+  "chapter": {
+    "1": {
+      "name": "Buckets"
+    },
+    "2": {
+      "name": "Helpers",
+      "line": "Helpers take over the carrying."
+    },
+    "3": {
+      "name": "Arches and Channels",
+      "line": "The spring comes down to the town."
+    },
+    "4": {
+      "name": "Pumps and Storage",
+      "line": "The upper town is still dry."
+    },
+    "5": {
+      "name": "Sewers",
+      "line": "Water that is used must go somewhere."
+    }
   }
 }

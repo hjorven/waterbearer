@@ -1,0 +1,155 @@
+/* The book (plan v2 d.1, e.6): fixed right page on PC and tablet landscape, a sheet on phone and
+   tablet portrait. Ribbons as small-caps words, double rules, ledger in fixed lane order. */
+
+.book {
+  position: absolute; z-index: 30; background: var(--paper); display: flex; flex-direction: column;
+  border: 2px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 4px;
+}
+.book.fixed {
+  top: calc(var(--m) + max(var(--sat), 16px)); bottom: calc(var(--m) + var(--sab) + 18px); right: calc(var(--m) + var(--sar) + 5px);
+  width: calc(var(--book-w) - 10px); z-index: 3;
+}
+#game:not(.has-book) .book.fixed { display: none; }
+.book.modal {
+  left: calc(var(--m) + var(--sal) + 5px); right: calc(var(--m) + var(--sar) + 5px);
+  top: calc(var(--m) + max(var(--sat), 10px) + 5px); bottom: calc(var(--m) + var(--sab) + 5px);
+  animation: slidein 0.24s steps(6) both;
+}
+#game[data-device="tablet"] .book.modal { left: auto; width: 400px; }
+#game[data-device="phoneLandscape"] .book.modal { left: auto; width: min(460px, 70%); }
+
+.book-top { display: flex; align-items: flex-start; border-bottom: 3px double var(--ink); padding: 2px 4px 0; flex: none; }
+.ribbons { display: flex; flex-wrap: wrap; flex: 1; min-width: 0; }
+.ribbon { min-height: 44px; min-width: 44px; padding: 0 7px; font-family: var(--sc); font-size: 14px; letter-spacing: 0.05em; }
+.ribbon.on { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+.book.fixed .close { display: none; }
+.book .close { flex: none; }
+.pagebox { flex: 1; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--ink) var(--paper); -webkit-user-select: text; user-select: text; }
+.pagebox button { -webkit-user-select: none; user-select: none; }
+
+/* ledger */
+.page.ledger { display: flex; flex-direction: column; min-height: 100%; }
+.lg-head { text-align: center; padding: 8px 14px 6px; border-bottom: 1px solid var(--ink); }
+.lg-land { font-family: var(--title); font-size: 22px; line-height: 1.1; margin-bottom: 4px; }
+.lg-acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.lg-acts .word { border: 1.4px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 2px; margin: 3px; flex: 1 1 40%; }
+.lg-acts .word:disabled { border-style: dashed; outline-style: dashed; }
+.lg-zoom { display: flex; justify-content: center; align-items: center; gap: 2px; }
+.lg-zoom .dotsep { font-size: 18px; }
+.lg-scale { display: grid; gap: 2px; padding-top: 4px; }
+.sc-row { display: grid; grid-template-columns: 74px 1fr 78px 18px; align-items: center; gap: 6px; text-align: left; }
+.sc-n { font-family: var(--sc); font-size: 14px; letter-spacing: 0.04em; }
+.sc-bar { position: relative; height: 9px; border: 1px solid var(--ink); }
+.sc-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--water); }
+.sc-d { position: absolute; top: -4px; bottom: -4px; border-left: 1.4px dashed var(--ink); }
+.sc-v { font-size: 14px; text-align: right; white-space: nowrap; }
+.sc-dam { visibility: hidden; display: grid; }
+.sc-dam .dam { width: 16px; height: 14px; }
+.sc-row.neck .sc-dam { visibility: visible; }
+.sc-row.neck .sc-n { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.lg-body { padding: 0 12px 6px 26px; }
+.lg-lane { margin-top: 10px; }
+.lg-h {
+  margin: 0 0 2px; font-family: var(--sc); font-weight: 400; font-size: 16px; letter-spacing: 0.06em;
+  display: flex; align-items: baseline; gap: 4px; border-bottom: 1px solid var(--ink); padding-bottom: 2px;
+}
+.lg-neck { margin-left: auto; display: flex; align-items: center; gap: 4px; font-family: var(--body); font-style: italic; font-size: 14px; letter-spacing: 0; }
+.lg-neck.off { display: none; }
+.lg-neck .dam { width: 16px; height: 14px; }
+.lg-row {
+  position: relative; width: 100%; display: grid; grid-template-columns: 58px 1fr auto; align-items: center; gap: 8px;
+  min-height: 50px; padding: 4px 0; text-align: left; border-bottom: 0.7px solid var(--ink);
+}
+.lg-row .vig { width: 56px; height: 36px; image-rendering: pixelated; }
+.lg-mid { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.lg-name { font-size: 17px; }
+.lg-meta { font-size: 14px; font-style: italic; font-variant-numeric: oldstyle-nums tabular-nums; }
+.lg-price { display: flex; flex-direction: column; align-items: flex-end; font-size: 16.5px; }
+.lg-row.ok .lg-price { font-weight: 500; }
+.lg-price .pv { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+.lg-row .when:empty { display: none; }
+.lg-row.preview .lg-name { font-style: italic; }
+.lg-row.preview { border-bottom-style: dashed; }
+.lg-row .mani { display: none; position: absolute; left: -24px; top: 50%; translate: 0 -50%; font-size: 19px; }
+.lg-row.best .mani { display: block; }
+.lg-row.saving .lg-meta { color: var(--water-text); font-style: normal; }
+.lg-row .stamp { left: 30px; top: 50%; font-size: 13px; }
+.lg-now { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0; }
+.lg-now .evt { border: 1.4px solid var(--ink); }
+.lg-now p { margin: 4px 0; font-style: italic; }
+.lg-lane.now { padding: 0 12px 6px 26px; }
+.lg-foot { position: sticky; bottom: 0; margin-top: auto; display: flex; align-items: stretch; gap: 8px; padding: 6px 10px; border-top: 3px double var(--ink); background: var(--paper); }
+.qty.in-ledger { display: flex; flex-direction: column; justify-content: center; }
+.qty.in-ledger .q { min-width: 48px; min-height: 44px; font-family: var(--sc); font-size: 15px; letter-spacing: 0.05em; text-align: left; padding: 0 4px; }
+.qty.in-ledger .q.on { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.jugbtn.inledger { flex: 1; min-height: 64px; flex-direction: row; gap: 10px; justify-content: flex-start; padding: 4px 10px; text-align: left; }
+.jugbtn.inledger .jtext { align-items: flex-start; }
+.jugbtn.inledger .jl2 { text-align: left; font-size: 16px; }
+.jugbtn.inledger .jl1 { font-size: 14px; }
+#game:not(.has-jug) .jugbtn.inledger { display: none; }
+
+/* text pages */
+.page.text { padding: 8px 16px 20px; }
+.page.text h3 { font-family: var(--sc); font-weight: 400; font-size: 16px; letter-spacing: 0.06em; border-bottom: 1px solid var(--ink); margin: 14px 0 6px; padding-bottom: 2px; }
+.page.text p { margin: 6px 0; }
+.chr, .ach { list-style: none; margin: 0; padding: 0; }
+.chr li { padding: 3px 0; font-style: italic; border-bottom: 0.6px dotted var(--ink); }
+.chr li b { font-style: normal; font-family: var(--sc); font-weight: 400; font-size: 13px; margin-right: 4px; }
+.chr li.rt { color: var(--ink-soft); }
+.ach li { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 5px 0; border-bottom: 0.6px solid var(--ink); }
+.ach li b { font-weight: 500; }
+.ach li span:not(.st) { grid-column: 1; font-style: italic; font-size: 15px; }
+.ach li .st { grid-column: 2; grid-row: 1 / 3; align-self: center; font-family: var(--sc); font-size: 13px; }
+.ach li.off { color: var(--ink-soft); }
+.about-title { font-family: var(--title); font-size: 34px; }
+.set { margin: 12px 0; }
+.set .lbl { display: block; font-family: var(--sc); font-size: 15px; letter-spacing: 0.05em; margin-bottom: 4px; }
+.opts { display: flex; flex-wrap: wrap; gap: 4px; }
+.opts button { min-height: 44px; min-width: 44px; padding: 0 8px; border: 1px solid var(--ink); }
+.opts button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.chk { display: flex; align-items: center; min-height: 44px; }
+.row { display: grid; grid-template-columns: 110px 1fr; align-items: center; min-height: 44px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 4px; }
+.swatch { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid transparent; }
+.swatch[aria-pressed="true"] { border: 2px solid var(--ink); }
+.swatch i { width: 26px; height: 26px; border-radius: 50%; background: var(--sw); border: 1px solid var(--ink); }
+.savenow { gap: 10px; }
+.saved, .msg { font-style: italic; }
+.qty.in-ledger { flex-direction: row; align-items: center; flex: none; }
+.qty.in-ledger .q { min-width: 44px; text-align: center; padding: 0 3px; }
+.jugbtn.inledger { min-height: 60px; }
+.jugbtn.inledger .jug { width: 34px; height: 42px; }
+
+/* review 06 M7: on phones the book is the whole page (no play area peeks out at the sides, the
+   cartouche stays under it); ribbons in one line that scrolls sideways */
+#game[data-device="phone"] .book.modal {
+  left: var(--sal); right: var(--sar); top: var(--sat); bottom: var(--sab);
+  border: 4px double var(--ink); outline: 0;
+}
+#game[data-device="phone"] .book.modal .ribbons, #game[data-device="phoneLandscape"] .book.modal .ribbons {
+  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+#game[data-device="phone"] .book.modal .ribbons::-webkit-scrollbar { display: none; }
+#game[data-device="phone"] .book.modal .ribbon { flex: none; padding: 0 6px; letter-spacing: 0.03em; }
+#game[data-device="phoneLandscape"] .book.modal { top: var(--sat); bottom: var(--sab); right: var(--sar); border: 4px double var(--ink); outline: 0; }
+#game[data-device="phone"] .book.modal .close, #game[data-device="phoneLandscape"] .book.modal .close { border-left: 1px solid var(--ink); background: var(--paper); }
+/* review 06 H4: the jug text stays inside the ledger foot (iPad landscape) */
+.lg-foot { min-width: 0; }
+.jugbtn.inledger { min-width: 0; overflow: hidden; }
+.jugbtn.inledger .jtext { min-width: 0; flex: 1 1 auto; }
+.jugbtn.inledger .jl1 { white-space: nowrap; }
+.jugbtn.inledger .jl2 { overflow-wrap: anywhere; }
+#game[data-device="tabletLandscape"] .book .qty.in-ledger .q { min-width: 44px; padding: 0 2px; }
+.lg-acts .word { min-width: 0; overflow-wrap: anywhere; }
+/* review 06 M10: the ledger page on PC is not small print */
+#game[data-device="desktop"] .book.fixed .ribbon { font-size: 15px; }
+#game[data-device="desktop"] .book.fixed .lg-name { font-size: 18px; }
+#game[data-device="desktop"] .book.fixed .lg-meta { font-size: 15px; }
+#game[data-device="desktop"] .book.fixed .lg-price { font-size: 17.5px; }
+#game[data-device="desktop"] .book.fixed .lg-h { font-size: 17px; }
+#game[data-device="desktop"] .book.fixed .sc-n, #game[data-device="desktop"] .book.fixed .sc-v { font-size: 15px; }
+#game[data-device="desktop"] .book.fixed .lg-land { font-size: 24px; }
+/* tablet landscape (284 px page): amount on its own line above the jug, so the jug's name has room */
+#game[data-device="tabletLandscape"] .lg-foot { flex-wrap: wrap; gap: 2px 8px; }
+#game[data-device="tabletLandscape"] .qty.in-ledger { flex: 1 1 100%; justify-content: space-around; }
+#game[data-device="tabletLandscape"] .jugbtn.inledger { flex: 1 1 100%; }

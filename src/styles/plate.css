@@ -1,0 +1,63 @@
+/* The plate and its frame (plan v2 d.4, e.0 to e.6). Device classes come from plate.ts as
+   #game[data-device] and .compact; stages as .has-strip, .has-book, .has-jug. */
+#game {
+  position: fixed; inset: 0; height: 100vh; height: 100dvh; overflow: hidden; background: var(--paper);
+  --side: 0px;
+  --bottom: 24px;
+  --strip-h: 0px;
+  --book-w: 0px;
+}
+#game[data-device="phone"].has-strip { --strip-h: 156px; --bottom: var(--strip-h); }
+#game[data-device="phone"].compact.has-strip { --strip-h: 126px; }
+#game[data-device="tablet"].has-strip { --strip-h: 196px; --bottom: var(--strip-h); }
+#game[data-device="phoneLandscape"].has-strip { --side: 164px; }
+#game[data-device="tabletLandscape"].has-book { --bottom: 20px; --book-w: 284px; --side: calc(var(--book-w) + var(--m)); }
+#game[data-device="desktop"].has-book { --book-w: 340px; --side: calc(var(--book-w) + var(--m)); }
+#game[data-device="desktop"].wide.has-book { --book-w: 400px; }
+#game[data-device="phoneLandscape"] { --bottom: 14px; }
+
+.plate {
+  position: absolute;
+  left: calc(var(--m) + var(--sal));
+  right: calc(var(--m) + var(--sar) + var(--side));
+  top: calc(var(--m) + max(var(--sat), 16px));
+  bottom: calc(var(--m) + var(--sab) + var(--bottom));
+}
+#game[data-device="phone"].has-strip .plate, #game[data-device="tablet"].has-strip .plate { bottom: calc(var(--sab) + var(--strip-h)); }
+#game[data-device="phoneLandscape"] .plate { top: calc(var(--m) + max(var(--sat), 14px)); }
+.view { position: absolute; inset: 0; overflow: hidden; }
+.world { display: block; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; -webkit-user-select: none; user-select: none; }
+.platemark { position: absolute; inset: 0; border: 2px solid var(--ink); pointer-events: none; z-index: 1; }
+.platemark::after { content: ""; position: absolute; inset: -7px; border: 1px solid var(--ink); }
+
+/* print in: lines in the direction of the engraving, 0.4 s in 4 steps (plan v2 b.1, d.6) */
+#game.printed .platemark, #game.printed .cartouche { animation: printin 0.4s steps(4) both; }
+@keyframes printin { 0% { clip-path: inset(0 100% 0 0); } 100% { clip-path: inset(0 0 0 0); } }
+
+/* world overlay: positions through --x / --y (CSSOM, CSP-safe) */
+.over { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+.over > * { position: absolute; left: 0; top: 0; translate: var(--x, -999px) var(--y, -999px); pointer-events: auto; }
+.over > .off { visibility: hidden; pointer-events: none; }
+.over > .gone { display: none; }
+
+/* corners: seal (book) and bell (sound), on the quiet sky */
+.corner { position: absolute; top: 8px; z-index: 4; width: 48px; min-height: 44px; display: flex; flex-direction: column; align-items: center; background: transparent; }
+.corner svg { width: 40px; height: 40px; flex: none; }
+.corner-l { font-family: var(--sc); font-size: 13px; letter-spacing: 0.06em; line-height: 1; margin-top: 1px; background: var(--paper); padding: 0 3px; }
+.seal-btn { left: 6px; }
+.bell-btn { right: 6px; }
+.bell .strike { display: none; }
+.bell-btn.muted .bell .strike { display: inline; }
+.seal .dot { display: none; }
+.seal-btn.dot .seal .dot { display: inline; }
+
+/* stage helper buttons: first in the stage, visible when focused (e.10) */
+.stagebtns { position: absolute; left: 60px; top: 70px; z-index: 9; display: flex; flex-direction: column; gap: 6px; }
+.stagebtns .word { background: var(--paper); border: 1.4px solid var(--ink); }
+
+/* ---------------- devices ---------------- */
+#game:not([data-device="phone"]) .corner { scale: 1.12; transform-origin: 50% 0; }
+#game[data-device="phoneLandscape"] .corner { scale: 1; top: 6px; }
+/* review 2 N5: the bell lies on a paper disc with a fine ring like the seal, so it reads on hatching,
+   on roofs and at night */
+.bell-btn svg { background: var(--paper); border-radius: 50%; box-sizing: border-box; border: 1px solid var(--ink); padding: 2px; }

@@ -65,10 +65,10 @@ export class Sky {
     this.addCoin(p[0], p[1], now);
   }
 
-  drawClouds(f: FX, hit: (x: number, y: number, r: number) => void) {
-    // decorative clouds drift in screen space (slow), the storm cloud sits over the panorama
+  /** Decorative clouds drift in screen space (slow); drawn behind the near layer (review H3). */
+  drawDecor(f: FX) {
     const v = f.view;
-    const base = f.camT + Math.round(f.H * 0.06);
+    const base = f.camT + (f.skyTop ?? 0) + Math.round(f.H * 0.06);
     const n = 3;
     for (let i = 0; i < n; i++) {
       const w = Math.round(Math.min(70 + i * 26, (f.W / f.cssPx) * (0.14 + i * 0.04)) * f.cssPx);
@@ -77,16 +77,22 @@ export class Sky {
       const x = f.camL + ((((i * 0.37 + 0.15) * span + f.t * speed - f.camL * 0.15) % span) + span) % span - w;
       drawCloud(f, x, base + i * Math.round(f.H * 0.05), w, false);
     }
+  }
+
+  /** The storm cloud sits over the panorama (an event: on top, tappable). */
+  drawStorm(f: FX, hit: (x: number, y: number, r: number) => void, anchor: (X: number, Y: number) => void = () => {}) {
+    const v = f.view;
     const cl = v.city.cloud;
     if (cl) {
       const [a, b] = f.w.ext;
       const wx = a + (b - a) * (0.25 + 0.5 * cl.x);
       const X = Math.round(wx * f.sc.S);
       const w = Math.round(Math.min(120, (f.W / f.cssPx) * 0.24) * f.cssPx);
-      const Y = f.camT + Math.round(f.H * 0.1);
+      const Y = f.camT + (f.skyTop ?? 0) + Math.round(f.H * 0.1);
       const h = drawCloud(f, X - w / 2, Y, w, true);
       const r = dottedRing(f, X, Y + h / 2, Math.round(w * 0.62));
       hit(X, Y + h / 2, r);
+      anchor(X, Math.round(Y + h / 2));
     }
   }
 

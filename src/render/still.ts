@@ -10,7 +10,7 @@ import { css, stageColors } from './palette';
 import { paintFar, paintNear } from './tiles';
 import { phaseFront } from './targets';
 import { drawWater } from './water';
-import { layout } from './world';
+import { layout, riverStep } from './world';
 
 export interface StillOpts {
   width: number;
@@ -44,6 +44,7 @@ export function renderStill(v: SceneView, o: StillOpts): Still {
   const occl = Math.round(((o.occl ?? 0) * dpr) / k);
   const st: Stage = { cssW, cssH, dpr, k, W, H, mobile, occl, pitch: rasterPitch(mobile) };
   const w = layout(v.city, v.phase);
+  w.river = riverStep(v.riverLevel);
   const z = o.z ?? defaultZoom(v.phase, mobile);
   const sc = scaleFor(z, st);
   const cx = o.cx ?? phaseFront(w, v.phase);
@@ -99,16 +100,19 @@ export function renderStill(v: SceneView, o: StillOpts): Still {
   if (o.caption) {
     const y0 = Math.round(cssH * dpr);
     const s = dpr;
+    // plan v2 d.3: EB Garamond and IM Fell French Canon, colours from the (fixed) palette; the caption
+    // stays even when look.labels is false (that switch is for the stage only)
     g.fillStyle = css(pal.ink);
     g.fillRect(0, y0, out.width, Math.max(1, Math.round(2 * s)));
+    g.fillRect(0, y0 + Math.round(5 * s), out.width, Math.max(1, Math.round(1 * s)));
     const pad = Math.round(o.width * 0.04 * s);
     const big = Math.round(capH * 0.42 * s);
     g.textBaseline = 'alphabetic';
-    g.font = `italic ${big}px "Instrument Serif", serif`;
+    g.font = `${big}px "IM Fell French Canon", "EB Garamond", serif`;
     g.fillText(o.caption.title, pad, y0 + Math.round(capH * 0.55 * s));
-    g.font = `${Math.round(big * 0.42)}px "Inter Tight", sans-serif`;
+    g.font = `italic ${Math.round(big * 0.46)}px "EB Garamond", serif`;
     g.fillText(`${o.caption.town}  ·  ${o.caption.day}`, pad, y0 + Math.round(capH * 0.85 * s));
-    g.font = `${Math.round(big * 0.38)}px "IBM Plex Mono", monospace`;
+    g.font = `${Math.round(big * 0.4)}px "EB Garamond", serif`;
     g.textAlign = 'right';
     g.fillText(o.caption.url, out.width - pad, y0 + Math.round(capH * 0.85 * s));
     g.textAlign = 'left';

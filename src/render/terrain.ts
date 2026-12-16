@@ -53,23 +53,25 @@ function townSide(land: LandId, L: LandShape, x: number): number {
   switch (land) {
     case 'hill': {
       // three terraces with retaining walls
+      // review 3: low steps, so the town climbs its hill instead of standing on a cliff of terraces
       let e = 0;
-      e += 16 * ss(56, 64, x);
-      e += 18 * ss(296, 304, x);
-      e += 20 * ss(796, 804, x);
+      e += 4 * ss(56, 64, x);
+      e += 4 * ss(296, 304, x);
+      e += 4 * ss(796, 804, x);
       return e * L.townH;
     }
     case 'cliff': {
-      let e = 42 * ss(48, 58, x);
-      e += 16 * ss(290, 300, x);
-      e += 20 * ss(790, 800, x);
+      let e = 12 * ss(48, 58, x);
+      e += 4 * ss(290, 300, x);
+      e += 4 * ss(790, 800, x);
       return e;
     }
     case 'lagoon':
-      return 4 * ss(560, 640, x) + 26 * ss(640, 900, x) + 30 * ss(900, 1200, x) - 40 * ss(2700, 3400, x);
+      return 2 * ss(560, 640, x) + 4 * ss(640, 900, x) + 4 * ss(900, 1200, x) - 10 * ss(2700, 3400, x);
     default: {
-      let e = 16 * ss(8, 70, x) + 20 * ss(60, 320, x) + 20 * ss(300, 700, x) + 18 * ss(700, 1100, x);
-      e -= 40 * ss(2700, 3400, x);
+      // review 3: a gentle rise; the height of the town comes from its rows climbing the hill behind
+      let e = 2.5 * ss(8, 70, x) + 3 * ss(60, 320, x) + 3 * ss(300, 700, x) + 2.5 * ss(700, 1100, x);
+      e -= 10 * ss(2700, 3400, x);
       return e * L.townH * (1 + 0.04 * noise(x));
     }
   }
@@ -83,9 +85,10 @@ export function elev(land: LandId, x: number): number {
 }
 
 /** Rise of the town hill behind the front row (houses in back rows stand on it). Drawing only. */
-export function townBack(land: LandId, x: number): number {
+export function townBack(land: LandId, x: number, k = 1): number {
   if (x <= 0) return 0;
-  const r = land === 'cliff' || land === 'hill' ? 12 : 20;
+  // review 3: the hill rises behind the top row of the town (rows climb ROW_RISE each, see world.ts)
+  const r = (land === 'cliff' || land === 'hill' ? 26 : 32) * k;
   return r * ss(4, 60, x) * (1 - ss(2700, 3300, x));
 }
 
@@ -116,6 +119,6 @@ export function farProfile(land: LandId, X: number, scale: number): number {
       return Math.round(base * 9) / 9; // terraces
     }
     default:
-      return 0.55 + 0.2 * Math.sin(x * 0.0042) + 0.12 * Math.sin(x * 0.0131 + 0.7) + 0.04 * Math.sin(x * 0.041);
+      return 0.55 + 0.2 * Math.sin(x * 0.0042) + 0.07 * Math.sin(x * 0.0121 + 0.7) + 0.015 * Math.sin(x * 0.037);
   }
 }

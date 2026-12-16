@@ -74,6 +74,22 @@ export function formatCoins(n: number, lang: Lang, full = false): string {
   return formatShort(a, lang);
 }
 
+/** Prices (plates, ledger, signs, jug): always whole coins, rounded up so the shown price is never below
+ *  the real one ("29.4" -> "30", review 2 M2); full digits up to 999,999, then the short form. */
+export function formatPrice(n: number, lang: Lang, full = false): string {
+  const a = Math.max(0, n);
+  if (a < 999.5) return String(Math.ceil(a - 1e-6));
+  if (a < 1e6 || full) return formatFull(a, lang);
+  return formatShort(a, lang);
+}
+
+/** Counts of people (families): full digits up to 99,999, then the short form ("121K"). */
+export function formatCount(n: number, lang: Lang, full = false): string {
+  const a = Math.max(0, Math.round(n));
+  if (a < 1e5 || full) return formatFull(a, lang);
+  return formatShort(a, lang);
+}
+
 export interface TimeWords { s: string; min: string; h: string; overDay: string; inX: string }
 
 /** "in 40 s", "in 3 min", "in 1 h 20 min", "over a day". */
